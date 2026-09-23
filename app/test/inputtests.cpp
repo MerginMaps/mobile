@@ -33,6 +33,7 @@
 #include "testmultieditmanager.h"
 #include "testfiltercontroller.h"
 #include "testusagereportcontroller.h"
+#include "testfeaturedraftcontroller.h"
 
 InputTests::InputTests() = default;
 
@@ -223,6 +224,11 @@ int InputTests::runTest() const
   {
     TestUsageReportController usageReportControllerTest( mUsageReportController, mAppSettings );
     nFailed = QTest::qExec( &usageReportControllerTest, mTestArgs );
+  }
+  else if ( mTestRequested == "--testFeatureDraftController" )
+  {
+    TestFeatureDraftController featureDraftControllerTest;
+    nFailed = QTest::qExec( &featureDraftControllerTest, mTestArgs );
   }
   else
   {
