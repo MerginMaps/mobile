@@ -59,7 +59,7 @@ void TestUtils::merginGetAuthCredentials( MerginApi *api, QString &apiRoot, QStr
     username = getenv( "TEST_API_USERNAME" );
     password = getenv( "TEST_API_PASSWORD" );
   }
-  else if ( hasEETestUserEnvVar && api->serverType() == MerginServerType::EE)
+  else if ( hasEETestUserEnvVar && api->serverType() == MerginServerType::EE )
   {
     username = getenv( "TEST_EE_API_USERNAME" );
     password = getenv( "TEST_EE_API_PASSWORD" );
