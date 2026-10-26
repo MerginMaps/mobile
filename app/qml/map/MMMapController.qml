@@ -186,7 +186,7 @@ Item {
       case "measure": {
         root.showInfoTextMessage( qsTr( "Add points to measure distance, close the shape to measure area" ) )
         root.hideHighlight()
-        AppSettings.trackUsageFeature( "map_measuring" )
+        __usageReportController.trackFeature( "map_measuring" )
         root.measureStarted()
         break
       }
@@ -1195,7 +1195,7 @@ Item {
 
         mapSettings: mapCanvas.mapSettings
 
-        onSketched: AppSettings.trackUsageFeature( "map_sketching" )
+        onSketched: __usageReportController.trackFeature( "map_sketching" )
       }
 
       MMHighlight {
@@ -1644,7 +1644,7 @@ Item {
     root.centeredToGPS = true
     internal.stakeoutTarget = featurepair
     state = "stakeout"
-    AppSettings.trackUsageFeature( "stakeout" )
+    __usageReportController.trackFeature( "stakeout" )
   }
 
   function measure() {
