@@ -1225,6 +1225,9 @@ const QUrl InputUtils::getFormEditorType( const QString &widgetNameIn, const QVa
   {
     if ( isMultiEdit )
       return QUrl( path.arg( QLatin1String( "MMFormNotAvailable" ) ) );
+    // HACK: no dedicated widget type for signatures yet, detected by name/alias like the QR scanner above
+    else if ( field.name().contains( "signature", Qt::CaseInsensitive ) || field.alias().contains( "signature", Qt::CaseInsensitive ) )
+      return QUrl( path.arg( QLatin1String( "MMFormSignatureEditor" ) ) );
     else
       return QUrl( path.arg( QLatin1String( "MMFormPhotoEditor" ) ) );
   }
@@ -2216,6 +2219,16 @@ bool InputUtils::rescaleImage( const QString &path, QgsProject *activeProject )
 {
   int quality = activeProject->readNumEntry( QStringLiteral( "Mergin" ), QStringLiteral( "PhotoQuality" ), 0 );
   return ImageUtils::rescale( path, quality );
+}
+
+bool InputUtils::createSignatureCanvas( const QString &path, int width, int height )
+{
+  return ImageUtils::createSignatureCanvas( path, width, height );
+}
+
+bool InputUtils::writeSignatureMetadata( const QString &path, bool hasPosition, double latitude, double longitude, double altitude )
+{
+  return ImageUtils::writeGpsAndTimestamp( path, QDateTime::currentDateTimeUtc(), hasPosition, latitude, longitude, altitude );
 }
 
 QgsGeometry InputUtils::createGeometryForLayer( QgsVectorLayer *layer )
