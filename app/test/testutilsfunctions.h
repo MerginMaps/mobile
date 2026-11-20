@@ -73,6 +73,10 @@ class TestUtilsFunctions: public QObject
     void testCompassUserOrientation();
     void testCompassSmoothing();
     void testCompassNormalizedDirection();
+    void testExternalProviderBrand();
+    void testExternalProviderBrandHasNoPersonalData();
+    void testExternalConnectionType();
+    void testProjectRoleRank();
 
   private:
     void testFormatDuration( const QDateTime &t0, qint64 diffSecs, const QString &expectedResult );
