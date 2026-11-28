@@ -167,8 +167,7 @@ void PositionTrackingManager::setup()
 
   setLayerId( trackingLayerId );
 
-  mTrackingStartTime = QDateTime::currentDateTime();
-  emit startTimeChanged( mTrackingStartTime );
+  QDateTime startTime = QDateTime::currentDateTime();
 
   //
   // build the track line
@@ -186,7 +185,16 @@ void PositionTrackingManager::setup()
     QList<QgsPoint> positions = mTrackingBackend->getAllUpdates();
     QgsLineString *line = new QgsLineString( positions );
     mTrackedGeometry.set( line );
+
+    // when resuming a track recorded in the background, it started with its first position (M is its time)
+    if ( !positions.isEmpty() && positions.first().m() > 0 )
+    {
+      startTime = QDateTime::fromSecsSinceEpoch( static_cast<qint64>( positions.first().m() ) );
+    }
   }
+
+  mTrackingStartTime = startTime;
+  emit startTimeChanged( mTrackingStartTime );
 
   if ( mTrackingBackend->signalSlotSupport() == AbstractTrackingBackend::SignalSlotSupport::Supported )
   {
