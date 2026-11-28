@@ -64,8 +64,14 @@
   mManager.distanceFilter = distanceFilter;
   mManager.delegate = self;
 
+  // iOS pauses updates when it thinks the user is stationary and never resumes them in the background
+  mManager.pausesLocationUpdatesAutomatically = NO;
+  mManager.activityType = CLActivityTypeFitness;
+
+  // must be set before the updates start, otherwise they stop once the app goes to the background
+  mManager.allowsBackgroundLocationUpdates = YES;
+
   [mManager startUpdatingLocation];
-  mManager.allowsBackgroundLocationUpdates = true;
 
   response = [response stringByAppendingString:@" Started updates"];
 
