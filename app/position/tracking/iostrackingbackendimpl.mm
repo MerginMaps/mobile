@@ -78,11 +78,13 @@
   return response;
 }
 
-- ( void )locationManager:( CLLocationManager * )manager didUpdateLocations:( NSArray * )locations
+- ( void )locationManager:( CLLocationManager * )manager didUpdateLocations:( NSArray<CLLocation *> * )locations
 {
-  CLLocation *location = [locations lastObject];
-
-  mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.altitude );
+  // iOS can deliver several locations at once (e.g. when updates were deferred in the background), oldest first
+  for ( CLLocation * location in locations )
+  {
+    mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.altitude );
+  }
 }
 
 - ( void )locationManager:( CLLocationManager * )manager didFailWithError:( NSError * )error
