@@ -262,6 +262,11 @@ public class PositionTrackingService extends Service implements LocationListener
     @Override
     public void onLocationChanged( Location location ) {
 
+        // ignore positions without a height, e.g. network positions (getAltitude() returns 0 for them)
+        if ( !location.hasAltitude() ) {
+            return;
+        }
+
         long currentTimeSeconds = System.currentTimeMillis() / 1000; // UTC time
         String positionUpdate = String.format(Locale.US, "%f %f %f %d\n", location.getLongitude(), location.getLatitude(), location.getAltitude(), currentTimeSeconds);
 

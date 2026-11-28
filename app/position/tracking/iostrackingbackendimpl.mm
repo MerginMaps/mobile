@@ -83,6 +83,12 @@
   // iOS can deliver several locations at once (e.g. when updates were deferred in the background), oldest first
   for ( CLLocation * location in locations )
   {
+    // ignore positions without a height, e.g. network positions; a negative vertical accuracy means the altitude is invalid
+    if ( location.verticalAccuracy < 0 )
+    {
+      continue;
+    }
+
     // tracked positions carry WGS84 ellipsoidal heights, like the tracked geometry's CRS says
     mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.ellipsoidalAltitude );
   }
