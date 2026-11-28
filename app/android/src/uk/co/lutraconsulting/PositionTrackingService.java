@@ -52,6 +52,7 @@ public class PositionTrackingService extends Service implements LocationListener
 
     private static long MIN_DISTANCE_CHANGE_FOR_UPDATES = 1;
     private static long MIN_TIME_BW_UPDATES = 1000; //ms
+    private static final float MAX_HORIZONTAL_ACCURACY_METERS = 20; // less accurate positions are ignored
 
     protected LocationManager locationManager;
     private FileOutputStream positionUpdatesStream;
@@ -261,6 +262,11 @@ public class PositionTrackingService extends Service implements LocationListener
 
     @Override
     public void onLocationChanged( Location location ) {
+
+        // ignore inaccurate positions, e.g. coarse network positions while GPS is starting
+        if ( location.hasAccuracy() && location.getAccuracy() > MAX_HORIZONTAL_ACCURACY_METERS ) {
+            return;
+        }
 
         // ignore positions without a height, e.g. network positions (getAltitude() returns 0 for them)
         if ( !location.hasAltitude() ) {

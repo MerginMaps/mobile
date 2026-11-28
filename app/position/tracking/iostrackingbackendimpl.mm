@@ -9,6 +9,9 @@
 
 #import "iostrackingbackendimpl.h"
 
+// less accurate positions are ignored
+static const CLLocationAccuracy MAX_HORIZONTAL_ACCURACY_METERS = 20;
+
 @implementation IOSTrackingBackendImpl
 
 -( id )initWithObserver:( IOSTrackingBackend * )iosObserver
@@ -83,6 +86,12 @@
   // iOS can deliver several locations at once (e.g. when updates were deferred in the background), oldest first
   for ( CLLocation * location in locations )
   {
+    // ignore invalid and inaccurate positions, e.g. coarse network positions while GPS is starting
+    if ( location.horizontalAccuracy < 0 || location.horizontalAccuracy > MAX_HORIZONTAL_ACCURACY_METERS )
+    {
+      continue;
+    }
+
     // ignore positions without a height, e.g. network positions; a negative vertical accuracy means the altitude is invalid
     if ( location.verticalAccuracy < 0 )
     {
