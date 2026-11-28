@@ -99,7 +99,8 @@ static const CLLocationAccuracy MAX_HORIZONTAL_ACCURACY_METERS = 20;
     }
 
     // tracked positions carry WGS84 ellipsoidal heights, like the tracked geometry's CRS says
-    mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.ellipsoidalAltitude );
+    // M is the time of the position itself, which can be older than now when iOS delivers a batch
+    mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.ellipsoidalAltitude, location.timestamp.timeIntervalSince1970 );
   }
 }
 

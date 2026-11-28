@@ -46,7 +46,10 @@ InternalTrackingBackend::InternalTrackingBackend(
         // PositionKit has already converted the height, so restore the ellipsoidal one (NaN when unknown)
         const double ellipsoidHeight = position.elevation + position.elevation_diff;
 
-        QgsPoint p( position.longitude, position.latitude, ellipsoidHeight, QDateTime::currentDateTime().toSecsSinceEpoch() );
+        // M is the time of the position itself, in seconds with millisecond precision
+        const QDateTime positionTime = position.utcDateTime.isValid() ? position.utcDateTime : QDateTime::currentDateTime();
+
+        QgsPoint p( position.longitude, position.latitude, ellipsoidHeight, positionTime.toMSecsSinceEpoch() / 1000.0 );
         notifyListeners( p );
       }
     } );

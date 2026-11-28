@@ -26,7 +26,8 @@ class IOSTrackingBackend : public AbstractTrackingBackend
     ~IOSTrackingBackend();
 
     // methods called from obj-c
-    void positionUpdate( double longitude, double latitude, double altitude );
+    //! timestamp is the time of the position in seconds since epoch
+    void positionUpdate( double longitude, double latitude, double altitude, double timestamp );
     void stopTrying( NSString *message );
     void logError( NSString *message );
     // ---

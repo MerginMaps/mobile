@@ -273,8 +273,9 @@ public class PositionTrackingService extends Service implements LocationListener
             return;
         }
 
-        long currentTimeSeconds = System.currentTimeMillis() / 1000; // UTC time
-        String positionUpdate = String.format(Locale.US, "%f %f %f %d\n", location.getLongitude(), location.getLatitude(), location.getAltitude(), currentTimeSeconds);
+        // time of the position itself (UTC), in seconds with millisecond precision
+        double timeSeconds = location.getTime() / 1000.0;
+        String positionUpdate = String.format(Locale.US, "%f %f %f %.3f\n", location.getLongitude(), location.getLatitude(), location.getAltitude(), timeSeconds);
 
         try {
             if ( positionUpdatesStream != null ) {
