@@ -95,7 +95,7 @@ void PositionTrackingManager::commitTrackedPath()
   }
 
   // convert captured geometry to the destination layer's CRS
-  QgsGeometry geometryInLayerCRS = InputUtils::transformGeometry( mTrackedGeometry, mPositionKit->positionCrs3D(), trackingLayer );
+  QgsGeometry geometryInLayerCRS = InputUtils::transformGeometry( mTrackedGeometry, PositionKit::positionCrs3DEllipsoidHeight(), trackingLayer );
 
   // create feature - add tracking variables to scope
   QgsExpressionContextScope *scope = new QgsExpressionContextScope( QStringLiteral( "MM_Tracking" ) );
@@ -330,19 +330,9 @@ void PositionTrackingManager::setVariablesManager( VariablesManager *newVariable
   emit variablesManagerChanged( mVariablesManager );
 }
 
-void PositionTrackingManager::setPositionKit( PositionKit *newPositionkit )
-{
-  if ( mPositionKit == newPositionkit )
-  {
-    return;
-  }
-  mPositionKit = newPositionkit;
-  emit positionKitChanged( mPositionKit );
-}
-
 QgsCoordinateReferenceSystem PositionTrackingManager::crs() const
 {
-  return mPositionKit->positionCrs3D();
+  return PositionKit::positionCrs3DEllipsoidHeight();
 }
 
 void PositionTrackingManager::tryAgain()
