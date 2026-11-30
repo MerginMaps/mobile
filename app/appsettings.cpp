@@ -15,23 +15,9 @@
 
 const QString AppSettings::POSITION_PROVIDERS_GROUP = QStringLiteral( "inputApp/positionProviders" );
 const QString AppSettings::USAGE_REPORT_GROUP = QStringLiteral( "inputApp/usageReport" );
-const QString AppSettings::USAGE_REPORT_DATA_KEY = QStringLiteral( "data" );
-const QString AppSettings::USAGE_REPORT_TELEMETRY_ID_KEY = QStringLiteral( "telemetry_id" );
-const QString AppSettings::USAGE_REPORT_LAST_REPORTED_KEY = QStringLiteral( "last_reported_at" );
-const QString AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY = QStringLiteral( "period_started_at" );
-const QString AppSettings::USAGE_REPORT_ENABLED_KEY = QStringLiteral( "enabled" );
-const QString AppSettings::USAGE_REPORT_CONSENT_ASKED_KEY = QStringLiteral( "consent_asked" );
 
 AppSettings::AppSettings( QObject *parent ): QObject( parent )
 {
-  {
-    QSettings settings;
-    settings.beginGroup( USAGE_REPORT_GROUP );
-    mUsageReportEnabled = settings.value( USAGE_REPORT_ENABLED_KEY, false ).toBool();
-    mUsageReportConsentAsked = settings.value( USAGE_REPORT_CONSENT_ASKED_KEY, false ).toBool();
-    settings.endGroup();
-  }
-
   QSettings settings;
   settings.beginGroup( CoreUtils::QSETTINGS_APP_GROUP_NAME );
   const QString path = settings.value( QStringLiteral( "defaultProject" ), "" ).toString();
@@ -51,6 +37,8 @@ AppSettings::AppSettings( QObject *parent ): QObject( parent )
   const HapticsType hapticsType = static_cast<HapticsType>( hapticsTypeInt );
   int startupBehaviorInt = settings.value( QStringLiteral( "startupBehavior" ), 0 ).toInt();
   const StartupBehavior startupBehavior = static_cast<StartupBehavior>( startupBehaviorInt );
+  mUsageReportEnabled = settings.value( QStringLiteral( "usageReport/enabled" ), false ).toBool();
+  mUsageReportConsentAsked = settings.value( QStringLiteral( "usageReport/consent_asked" ), false ).toBool();
 
   settings.endGroup();
 
@@ -424,17 +412,11 @@ void AppSettings::setUsageReportEnabled( bool enabled )
   settings.beginGroup( USAGE_REPORT_GROUP );
   if ( !mUsageReportEnabled )
   {
-    // Opt-out: clear accumulated data and identity, preserve the consent asked flag
-    settings.remove( USAGE_REPORT_DATA_KEY );
-    settings.remove( USAGE_REPORT_TELEMETRY_ID_KEY );
-    settings.remove( USAGE_REPORT_LAST_REPORTED_KEY );
-    settings.remove( USAGE_REPORT_PERIOD_STARTED_KEY );
-    settings.setValue( USAGE_REPORT_ENABLED_KEY, false );
+    // Opt-out: clear everything in the group (accumulated data and identity), keep the consent asked flag
+    settings.remove( QString() );
+    settings.setValue( QStringLiteral( "consent_asked" ), mUsageReportConsentAsked );
   }
-  else
-  {
-    settings.setValue( USAGE_REPORT_ENABLED_KEY, true );
-  }
+  settings.setValue( QStringLiteral( "enabled" ), mUsageReportEnabled );
   settings.endGroup();
 
   emit usageReportEnabledChanged( mUsageReportEnabled );
@@ -454,7 +436,7 @@ void AppSettings::setUsageReportConsentAsked( bool asked )
 
   QSettings settings;
   settings.beginGroup( USAGE_REPORT_GROUP );
-  settings.setValue( USAGE_REPORT_CONSENT_ASKED_KEY, asked );
+  settings.setValue( QStringLiteral( "consent_asked" ), asked );
   settings.endGroup();
 
   emit usageReportConsentAskedChanged( mUsageReportConsentAsked );

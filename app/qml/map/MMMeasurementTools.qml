@@ -35,8 +35,8 @@ Item {
     crosshairPoint: crosshair.screenPoint
 
     // a distance is measured once there are at least two points
-    onIsValidGeometryChanged: {
-      if ( mapTool.isValidGeometry )
+    onIsValidGeometryChanged: function( canFinalize ) {
+      if ( canFinalize )
         UsageReportController.trackFeature( "map_measuring" )
     }
   }

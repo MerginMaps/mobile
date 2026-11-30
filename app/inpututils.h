@@ -734,11 +734,6 @@ class InputUtils: public QObject
      */
     static QString externalConnectionType( const QString &providerId, const QString &providerType );
 
-    /**
-     * Returns rank of the project role, higher means more permissions.
-     */
-    static int projectRoleRank( const QString &role );
-
   public slots:
     void onQgsLogMessageReceived( const QString &message, const QString &tag, Qgis::MessageLevel level );
 

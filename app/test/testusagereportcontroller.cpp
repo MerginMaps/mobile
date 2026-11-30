@@ -24,7 +24,7 @@ static QString usageReportKey( const QString &key )
 
 static QString usageDataKey( const QString &key )
 {
-  return usageReportKey( AppSettings::USAGE_REPORT_DATA_KEY + QStringLiteral( "/" ) + key );
+  return usageReportKey( QStringLiteral( "data" ) + QStringLiteral( "/" ) + key );
 }
 
 TestUsageReportController::TestUsageReportController( UsageReportController *controller, AppSettings *appSettings )
@@ -198,6 +198,34 @@ void TestUsageReportController::testSnapshotValues()
   QVERIFY( sentData.contains( QStringLiteral( "total_load_time_ms" ) ) );
 }
 
+void TestUsageReportController::testHighestRole()
+{
+  const QString key = usageDataKey( QStringLiteral( "highest_role" ) );
+
+  // empty role is ignored
+  mController->trackProjectRole( QString() );
+  QVERIFY( !QSettings().contains( key ) );
+
+  // an unknown role is stored when there is no role yet
+  mController->trackProjectRole( QStringLiteral( "superuser" ) );
+  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "superuser" ) );
+
+  // a known role replaces the unknown one
+  mController->trackProjectRole( QStringLiteral( "reader" ) );
+  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "reader" ) );
+
+  // a higher role replaces the lower one
+  mController->trackProjectRole( QStringLiteral( "editor" ) );
+  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "editor" ) );
+  mController->trackProjectRole( QStringLiteral( "owner" ) );
+  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "owner" ) );
+
+  // lower and unknown roles do not replace the higher one
+  mController->trackProjectRole( QStringLiteral( "writer" ) );
+  mController->trackProjectRole( QStringLiteral( "superuser" ) );
+  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "owner" ) );
+}
+
 void TestUsageReportController::testSentDataResetAfterSuccess()
 {
   mController->trackFeature( QStringLiteral( "filtering" ) );
@@ -220,7 +248,7 @@ void TestUsageReportController::testSentDataResetAfterSuccess()
   QSettings settings;
   QVERIFY( !settings.contains( usageDataKey( QStringLiteral( "filtering" ) ) ) );
   QCOMPARE( settings.value( usageDataKey( QStringLiteral( "captured_images" ) ) ).toInt(), 1 ); // only the new photo is left
-  QVERIFY( settings.value( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ).toDateTime().isValid() );
+  QVERIFY( settings.value( usageReportKey( QStringLiteral( "last_reported_at" ) ) ).toDateTime().isValid() );
 }
 
 void TestUsageReportController::testSentDataKeptAfterFailure()
@@ -242,7 +270,7 @@ void TestUsageReportController::testSentDataKeptAfterFailure()
   QSettings settings;
   QVERIFY( settings.value( usageDataKey( QStringLiteral( "filtering" ) ) ).toBool() );
   QCOMPARE( settings.value( usageDataKey( QStringLiteral( "captured_images" ) ) ).toInt(), 2 );
-  QVERIFY( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ) );
+  QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "last_reported_at" ) ) ) );
 }
 
 void TestUsageReportController::testSnapshotDiscardedAfterOptOut()
@@ -269,7 +297,7 @@ void TestUsageReportController::testSnapshotDiscardedAfterOptOut()
   // the data collected after opting in again belongs to the next snapshot
   QSettings settings;
   QVERIFY( settings.value( usageDataKey( QStringLiteral( "filtering" ) ) ).toBool() );
-  QVERIFY( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ) );
+  QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "last_reported_at" ) ) ) );
 }
 
 void TestUsageReportController::testOptOutClearsData()
@@ -277,16 +305,26 @@ void TestUsageReportController::testOptOutClearsData()
   mController->trackFeature( QStringLiteral( "filtering" ) );
   QVariantMap sentData;
   mController->buildSnapshot( sentData ); // creates the telemetry id
-  QSettings().setValue( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ), QDateTime::currentDateTimeUtc() );
+  QSettings().setValue( usageReportKey( QStringLiteral( "last_reported_at" ) ), QDateTime::currentDateTimeUtc() );
+  const bool originalConsentAsked = mAppSettings->usageReportConsentAsked();
+  mAppSettings->setUsageReportConsentAsked( true );
 
   mAppSettings->setUsageReportEnabled( false );
 
   QSettings settings;
+  // the whole group is cleared, only the opt-out state and the consent asked flag are kept
+  settings.beginGroup( AppSettings::USAGE_REPORT_GROUP );
+  QStringList remainingKeys = settings.allKeys();
+  settings.endGroup();
+  remainingKeys.sort();
+  QCOMPARE( remainingKeys, QStringList( { QStringLiteral( "consent_asked" ), QStringLiteral( "enabled" ) } ) );
+  QCOMPARE( settings.value( usageReportKey( QStringLiteral( "consent_asked" ) ) ).toBool(), true );
+  mAppSettings->setUsageReportConsentAsked( originalConsentAsked );
   QVERIFY( !settings.contains( usageDataKey( QStringLiteral( "filtering" ) ) ) );
-  QVERIFY( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_TELEMETRY_ID_KEY ) ) );
-  QVERIFY( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ) );
-  QVERIFY( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY ) ) );
-  QCOMPARE( settings.value( usageReportKey( AppSettings::USAGE_REPORT_ENABLED_KEY ) ).toBool(), false );
+  QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "telemetry_id" ) ) ) );
+  QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "last_reported_at" ) ) ) );
+  QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "period_started_at" ) ) ) );
+  QCOMPARE( settings.value( usageReportKey( QStringLiteral( "enabled" ) ) ).toBool(), false );
 
   // nothing is recorded while opted out
   mController->trackFeature( QStringLiteral( "filtering" ) );
