@@ -2033,17 +2033,3 @@ void TestUtilsFunctions::testExternalConnectionType()
   // internal provider is not external
   QVERIFY( InputUtils::externalConnectionType( QStringLiteral( "devicegps" ), QStringLiteral( "internal" ) ).isEmpty() );
 }
-
-void TestUtilsFunctions::testProjectRoleRank()
-{
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "owner" ) ) > InputUtils::projectRoleRank( QStringLiteral( "admin" ) ) );
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "admin" ) ) > InputUtils::projectRoleRank( QStringLiteral( "writer" ) ) );
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "writer" ) ) > InputUtils::projectRoleRank( QStringLiteral( "editor" ) ) );
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "editor" ) ) > InputUtils::projectRoleRank( QStringLiteral( "reader" ) ) );
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "reader" ) ) > InputUtils::projectRoleRank( QStringLiteral( "guest" ) ) );
-  QVERIFY( InputUtils::projectRoleRank( QStringLiteral( "guest" ) ) > 0 );
-
-  // unknown and empty roles rank lowest, so any real role replaces them
-  QCOMPARE( InputUtils::projectRoleRank( QString() ), 0 );
-  QCOMPARE( InputUtils::projectRoleRank( QStringLiteral( "superuser" ) ), 0 );
-}

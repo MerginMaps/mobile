@@ -38,7 +38,7 @@ static QString usageReportKey( const QString &key )
 //! Key of the accumulated data entry, relative to the QSettings root
 static QString usageDataKey( const QString &key )
 {
-  return usageReportKey( AppSettings::USAGE_REPORT_DATA_KEY + QStringLiteral( "/" ) + key );
+  return usageReportKey( QStringLiteral( "data" ) + QStringLiteral( "/" ) + key );
 }
 
 UsageReportController::UsageReportController( AppSettings *appSettings,
@@ -136,10 +136,14 @@ void UsageReportController::trackExternalProvider( const QString &providerId, co
 
 void UsageReportController::trackProjectRole( const QString &role )
 {
-  if ( !isEnabled() ) return;
+  if ( !isEnabled() || role.isEmpty() ) return;
 
+  // project roles from the lowest to the highest, same order as ProjectRole on the server
+  static const QStringList roles = { QStringLiteral( "reader" ), QStringLiteral( "editor" ), QStringLiteral( "writer" ), QStringLiteral( "owner" ) };
+
+  // an unknown role is stored only when there is no role yet, so a role added on the server is still reported
   const QString current = QSettings().value( usageDataKey( QStringLiteral( "highest_role" ) ) ).toString();
-  if ( InputUtils::projectRoleRank( role ) > InputUtils::projectRoleRank( current ) )
+  if ( current.isEmpty() || roles.indexOf( role ) > roles.indexOf( current ) )
     setData( QStringLiteral( "highest_role" ), role );
 }
 
@@ -174,8 +178,8 @@ void UsageReportController::startSnapshotTimer()
 
   // Start the first period right away, the check below is delayed
   QSettings settings;
-  if ( !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ) && !settings.contains( usageReportKey( AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY ) ) )
-    settings.setValue( usageReportKey( AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY ), QDateTime::currentDateTimeUtc() );
+  if ( !settings.contains( usageReportKey( QStringLiteral( "last_reported_at" ) ) ) && !settings.contains( usageReportKey( QStringLiteral( "period_started_at" ) ) ) )
+    settings.setValue( usageReportKey( QStringLiteral( "period_started_at" ) ), QDateTime::currentDateTimeUtc() );
 
   // The snapshot is checked once shortly after start-up and then every hour. This covers long-running
   // sessions (common on mobile) and retries a failed snapshot, as a failed attempt keeps the snapshot due.
@@ -251,7 +255,7 @@ void UsageReportController::submitSnapshot( bool force )
     return;
 
   QSettings settings;
-  const QDateTime lastReported = settings.value( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ).toDateTime();
+  const QDateTime lastReported = settings.value( usageReportKey( QStringLiteral( "last_reported_at" ) ) ).toDateTime();
   const QDateTime now = QDateTime::currentDateTimeUtc();
 
   if ( !force )
@@ -260,10 +264,10 @@ void UsageReportController::submitSnapshot( bool force )
     QDateTime periodStart = lastReported;
     if ( !periodStart.isValid() )
     {
-      periodStart = settings.value( usageReportKey( AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY ) ).toDateTime();
+      periodStart = settings.value( usageReportKey( QStringLiteral( "period_started_at" ) ) ).toDateTime();
       if ( !periodStart.isValid() )
       {
-        settings.setValue( usageReportKey( AppSettings::USAGE_REPORT_PERIOD_STARTED_KEY ), now );
+        settings.setValue( usageReportKey( QStringLiteral( "period_started_at" ) ), now );
         return;
       }
     }
@@ -302,15 +306,15 @@ void UsageReportController::onWorkspaceServiceDetailsFinished()
 QJsonObject UsageReportController::buildSnapshot( QVariantMap &sentData )
 {
   QSettings settings;
-  const QDateTime lastReported = settings.value( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ) ).toDateTime();
+  const QDateTime lastReported = settings.value( usageReportKey( QStringLiteral( "last_reported_at" ) ) ).toDateTime();
   const QDateTime now = QDateTime::currentDateTimeUtc();
 
   // Ensure telemetry UUID exists (separate from the device UUID)
-  QString telemetryId = settings.value( usageReportKey( AppSettings::USAGE_REPORT_TELEMETRY_ID_KEY ) ).toString();
+  QString telemetryId = settings.value( usageReportKey( QStringLiteral( "telemetry_id" ) ) ).toString();
   if ( telemetryId.isEmpty() )
   {
     telemetryId = CoreUtils::uuidWithoutBraces( QUuid::createUuid() );
-    settings.setValue( usageReportKey( AppSettings::USAGE_REPORT_TELEMETRY_ID_KEY ), telemetryId );
+    settings.setValue( usageReportKey( QStringLiteral( "telemetry_id" ) ), telemetryId );
   }
 
   // Collect static data
@@ -350,7 +354,7 @@ QJsonObject UsageReportController::buildSnapshot( QVariantMap &sentData )
   properties.insert( emptyUsageDataMap() );
 
   // Merge accumulated dynamic data (overwrites defaults with actual values)
-  settings.beginGroup( usageReportKey( AppSettings::USAGE_REPORT_DATA_KEY ) );
+  settings.beginGroup( usageReportKey( QStringLiteral( "data" ) ) );
   const QStringList keys = settings.childKeys();
   sentData.clear();
   for ( const QString &key : keys )
@@ -406,7 +410,7 @@ void UsageReportController::onUsageReportSent( bool success )
 
   QSettings s;
   // Reset sent data, keeping whatever changed while the request was in flight
-  s.beginGroup( usageReportKey( AppSettings::USAGE_REPORT_DATA_KEY ) );
+  s.beginGroup( usageReportKey( QStringLiteral( "data" ) ) );
   for ( auto it = sentData.cbegin(); it != sentData.cend(); ++it )
   {
     const QVariant current = s.value( it.key() );
@@ -427,6 +431,6 @@ void UsageReportController::onUsageReportSent( bool success )
   }
   s.endGroup();
   // Update last reported
-  s.setValue( usageReportKey( AppSettings::USAGE_REPORT_LAST_REPORTED_KEY ), QDateTime::currentDateTimeUtc() );
+  s.setValue( usageReportKey( QStringLiteral( "last_reported_at" ) ), QDateTime::currentDateTimeUtc() );
   emit snapshotSubmitted();
 }

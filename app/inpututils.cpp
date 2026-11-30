@@ -2805,14 +2805,3 @@ QString InputUtils::externalConnectionType( const QString &providerId, const QSt
 
   return {}; // internal
 }
-
-int InputUtils::projectRoleRank( const QString &role )
-{
-  if ( role == QLatin1String( "owner" ) ) return 6;
-  if ( role == QLatin1String( "admin" ) ) return 5;
-  if ( role == QLatin1String( "writer" ) ) return 4;
-  if ( role == QLatin1String( "editor" ) ) return 3;
-  if ( role == QLatin1String( "reader" ) ) return 2;
-  if ( role == QLatin1String( "guest" ) ) return 1;
-  return 0;
-}
