@@ -183,7 +183,7 @@ class AppSettings: public QObject
     QString mActivePositionProviderId;
     bool mAutosyncAllowed = false;
     bool mAutolockPosition = true;
-    bool mMapRotationEnabled = false; // experimental, opt-in
+    bool mMapRotationEnabled = false; // in preview, opt-in
     double mGpsAntennaHeight = 0;
     QString mIgnoreMigrateVersion;
 
