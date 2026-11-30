@@ -50,11 +50,8 @@ class UsageReportController : public QObject
     //! Tracks external GNSS usage, does nothing for the internal provider
     void trackExternalProvider( const QString &providerId, const QString &providerType, const QString &providerName );
 
-    //! Stores the role if it is higher than the highest role stored so far
-    void trackProjectRole( const QString &role );
-
-    void startLoadTimer();
-    void recordLoadTime();
+    void startProjectLoadTimer();
+    void finishProjectLoadTimer();
 
     // Temporary: bypass interval check for testing
     void forceSubmitSnapshot();
@@ -88,13 +85,22 @@ class UsageReportController : public QObject
     //! Returns a map with every key of the snapshot set to its default value, so all keys are always present
     QVariantMap emptyUsageDataMap() const;
 
+    //! Returns the highest role in the downloaded projects
+    QString projectHighestRole() const;
+
+    /**
+     * Returns the highest of the project roles, empty when there is none.
+     * An unknown role is returned only when there is no known role, so a role added on the server is still reported.
+     */
+    static QString highestRole( const QStringList &roles );
+
     QPointer<AppSettings> mAppSettings;
     QPointer<LocalProjectsManager> mLocalProjectsManager;
     QPointer<MerginApi> mMerginApi;
 
     QTimer mPingTimer;
     QTimer mSnapshotTimer;
-    QElapsedTimer mLoadTimer;
+    QElapsedTimer mProjectLoadTimer;
     bool mSnapshotInFlight = false; // from requesting the workspace service details until the snapshot is sent
     bool mFetchingServiceDetails = false;
     bool mSnapshotDiscarded = false; // the user opted out while the snapshot was in flight, its result must not touch the new data

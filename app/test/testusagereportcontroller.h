@@ -32,6 +32,7 @@ class TestUsageReportController : public QObject
     void testSnapshotHasNoPersonalData();
     void testSnapshotKeysSorted();
     void testSnapshotValues();
+    void testAutosyncIsStatic();
     void testHighestRole();
     void testSentDataResetAfterSuccess();
     void testSentDataKeptAfterFailure();

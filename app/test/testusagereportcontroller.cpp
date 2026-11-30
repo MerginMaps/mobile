@@ -81,9 +81,8 @@ void TestUsageReportController::testSnapshotHasOnlyExpectedKeys()
   mController->trackFeature( QStringLiteral( "filtering" ) );
   mController->incrementCounter( QStringLiteral( "captured_images" ) );
   mController->trackExternalProvider( QStringLiteral( "AA:BB:CC:DD:EE:FF" ), QStringLiteral( "external_bt" ), QStringLiteral( "Leica GS18" ) );
-  mController->trackProjectRole( QStringLiteral( "writer" ) );
-  mController->startLoadTimer();
-  mController->recordLoadTime();
+  mController->startProjectLoadTimer();
+  mController->finishProjectLoadTimer();
 
   QVariantMap sentData;
   const QJsonObject body = mController->buildSnapshot( sentData );
@@ -96,15 +95,15 @@ void TestUsageReportController::testSnapshotHasOnlyExpectedKeys()
   {
     // static data
     "app_language", "system_language", "device_manufacturer", "device_model", "app_version", "platform", "os_version",
-    "project_count", "num_external_providers", "server_type", "server_version", "plan", "last_reported_at",
+    "project_count", "num_external_providers", "autosync", "project_highest_role", "server_type", "server_version", "plan", "last_reported_at",
     // feature flags
-    "filtering", "map_sketching", "map_measuring", "external_gps", "autosync", "reuse_last_value", "bulk_editing",
+    "filtering", "map_sketching", "map_measuring", "external_gps", "reuse_last_value", "bulk_editing",
     "photo_sketching", "created_project", "stakeout", "layers_search", "features_search",
     // counters
     "captured_images", "attached_images", "workspace_switches", "ping_success_count", "ping_fail_count", "ping_total_count",
     "avg_project_load_time_ms",
     // strings
-    "external_connection_type", "external_brand", "highest_role", "industry"
+    "external_receiver_type", "external_receiver_brand", "industry"
   };
 
   const QStringList propertyKeys = body.value( QStringLiteral( "properties" ) ).toObject().keys();
@@ -156,7 +155,7 @@ void TestUsageReportController::testSnapshotHasNoPersonalData()
   const QJsonObject body = mController->buildSnapshot( sentData );
   const QString json = QString::fromUtf8( QJsonDocument( body ).toJson( QJsonDocument::Compact ) );
 
-  QCOMPARE( body.value( QStringLiteral( "properties" ) ).toObject().value( QStringLiteral( "external_brand" ) ).toString(), QStringLiteral( "Leica" ) );
+  QCOMPARE( body.value( QStringLiteral( "properties" ) ).toObject().value( QStringLiteral( "external_receiver_brand" ) ).toString(), QStringLiteral( "Leica" ) );
   QVERIFY( !json.contains( QStringLiteral( "John" ), Qt::CaseInsensitive ) );
   QVERIFY( !json.contains( QStringLiteral( "Smith" ), Qt::CaseInsensitive ) );
   QVERIFY( !json.contains( providerAddress, Qt::CaseInsensitive ) );
@@ -175,8 +174,6 @@ void TestUsageReportController::testSnapshotValues()
 {
   mController->trackFeature( QStringLiteral( "filtering" ) );
   mController->incrementCounter( QStringLiteral( "captured_images" ), 2 );
-  mController->trackProjectRole( QStringLiteral( "writer" ) );
-  mController->trackProjectRole( QStringLiteral( "reader" ) ); // lower role does not replace the higher one
 
   QSettings().setValue( usageDataKey( QStringLiteral( "total_load_time_ms" ) ), 300 );
   QSettings().setValue( usageDataKey( QStringLiteral( "load_count" ) ), 3 );
@@ -188,7 +185,6 @@ void TestUsageReportController::testSnapshotValues()
   QCOMPARE( properties.value( QStringLiteral( "map_sketching" ) ).toBool(), false );
   QCOMPARE( properties.value( QStringLiteral( "captured_images" ) ).toInt(), 2 );
   QCOMPARE( properties.value( QStringLiteral( "attached_images" ) ).toInt(), 0 );
-  QCOMPARE( properties.value( QStringLiteral( "highest_role" ) ).toString(), QStringLiteral( "writer" ) );
   QCOMPARE( properties.value( QStringLiteral( "avg_project_load_time_ms" ) ).toInt(), 100 );
   QCOMPARE( properties.value( QStringLiteral( "last_reported_at" ) ).toString(), QString() );
 
@@ -198,32 +194,36 @@ void TestUsageReportController::testSnapshotValues()
   QVERIFY( sentData.contains( QStringLiteral( "total_load_time_ms" ) ) );
 }
 
+void TestUsageReportController::testAutosyncIsStatic()
+{
+  const bool originalAutosync = mAppSettings->autosyncAllowed();
+  QVariantMap sentData;
+
+  // the setting at the time of the snapshot is reported
+  mAppSettings->setAutosyncAllowed( true );
+  QCOMPARE( mController->buildSnapshot( sentData ).value( QStringLiteral( "properties" ) ).toObject().value( QStringLiteral( "autosync" ) ).toBool(), true );
+
+  // turning it on and off again within the period is not reported
+  mAppSettings->setAutosyncAllowed( false );
+  QCOMPARE( mController->buildSnapshot( sentData ).value( QStringLiteral( "properties" ) ).toObject().value( QStringLiteral( "autosync" ) ).toBool(), false );
+
+  mAppSettings->setAutosyncAllowed( originalAutosync );
+}
+
 void TestUsageReportController::testHighestRole()
 {
-  const QString key = usageDataKey( QStringLiteral( "highest_role" ) );
+  QCOMPARE( UsageReportController::highestRole( {} ), QString() );
+  QCOMPARE( UsageReportController::highestRole( { QString(), QString() } ), QString() );
 
-  // empty role is ignored
-  mController->trackProjectRole( QString() );
-  QVERIFY( !QSettings().contains( key ) );
+  // roles are ordered reader < editor < writer < owner, whatever their order in the list
+  QCOMPARE( UsageReportController::highestRole( { "reader", "editor" } ), QStringLiteral( "editor" ) );
+  QCOMPARE( UsageReportController::highestRole( { "writer", "reader", "editor" } ), QStringLiteral( "writer" ) );
+  QCOMPARE( UsageReportController::highestRole( { "owner", "writer", QString() } ), QStringLiteral( "owner" ) );
 
-  // an unknown role is stored when there is no role yet
-  mController->trackProjectRole( QStringLiteral( "superuser" ) );
-  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "superuser" ) );
-
-  // a known role replaces the unknown one
-  mController->trackProjectRole( QStringLiteral( "reader" ) );
-  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "reader" ) );
-
-  // a higher role replaces the lower one
-  mController->trackProjectRole( QStringLiteral( "editor" ) );
-  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "editor" ) );
-  mController->trackProjectRole( QStringLiteral( "owner" ) );
-  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "owner" ) );
-
-  // lower and unknown roles do not replace the higher one
-  mController->trackProjectRole( QStringLiteral( "writer" ) );
-  mController->trackProjectRole( QStringLiteral( "superuser" ) );
-  QCOMPARE( QSettings().value( key ).toString(), QStringLiteral( "owner" ) );
+  // an unknown role is reported only when there is no known role
+  QCOMPARE( UsageReportController::highestRole( { "superuser" } ), QStringLiteral( "superuser" ) );
+  QCOMPARE( UsageReportController::highestRole( { "superuser", "reader" } ), QStringLiteral( "reader" ) );
+  QCOMPARE( UsageReportController::highestRole( { "reader", "superuser" } ), QStringLiteral( "reader" ) );
 }
 
 void TestUsageReportController::testSentDataResetAfterSuccess()
@@ -302,10 +302,24 @@ void TestUsageReportController::testSnapshotDiscardedAfterOptOut()
 
 void TestUsageReportController::testOptOutClearsData()
 {
+  // every kind of accumulated data: feature flag, counter, string, load time
   mController->trackFeature( QStringLiteral( "filtering" ) );
+  mController->incrementCounter( QStringLiteral( "captured_images" ) );
+  mController->trackExternalProvider( QStringLiteral( "AA:BB:CC:DD:EE:FF" ), QStringLiteral( "external_bt" ), QStringLiteral( "Emlid Reach" ) );
+  mController->startProjectLoadTimer();
+  mController->finishProjectLoadTimer();
   QVariantMap sentData;
   mController->buildSnapshot( sentData ); // creates the telemetry id
   QSettings().setValue( usageReportKey( QStringLiteral( "last_reported_at" ) ), QDateTime::currentDateTimeUtc() );
+  {
+    QSettings seeded;
+    QVERIFY( seeded.contains( usageDataKey( QStringLiteral( "filtering" ) ) ) );
+    QVERIFY( seeded.contains( usageDataKey( QStringLiteral( "captured_images" ) ) ) );
+    QVERIFY( seeded.contains( usageDataKey( QStringLiteral( "external_receiver_type" ) ) ) );
+    QVERIFY( seeded.contains( usageDataKey( QStringLiteral( "total_load_time_ms" ) ) ) );
+    QVERIFY( seeded.contains( usageReportKey( QStringLiteral( "telemetry_id" ) ) ) );
+  }
+  const bool originalAutosync = mAppSettings->autosyncAllowed();
   const bool originalConsentAsked = mAppSettings->usageReportConsentAsked();
   mAppSettings->setUsageReportConsentAsked( true );
 
@@ -325,6 +339,10 @@ void TestUsageReportController::testOptOutClearsData()
   QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "last_reported_at" ) ) ) );
   QVERIFY( !settings.contains( usageReportKey( QStringLiteral( "period_started_at" ) ) ) );
   QCOMPARE( settings.value( usageReportKey( QStringLiteral( "enabled" ) ) ).toBool(), false );
+
+  // settings outside the usage report group are kept
+  QCOMPARE( mAppSettings->autosyncAllowed(), originalAutosync );
+  QCOMPARE( AppSettings().autosyncAllowed(), originalAutosync );
 
   // nothing is recorded while opted out
   mController->trackFeature( QStringLiteral( "filtering" ) );

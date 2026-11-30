@@ -15,6 +15,7 @@
 #include "merginservertype.h"
 #include "merginworkspaceinfo.h"
 #include "localprojectsmanager.h"
+#include "merginprojectmetadata.h"
 
 #include <QDateTime>
 #include <QJSEngine>
@@ -130,40 +131,27 @@ void UsageReportController::trackExternalProvider( const QString &providerId, co
     return;
 
   trackFeature( QStringLiteral( "external_gps" ) );
-  setData( QStringLiteral( "external_connection_type" ), connectionType );
-  setData( QStringLiteral( "external_brand" ), InputUtils::externalProviderBrand( providerType, providerName ) );
+  setData( QStringLiteral( "external_receiver_type" ), connectionType );
+  setData( QStringLiteral( "external_receiver_brand" ), InputUtils::externalProviderBrand( providerType, providerName ) );
 }
 
-void UsageReportController::trackProjectRole( const QString &role )
-{
-  if ( !isEnabled() || role.isEmpty() ) return;
-
-  // project roles from the lowest to the highest, same order as ProjectRole on the server
-  static const QStringList roles = { QStringLiteral( "reader" ), QStringLiteral( "editor" ), QStringLiteral( "writer" ), QStringLiteral( "owner" ) };
-
-  // an unknown role is stored only when there is no role yet, so a role added on the server is still reported
-  const QString current = QSettings().value( usageDataKey( QStringLiteral( "highest_role" ) ) ).toString();
-  if ( current.isEmpty() || roles.indexOf( role ) > roles.indexOf( current ) )
-    setData( QStringLiteral( "highest_role" ), role );
-}
-
-void UsageReportController::startLoadTimer()
+void UsageReportController::startProjectLoadTimer()
 {
   if ( !isEnabled() ) return;
-  mLoadTimer.start();
+  mProjectLoadTimer.start();
 }
 
-void UsageReportController::recordLoadTime()
+void UsageReportController::finishProjectLoadTimer()
 {
-  if ( !isEnabled() || !mLoadTimer.isValid() ) return;
+  if ( !isEnabled() || !mProjectLoadTimer.isValid() ) return;
 
-  const qint64 elapsed = mLoadTimer.elapsed();
+  const qint64 elapsed = mProjectLoadTimer.elapsed();
   QSettings s;
   const QString totalTimeKey = usageDataKey( QStringLiteral( "total_load_time_ms" ) );
   const QString loadCountKey = usageDataKey( QStringLiteral( "load_count" ) );
   s.setValue( totalTimeKey, s.value( totalTimeKey, 0 ).toLongLong() + elapsed );
   s.setValue( loadCountKey, s.value( loadCountKey, 0 ).toInt() + 1 );
-  mLoadTimer.invalidate();
+  mProjectLoadTimer.invalidate();
 }
 
 void UsageReportController::startPingTimer()
@@ -210,7 +198,6 @@ QVariantMap UsageReportController::emptyUsageDataMap() const
   data.insert( QStringLiteral( "map_sketching" ), false );
   data.insert( QStringLiteral( "map_measuring" ), false );
   data.insert( QStringLiteral( "external_gps" ), false );
-  data.insert( QStringLiteral( "autosync" ), mAppSettings->autosyncAllowed() );
   data.insert( QStringLiteral( "reuse_last_value" ), false );
   data.insert( QStringLiteral( "bulk_editing" ), false );
   data.insert( QStringLiteral( "photo_sketching" ), false );
@@ -229,9 +216,8 @@ QVariantMap UsageReportController::emptyUsageDataMap() const
   data.insert( QStringLiteral( "avg_project_load_time_ms" ), 0 );
 
   // String data
-  data.insert( QStringLiteral( "external_connection_type" ), QString() );
-  data.insert( QStringLiteral( "external_brand" ), QString() );
-  data.insert( QStringLiteral( "highest_role" ), QString() );
+  data.insert( QStringLiteral( "external_receiver_type" ), QString() );
+  data.insert( QStringLiteral( "external_receiver_brand" ), QString() );
   data.insert( QStringLiteral( "industry" ), mMerginApi->workspaceInfo()->industry() );
 
   return data;
@@ -330,6 +316,8 @@ QJsonObject UsageReportController::buildSnapshot( QVariantMap &sentData )
 
   // Only external providers are saved, the internal ones are always available
   properties.insert( QStringLiteral( "num_external_providers" ), mAppSettings->savedPositionProviders().count() );
+  properties.insert( QStringLiteral( "autosync" ), mAppSettings->autosyncAllowed() );
+  properties.insert( QStringLiteral( "project_highest_role" ), projectHighestRole() );
 
   // Server info
   const MerginServerType::ServerType serverType = mMerginApi->serverType();
@@ -433,4 +421,31 @@ void UsageReportController::onUsageReportSent( bool success )
   // Update last reported
   s.setValue( usageReportKey( QStringLiteral( "last_reported_at" ) ), QDateTime::currentDateTimeUtc() );
   emit snapshotSubmitted();
+}
+
+QString UsageReportController::projectHighestRole() const
+{
+  QStringList roles;
+  const LocalProjectsList projects = mLocalProjectsManager->projects();
+  for ( const LocalProject &project : projects )
+    roles << MerginProjectMetadata::fromCachedJson( CoreUtils::getProjectMetadataPath( project.projectDir ) ).role;
+
+  return highestRole( roles );
+}
+
+QString UsageReportController::highestRole( const QStringList &roles )
+{
+  // project roles from the lowest to the highest, same order as ProjectRole on the server
+  static const QStringList ORDERED_ROLES = { QStringLiteral( "reader" ), QStringLiteral( "editor" ), QStringLiteral( "writer" ), QStringLiteral( "owner" ) };
+
+  QString highest;
+  for ( const QString &role : roles )
+  {
+    if ( role.isEmpty() )
+      continue;
+
+    if ( highest.isEmpty() || ORDERED_ROLES.indexOf( role ) > ORDERED_ROLES.indexOf( highest ) )
+      highest = role;
+  }
+  return highest;
 }
