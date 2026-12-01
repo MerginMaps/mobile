@@ -17,10 +17,10 @@ MMDrawerDialog {
   signal signInRequested()
 
   imageSource: __style.noPermissionsImage
-  title: qsTr( "Your session has expired" )
-  description: qsTr( "Your session has expired, please log in again." )
-  primaryButton.text: qsTr( "I want to log in" )
-  secondaryButton.text: qsTr( "I'll log in later" )
+  title: qsTr( "Please log in again" )
+  description: qsTr( "Your password was changed. Log in with your new password." )
+  primaryButton.text: qsTr( "Log in" )
+  secondaryButton.text: qsTr( "Log in later" )
 
   onPrimaryButtonClicked: {
     root.signInRequested()

@@ -25,6 +25,7 @@ class SynchronizationError
       NoError = 0,
       AnotherProcessIsRunning,
       NoPermissions,
+      Unauthorized,
       NotAMerginProject,
       ProjectNotFound,
       VersionMismatch,

@@ -69,6 +69,14 @@ class MerginUserAuth: public QObject
 
     void clearTokenData();
 
+    //! Whether a session check (re-login triggered by a server-rejected token) is currently in progress
+    bool isSessionCheckPending() const;
+    void setSessionCheckPending( bool pending );
+
+    //! Token obtained by the last session check, so the same token is not checked again
+    QByteArray lastVerifiedToken() const;
+    void setLastVerifiedToken( const QByteArray &token );
+
     void saveData();
     void loadData();
 
@@ -82,6 +90,8 @@ class MerginUserAuth: public QObject
     QString mPassword;
     QByteArray mAuthToken;
     QDateTime mTokenExpiration;
+    bool mSessionCheckPending = false;
+    QByteArray mLastVerifiedToken;
 
     CredentialStore *mCredentialStore = nullptr; // owned by this
 
