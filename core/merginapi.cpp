@@ -86,6 +86,11 @@ MerginApi::MerginApi( LocalProjectsManager &localProjects, QObject *parent )
   QObject::connect( this, &MerginApi::apiRootChanged, this, &MerginApi::getServerConfig );
   QObject::connect( this, &MerginApi::pingMerginFinished, this, &MerginApi::checkMerginVersion );
   QObject::connect( this, &MerginApi::workspaceCreated, this, &MerginApi::getUserInfo );
+  QObject::connect( this, &MerginApi::networkErrorOccurred, this, [this]( const QString &, const QString &, int httpCode, const QString & projectFullName )
+  {
+    if ( httpCode == 401 && !projectFullName.isEmpty() )
+      handleRejectedToken();
+  } );
   QObject::connect( this, &MerginApi::serverTypeChanged, this, [this]()
   {
     if ( mUserAuth->hasAuthData() )
@@ -1469,10 +1474,14 @@ void MerginApi::authorizeFinished()
       emit authFailed();
 
       // the session expired dialog explains it when checking the session
-      if ( mSessionCheckPending )
+      if ( mUserAuth->isSessionCheckPending() )
+      {
         sessionWasExpired = true;
+      }
       else
+      {
         emit notifyError( serverMsg );
+      }
 
       mUserAuth->blockSignals( true );
       mUserAuth->setLogin( QString() );
@@ -1492,11 +1501,11 @@ void MerginApi::authorizeFinished()
     mUserAuth->clearTokenData();
   }
 
-  if ( mSessionCheckPending )
+  if ( mUserAuth->isSessionCheckPending() )
   {
-    mSessionCheckPending = false;
+    mUserAuth->setSessionCheckPending( false );
     if ( mUserAuth->hasValidToken() )
-      mLastVerifiedToken = mUserAuth->authToken();
+      mUserAuth->setLastVerifiedToken( mUserAuth->authToken() );
 
     if ( sessionWasExpired )
     {
@@ -1708,12 +1717,7 @@ bool MerginApi::validateAuth()
         emit ssoLoginExpired();
         return false;
       case MerginUserAuth::AuthMethod::Password:
-      {
-        const bool waitedForSessionCheck = mSessionCheckPending;
-        refreshAuthToken();
-        // no valid token after the session check means the session expired
-        return waitedForSessionCheck ? mUserAuth->hasValidToken() : true;
-      }
+        return refreshAuthToken();
     }
   }
 
@@ -3246,15 +3250,17 @@ void MerginApi::getUserInfoFinished()
     // prevents that. The correct solution is to get rid of the QEventLoop and to have more rigorous
     // flow of network requests.
     static bool firstTimeExpiredTokenAnd401 = true;
-    const int status = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
-    if ( firstTimeExpiredTokenAnd401 && status == 401 &&
+    const bool isUnauthorized = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt() == 401;
+    const bool sessionPossiblyRevoked = isUnauthorized && mUserAuth->hasValidToken() && mUserAuth->authToken() != mUserAuth->lastVerifiedToken();
+
+    if ( firstTimeExpiredTokenAnd401 && isUnauthorized &&
          !mUserAuth->authToken().isEmpty() && mUserAuth->tokenExpiration() < QDateTime().currentDateTimeUtc() )
     {
       firstTimeExpiredTokenAnd401 = false;
     }
-    else if ( status == 401 && mUserAuth->hasValidToken() && mUserAuth->authToken() != mLastVerifiedToken && verifySession() )
+    else if ( sessionPossiblyRevoked )
     {
-      // the server ended the session although the token has not expired, like after a password change
+      handleRejectedToken();
     }
     else
     {
@@ -3640,10 +3646,10 @@ bool MerginApi::verifySession()
   if ( mUserAuth->authMethod() != MerginUserAuth::AuthMethod::Password || !mUserAuth->hasAuthData() )
     return false;
 
-  if ( !mSessionCheckPending )
+  if ( !mUserAuth->isSessionCheckPending() )
   {
     CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the current token, logging in again to check the session" ) );
-    mSessionCheckPending = true;
+    mUserAuth->setSessionCheckPending( true );
     mUserAuth->clearTokenData();
     authorize( mUserAuth->login(), mUserAuth->password() );
   }
@@ -3651,34 +3657,56 @@ bool MerginApi::verifySession()
   return true;
 }
 
-void MerginApi::refreshAuthToken()
+bool MerginApi::refreshAuthToken()
 {
   switch ( mUserAuth->authMethod() )
   {
     case MerginUserAuth::AuthMethod::SSO:
       // refresh tokens not implemented yet
-      return;
+      return true;
     case MerginUserAuth::AuthMethod::Password:
       if ( !mUserAuth->hasAuthData() )
       {
         CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Can not refresh token, missing credentials" ) );
-        return;
+        return true;
       }
 
       // a session check is already logging in again, wait for it instead of logging in a second time
-      if ( mSessionCheckPending )
+      if ( mUserAuth->isSessionCheckPending() )
       {
         if ( !mAuthLoopEvent.isRunning() )
           mAuthLoopEvent.exec();
-        return;
+        // the expired session signed the user out
+        return mUserAuth->hasAuthData();
       }
 
       if ( !mUserAuth->hasValidToken() )
       {
         CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Token has expired or is empty, requesting new one" ) );
+        // the stored password is rejected if it was changed since the last login
+        mUserAuth->setSessionCheckPending( true );
         authorize( mUserAuth->login(), mUserAuth->password() );
         mAuthLoopEvent.exec();
+        return mUserAuth->hasAuthData();
       }
+  }
+
+  return true;
+}
+
+void MerginApi::handleRejectedToken()
+{
+  switch ( mUserAuth->authMethod() )
+  {
+    case MerginUserAuth::AuthMethod::SSO:
+      CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the SSO token, requesting a new login" ) );
+      // without the token, requests wait for the new login instead of being rejected again
+      mUserAuth->clearTokenData();
+      emit ssoLoginExpired();
+      return;
+    case MerginUserAuth::AuthMethod::Password:
+      verifySession();
+      return;
   }
 }
 

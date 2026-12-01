@@ -922,7 +922,13 @@ class MerginApi: public QObject
 
     //! Refreshes auth token if it is expired. It does a blocking call to authorize.
     //! Works only when login, password and token is set in UserAuth. Does nothing if using SSO.
-    void refreshAuthToken();
+    //! Returns false only when the stored password was rejected and the user got signed out,
+    //! true otherwise (including cases where nothing needed to be done).
+    bool refreshAuthToken();
+
+    //! Reacts to the server rejecting the token of a project request with 401, like after a password change.
+    //! Logs in again with the stored password, or asks for a new SSO login.
+    void handleRejectedToken();
 
     /**
      * Checks if a network error should trigger a retry attempt.
@@ -971,8 +977,6 @@ class MerginApi: public QObject
     static const QSet<QString> sIgnoreImageExtensions;
     static const QSet<QString> sIgnoreFiles;
     QEventLoop mAuthLoopEvent;
-    bool mSessionCheckPending = false;
-    QByteArray mLastVerifiedToken; // token obtained by the last session check, to not check the same token again
     MerginApiStatus::VersionStatus mApiVersionStatus = MerginApiStatus::VersionStatus::UNKNOWN;
     bool mApiSupportsSubscriptions = false;
     bool mSupportsSelectiveSync = true;

@@ -25,6 +25,8 @@ void MerginUserAuth::clear()
   mAuthToken.clear();
   mTokenExpiration = QDateTime();
   mMethod = AuthMethod::Password;
+  mSessionCheckPending = false;
+  mLastVerifiedToken.clear();
 
   emit authChanged();
 }
@@ -162,4 +164,24 @@ void MerginUserAuth::setTokenExpiration( const QDateTime &tokenExpiration )
 bool MerginUserAuth::hasValidToken() const
 {
   return !mAuthToken.isEmpty() && mTokenExpiration >= QDateTime().currentDateTimeUtc();
+}
+
+bool MerginUserAuth::isSessionCheckPending() const
+{
+  return mSessionCheckPending;
+}
+
+void MerginUserAuth::setSessionCheckPending( bool pending )
+{
+  mSessionCheckPending = pending;
+}
+
+QByteArray MerginUserAuth::lastVerifiedToken() const
+{
+  return mLastVerifiedToken;
+}
+
+void MerginUserAuth::setLastVerifiedToken( const QByteArray &token )
+{
+  mLastVerifiedToken = token;
 }

@@ -106,6 +106,7 @@ class TestMerginApi: public QObject
     void testListProject();
     void testListProjectsByName();
     void testSessionCheckAfterRejectedToken();
+    void testSyncWithRejectedToken();
     void testDownloadProject();
     void testDownloadWithNetworkError();
     void testDownloadWithNetworkErrorRecovery();

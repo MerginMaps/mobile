@@ -215,6 +215,41 @@ void TestMerginApi::testSessionCheckAfterRejectedToken()
   QCOMPARE( workspace, mWorkspaceName );
 }
 
+void TestMerginApi::testSyncWithRejectedToken()
+{
+  const QString projectName = QStringLiteral( "testSyncWithRejectedToken" );
+  createRemoteProject( mApiExtra, mWorkspaceName, projectName, mTestDataPath + "/" + TEST_PROJECT_NAME + "/" );
+
+  // a token the server rejects, but that has not expired locally
+  mApi->userAuth()->blockSignals( true );
+  mApi->userAuth()->setAuthToken( QByteArrayLiteral( "rejected-token" ) );
+  mApi->userAuth()->setTokenExpiration( QDateTime::currentDateTimeUtc().addSecs( 3600 ) );
+  mApi->userAuth()->blockSignals( false );
+
+  QSignalSpy errorSpy( mApi, &MerginApi::networkErrorOccurred );
+  QSignalSpy checkSpy( mApi, &MerginApi::sessionCheckFinished );
+  QSignalSpy syncSpy( mApi, &MerginApi::syncProjectFinished );
+
+  mApi->pullProject( mWorkspaceName, projectName );
+  QVERIFY( syncSpy.wait( TestUtils::LONG_REPLY ) );
+  QCOMPARE( syncSpy.at( 0 ).at( 1 ).toBool(), false );
+
+  // the rejected token is reported as 401, not as missing permissions
+  QCOMPARE( errorSpy.count(), 1 );
+  const int httpCode = errorSpy.at( 0 ).at( 2 ).toInt();
+  QCOMPARE( httpCode, 401 );
+  QCOMPARE( SynchronizationError::errorType( httpCode, errorSpy.at( 0 ).at( 0 ).toString() ), SynchronizationError::Unauthorized );
+
+  // the stored password still works, so the app logs in again and the next sync succeeds
+  QVERIFY( checkSpy.count() == 1 || checkSpy.wait( TestUtils::LONG_REPLY ) );
+  QCOMPARE( checkSpy.at( 0 ).at( 0 ).toBool(), false );
+  QVERIFY( mApi->userAuth()->hasValidToken() );
+
+  mApi->pullProject( mWorkspaceName, projectName );
+  QVERIFY( syncSpy.wait( TestUtils::LONG_REPLY * 5 ) );
+  QCOMPARE( syncSpy.at( 1 ).at( 1 ).toBool(), true );
+}
+
 /**
  * Download project from a scratch using fetch endpoint.
  */

@@ -1039,6 +1039,10 @@ ApplicationWindow {
         {
           noPermissionsDialog.open()
         }
+        else if ( errorType === MM.SyncError.Unauthorized && willRetry )
+        {
+          // the app logs in again, or shows the session expired dialog if that is not possible
+        }
         else if ( errorType === MM.SyncError.AnotherProcessIsRunning && willRetry )
         {
           // just banner that we will try again
