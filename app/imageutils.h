@@ -11,25 +11,27 @@
 #define IMAGEUTILS_H
 
 #include <QDateTime>
+#include <QObject>
 #include <QString>
+#include <QtQml/qqmlregistration.h>
 
-class ImageUtils
+#include <limits>
+
+class ImageUtils : public QObject
 {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
   public:
-    explicit ImageUtils( ) = default;
-    ~ImageUtils() = default;
+    explicit ImageUtils( QObject *parent = nullptr ) : QObject( parent ) {}
+    ~ImageUtils() override = default;
 
     /**
      * Copies EXIF metadata from sourceImage to targetImage.
      * \note Developers need to make sure the paths don't reference the same file, it will cause empty metadata
      */
     static bool copyExifMetadata( const QString &sourceImage, const QString &targetImage );
-
-    /**
-     * Writes a timestamp and optionally a GPS position to the image's EXIF metadata.
-     * \return bool if successful
-     */
-    static bool writeGpsAndTimestamp( const QString &path, const QDateTime &dateTimeUtc, bool hasPosition, double latitude, double longitude, double altitude );
 
     /**
      * Rescales image to the given quality taking into account its orientation
@@ -43,6 +45,31 @@ class ImageUtils
      * \return bool if successful
      */
     static bool clearOrientationMetadata( const QString &sourceImage );
+
+    /**
+     * Saves a white PNG image of the given size, creates the directory if needed.
+     * \return bool if successful
+     */
+    Q_INVOKABLE static bool createBlankImage( const QString &path, int width, int height );
+
+    /**
+     * Crops a white image to its non white content and leaves a white padding around it.
+     * \return bool if successful, false also if the image has no content
+     */
+    Q_INVOKABLE static bool cropToContent( const QString &path );
+
+    /**
+     * Writes a timestamp in UTC and the GPS position to the image's EXIF metadata. An unknown position or altitude is NaN and is not written.
+     * \return bool if successful
+     */
+    Q_INVOKABLE static bool writeGpsAndTimestamp( const QString &path, const QDateTime &dateTime,
+        double latitude = std::numeric_limits<double>::quiet_NaN(),
+        double longitude = std::numeric_limits<double>::quiet_NaN(),
+        double altitude = std::numeric_limits<double>::quiet_NaN() );
+
+  private:
+    // converts decimal degrees to the degrees, minutes and seconds rationals used by GPS EXIF tags
+    static QString degreesToExifDms( double value );
 };
 
 #endif // IMAGEUTILS_H

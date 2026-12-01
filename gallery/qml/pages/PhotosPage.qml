@@ -14,6 +14,7 @@ import QtQuick.Controls.Basic
 
 import "../../app/qml/components"
 import "../../app/qml/form/editors"
+import "../../app/qml/form/components/signature" as MMSignatureComponents
 import "../components" as GalleryComponents
 
 Page {
@@ -41,6 +42,34 @@ Page {
 
         onCapturePhotoClicked: console.log("onCapturePhotoClicked")
         onChooseFromGalleryClicked: console.log("onChooseFromGalleryClicked")
+      }
+
+      MMSignatureComponents.MMSignatureAttachment {
+        width: parent.width - parent.leftPadding - parent.rightPadding
+        height: __style.row160
+
+        onSignNowClicked: console.log("onSignNowClicked")
+      }
+
+      MMSignatureComponents.MMSignatureAttachment {
+        width: parent.width - parent.leftPadding - parent.rightPadding
+        height: __style.row160
+
+        enabled: false
+      }
+
+      MMSignatureComponents.MMSignatureInfo {
+        width: parent.width - parent.leftPadding - parent.rightPadding
+
+        username: "johndoe"
+        dateTime: new Date( 2026, 9, 12, 10, 46 )
+      }
+
+      MMSignatureComponents.MMSignatureInfo {
+        width: 280 * __dp
+
+        username: "unreasonablyLongUserNameThatNeedsToBeElided"
+        dateTime: new Date( 2026, 10, 20, 14, 35 )
       }
 
       GalleryComponents.FormPhotoViewer {

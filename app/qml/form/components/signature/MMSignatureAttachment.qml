@@ -8,7 +8,6 @@
  ***************************************************************************/
 
 import QtQuick
-import QtQuick.Controls
 
 import "../../../components" as MMComponents
 
@@ -19,10 +18,10 @@ import "../../../components" as MMComponents
 Rectangle {
   id: root
 
+  signal signNowClicked()
+
   color: __style.polarColor
   radius: __style.radius20
-
-  signal signNowClicked()
 
   Rectangle {
     anchors.fill: parent
@@ -38,15 +37,14 @@ Rectangle {
 
       MMComponents.MMIcon {
         anchors.horizontalCenter: parent.horizontalCenter
-        source: __style.redrawGeometryIcon
-        size: __style.icon32
+        source: __style.signatureIcon
         color: root.enabled ? __style.forestColor : __style.mediumGreyColor
       }
 
       MMComponents.MMText {
         width: parent.width
 
-        font: __style.p5
+        font: __style.p6
         text: qsTr("Sign now")
         color: __style.nightColor
 

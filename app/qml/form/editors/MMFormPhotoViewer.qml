@@ -23,7 +23,7 @@ import "../components" as MMFormComponents
  * Its purpose is to show image based on the provided URL.
  * It is not combined with MMPhotoFormEditor as it would be not possible to use it in the gallery then.
  *
- * Serves as a base class for MMPhotoFormEditor, which also edits signatures.
+ * Serves as a base class for MMPhotoFormEditor and MMFormSignatureEditor.
  */
 
 MMPrivateComponents.MMBaseInput {
@@ -37,14 +37,16 @@ MMPrivateComponents.MMBaseInput {
   property var photoComponent: photo
   property PhotoSketchingController sketchingController
   property alias photoState: photoStateGroup.state
-  readonly property bool hasOpenDialog: previewLoader.active || sketchingLoader.active // keeps the form delegate alive, see MMFormPage
+  property bool signatureDialogOpen: false // set by MMFormSignatureEditor
+  property string signatureUsername // who signed, shown under the signature if set
+  property date signatureDateTime
+  readonly property bool hasOpenDialog: previewLoader.active || sketchingLoader.active || signatureDialogOpen // keeps the form delegate alive, see MMFormPage
 
   signal trashClicked()
   signal capturePhotoClicked()
   signal chooseFromGalleryClicked()
   signal drawOnPhotoClicked()
   signal signNowClicked()
-  signal sketchingCanceled()
 
   StateGroup {
     id: photoStateGroup
@@ -76,7 +78,8 @@ MMPrivateComponents.MMBaseInput {
       id: photo
 
       width: parent.width
-      height: parent.height
+      // the signature info has its own row below the signature
+      height: signatureInfo.visible ? signatureInfo.y - __style.margin4 : parent.height
 
       visible: photoStateGroup.state !== "notSet"
 
@@ -84,6 +87,7 @@ MMPrivateComponents.MMBaseInput {
       isLocalFile: root.photoUrl.startsWith( "file:///")
       cache: false
 
+      // the whole signature has to be visible
       fillMode: root.signatureMode ? Image.PreserveAspectFit : Image.PreserveAspectCrop
 
       onStatusChanged: {
@@ -105,23 +109,6 @@ MMPrivateComponents.MMBaseInput {
       MMComponents.MMRoundButton {
         anchors {
           right: parent.right
-          bottom: parent.bottom
-          rightMargin: __style.margin10
-          bottomMargin: __style.margin10
-        }
-
-        bgndColor: __style.negativeColor
-        iconSource: __style.deleteIcon
-        iconColor: __style.grapeColor
-
-        visible: root.editState === "enabled" && photoStateGroup.state !== "notSet"
-
-        onClicked: root.trashClicked()
-      }
-
-      MMComponents.MMRoundButton {
-        anchors {
-          right: parent.right
           top: parent.top
           rightMargin: __style.margin10
           topMargin: __style.margin10
@@ -133,8 +120,49 @@ MMPrivateComponents.MMBaseInput {
 
         visible: root.editState === "enabled" && photoStateGroup.state !== "notSet" && !root.signatureMode && __activeProject.photoSketchingEnabled && root.photoUrl.startsWith("file:///")
 
-        onClicked: root.openSketching()
+        onClicked: {
+          root.forceActiveFocus()
+          sketchingLoader.active = true
+          sketchingLoader.focus = true
+        }
       }
+    }
+
+    MMSignatureComponents.MMSignatureInfo {
+      id: signatureInfo
+
+      anchors {
+        left: parent.left
+        right: trashButton.visible ? trashButton.left : parent.right
+        bottom: parent.bottom
+        leftMargin: __style.margin20
+        rightMargin: __style.margin20
+        bottomMargin: __style.margin2
+      }
+
+      visible: root.signatureMode && photoStateGroup.state === "valid" && root.signatureUsername !== ""
+
+      username: root.signatureUsername
+      dateTime: root.signatureDateTime
+    }
+
+    MMComponents.MMRoundButton {
+      id: trashButton
+
+      anchors {
+        right: parent.right
+        bottom: parent.bottom
+        rightMargin: __style.margin10
+        bottomMargin: __style.margin10
+      }
+
+      bgndColor: __style.negativeColor
+      iconSource: __style.deleteIcon
+      iconColor: __style.grapeColor
+
+      visible: root.editState === "enabled" && photoStateGroup.state !== "notSet"
+
+      onClicked: root.trashClicked()
     }
 
     MMPhotoComponents.MMPhotoAttachment {
@@ -210,20 +238,12 @@ MMPrivateComponents.MMBaseInput {
     MMFormComponents.MMFormPhotoSketchingPageDialog {
       photoUrl: root.photoUrl
       controller: root.sketchingController
-      signatureMode: root.signatureMode
 
       Component.onCompleted: open()
 
       onClosed: {
         sketchingLoader.active = false
       }
-      onRejected: root.sketchingCanceled()
     }
-  }
-
-  function openSketching() {
-    root.forceActiveFocus()
-    sketchingLoader.active = true
-    sketchingLoader.focus = true
   }
 }

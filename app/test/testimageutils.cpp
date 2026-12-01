@@ -13,6 +13,7 @@
 
 #include <QTemporaryDir>
 #include <QImage>
+#include <QPainter>
 #include <QDateTime>
 #include <QTimeZone>
 #include <exiv2/exiv2.hpp>
@@ -85,6 +86,7 @@ void TestImageUtils::testClearOrientationMetadata()
 void TestImageUtils::testWriteGpsAndTimestamp()
 {
   const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
   const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
 
   QImage blankImage( 10, 10, QImage::Format_RGB32 );
@@ -92,7 +94,7 @@ void TestImageUtils::testWriteGpsAndTimestamp()
   QVERIFY( blankImage.save( path, "PNG" ) );
 
   const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
-  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, true, 51.5074, -0.1278, 11.0 ) );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, 51.5074, -0.1278, 11.0 ) );
 
   const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
   image->readMetadata();
@@ -118,6 +120,7 @@ void TestImageUtils::testWriteGpsAndTimestamp()
 void TestImageUtils::testWriteGpsAndTimestampWithoutPosition()
 {
   const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
   const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
 
   QImage blankImage( 10, 10, QImage::Format_RGB32 );
@@ -125,7 +128,7 @@ void TestImageUtils::testWriteGpsAndTimestampWithoutPosition()
   QVERIFY( blankImage.save( path, "PNG" ) );
 
   const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
-  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, false, 0.0, 0.0, 0.0 ) );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc ) );
 
   const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
   image->readMetadata();
@@ -133,4 +136,65 @@ void TestImageUtils::testWriteGpsAndTimestampWithoutPosition()
 
   QCOMPARE( QString::fromStdString( exifData["Exif.Image.DateTime"].toString() ), QStringLiteral( "2026:01:02 03:04:05" ) );
   QVERIFY( exifData.findKey( Exiv2::ExifKey( "Exif.GPSInfo.GPSLatitude" ) ) == exifData.end() );
+}
+
+void TestImageUtils::testWriteGpsRoundsUpToWholeMinute()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
+  QVERIFY( ImageUtils::createBlankImage( path, 10, 10 ) );
+
+  // 48.9999989 = 48° 59' 59.996", the seconds round up to 49° 0' 0"
+  const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, 48.9999989, 17.0 ) );
+
+  const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
+  image->readMetadata();
+  Exiv2::ExifData &exifData = image->exifData();
+
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 0 ).first, 49 );
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 1 ).first, 0 );
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 2 ).first, 0 );
+}
+
+void TestImageUtils::testCreateBlankImage()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "project/signature.png" ) );
+
+  QVERIFY( !ImageUtils::createBlankImage( path, 0, 100 ) );
+
+  // the missing directory is created
+  QVERIFY( ImageUtils::createBlankImage( path, 300, 200 ) );
+  const QImage image( path );
+  QCOMPARE( image.size(), QSize( 300, 200 ) );
+  QCOMPARE( image.pixelColor( 150, 100 ), QColor( Qt::white ) );
+}
+
+void TestImageUtils::testCropToContent()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
+
+  QVERIFY( ImageUtils::createBlankImage( path, 1000, 800 ) );
+
+  // nothing drawn, nothing to crop to
+  QVERIFY( !ImageUtils::cropToContent( path ) );
+
+  QImage image( path );
+  QPainter painter( &image );
+  painter.fillRect( QRect( 100, 600, 200, 100 ), Qt::black );
+  painter.end();
+  QVERIFY( image.save( path ) );
+
+  QVERIFY( ImageUtils::cropToContent( path ) );
+
+  // the content plus a padding of a twentieth of its larger side
+  const QImage cropped( path );
+  QCOMPARE( cropped.size(), QSize( 220, 120 ) );
+  QCOMPARE( cropped.pixelColor( 5, 5 ), QColor( Qt::white ) );
+  QCOMPARE( cropped.pixelColor( 110, 60 ), QColor( Qt::black ) );
 }
