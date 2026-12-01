@@ -1267,9 +1267,14 @@ Item {
           if ( Math.abs( step ) > maxStep ) step = step > 0 ? maxStep : -maxStep
         }
 
-        // rotate around the position of the device if we are following its heading, otherwise around the center of the map
+        // rotate around the position of the device if we are following its heading, otherwise around the center of the map.
+        // Without a valid position (e.g. the GPS receiver was just lost) the screen position is NaN, the center is used.
         // screenPosition is QgsPointXY, rotate() needs a point
-        let pivot = root.headingUp ? Qt.point( mapPositionSource.screenPosition.x, mapPositionSource.screenPosition.y ) : Qt.point( mapCanvas.width / 2, mapCanvas.height / 2 )
+        let pivot = Qt.point( mapCanvas.width / 2, mapCanvas.height / 2 )
+        let screenPos = mapPositionSource.screenPosition
+        if ( root.headingUp && PositionKit.hasPosition && Number.isFinite( screenPos.x ) && Number.isFinite( screenPos.y ) ) {
+          pivot = Qt.point( screenPos.x, screenPos.y )
+        }
         // the last step is always applied, so the map ends exactly at the target (e.g. exactly at north)
         if ( isDone || Math.abs( step ) > mapRotator.minStepAngle ) mapCanvas.rotate( pivot, step )
 
@@ -1324,6 +1329,18 @@ Item {
     function onProjectReloaded( qgsProject ) {
       root.headingUp = false
       mapRotator.rotateToNorth()
+    }
+  }
+
+  Connections {
+    target: PositionKit
+
+    // without a position there is nothing to rotate around, the map stays where it is
+    function onHasPositionChanged( hasPosition ) {
+      if ( !hasPosition && root.headingUp ) {
+        root.stopFollowingDirection()
+        __notificationModel.addError( qsTr( "GPS currently unavailable" ) )
+      }
     }
   }
 
@@ -1662,19 +1679,32 @@ Item {
       if ( Number.isNaN( screenPt.x ) || Number.isNaN( screenPt.y ) )
         return
 
+      // the map moves to the feature, the follow direction mode ends (see stopFollowingDirection),
+      // following the position goes on, so the map goes back to it when the feature is closed
+      root.stopFollowingDirection()
       mapCanvas.jumpTo( screenPt )
     }
     else
     {
-      // When identifying by picking from feature list, we zoom to the geometry. The follow direction mode ends there,
-      // it would keep rotating the map around the position, which can be far outside of the screen. The rotation is kept.
+      // When identifying by picking from feature list, we zoom to the geometry. In the follow direction mode,
+      // following of the position ends too, otherwise the map would jump back to the position when the feature
+      // is closed. The rotation is kept.
       if ( root.headingUp ) {
-        root.headingUp = false
-        mapRotator.active = false
+        root.stopFollowingDirection()
+        root.centeredToGPS = false
       }
 
       const extent = __inputUtils.drawerCompensatedExtent( identifyHighlight.geometry, mapCanvas.mapSettings, root.mapExtentOffset )
       mapCanvas.jumpToExtent( extent )
+    }
+  }
+
+  // Ends the follow direction mode, the rotation of the map is kept. Used when the map moves away from the position,
+  // the map would keep rotating around the position, which can be far outside of the screen.
+  function stopFollowingDirection() {
+    if ( root.headingUp ) {
+      root.headingUp = false
+      mapRotator.active = false
     }
   }
 

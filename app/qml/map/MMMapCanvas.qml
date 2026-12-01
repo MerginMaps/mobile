@@ -255,8 +255,13 @@ Item {
     // so that a regular zoom does not rotate the map by accident
     readonly property real rotationThreshold: 10
 
-    // when the map rotation gets this close to north (in degrees), it snaps to it
+    // when the fingers rotate the map this close to north (in degrees), it snaps to it and sticks there...
     readonly property real northSnapAngle: 4
+    // ... until the fingers rotate further than this from north (hysteresis, no repeated snaps around north)
+    readonly property real northReleaseAngle: 10
+    // after leaving north, the map makes up for the lag behind the fingers by this fraction of the fingers' movement
+    // (0.5: the map turns 1.5x faster than the fingers until it is aligned with them)
+    readonly property real northCatchUpRate: 0.5
 
     // when the fingers rotate this much (in degrees), the map is rendered bigger for the rotation (it takes some time)
     readonly property real rotationPrepareAngle: 3
@@ -265,6 +270,13 @@ Item {
     property real fingersRotation: 0
     property real previousPinchRotation: 0
     property bool isRotating: false
+    // the map is held at north by the snap
+    property bool snappedToNorth: false
+    // the snap is possible only after the fingers were clearly away from north, so a gesture
+    // starting at north does not snap (and vibrate) right away
+    property bool northSnapArmed: false
+    // after leaving north, the map lags behind the fingers by this angle (in degrees), see northCatchUpRate
+    property real northCatchUp: 0
 
     anchors.fill: parent
 
@@ -293,6 +305,9 @@ Item {
       if ( !isRotating && Math.abs( pinch.rotation ) > rotationThreshold ) {
         isRotating = true
         fingersRotation = mapRenderer.mapSettings.rotation
+        snappedToNorth = false
+        northCatchUp = 0
+        northSnapArmed = Math.abs( fingersRotation ) > northReleaseAngle
         previousPinchRotation = pinch.rotation
         mapRoot.rotationStarted()
       }
@@ -475,16 +490,33 @@ Item {
 
     function rotateMap( center, delta ) {
       fingersRotation = rendererPrivate.normalizeAngle( fingersRotation + delta )
+      let northDistance = Math.abs( fingersRotation )
 
-      // the map settings snap the rotation noise around north to exactly 0
-      let wasNorth = mapRenderer.mapSettings.rotation === 0
-      let target = Math.abs( fingersRotation ) < northSnapAngle ? 0 : fingersRotation
-
-      mapRenderer.rotate( center, rendererPrivate.normalizeAngle( target - mapRenderer.mapSettings.rotation ) )
-
-      if ( target === 0 && !wasNorth ) {
+      if ( snappedToNorth ) {
+        // held at north until the fingers pull clearly away
+        if ( northDistance <= northReleaseAngle ) return
+        snappedToNorth = false
+        // the map leaves north from where it is (no jump) and catches up with the fingers, see below
+        northCatchUp = fingersRotation
+      }
+      else if ( northSnapArmed && northDistance < northSnapAngle ) {
+        snappedToNorth = true
+        northSnapArmed = false
+        northCatchUp = 0
         rendererPrivate.vibrate()
       }
+      else if ( northCatchUp !== 0 ) {
+        // the map turns a bit faster than the fingers until it is aligned with them again
+        let catchUpStep = Math.min( Math.abs( northCatchUp ), Math.abs( delta ) * northCatchUpRate )
+        northCatchUp -= Math.sign( northCatchUp ) * catchUpStep
+      }
+
+      if ( northDistance > northReleaseAngle ) northSnapArmed = true
+
+      let target = snappedToNorth ? 0 : fingersRotation - northCatchUp
+      // while catching up, the map never crosses north to the other side of the fingers
+      if ( Math.sign( target ) !== Math.sign( fingersRotation ) ) target = 0
+      mapRenderer.rotate( center, rendererPrivate.normalizeAngle( target - mapRenderer.mapSettings.rotation ) )
     }
   }
 }
