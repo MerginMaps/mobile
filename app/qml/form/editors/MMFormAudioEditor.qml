@@ -24,7 +24,7 @@ import "../../dialogs"
  *
  * The recording itself runs in the AudioRecorderController of the form page, because this editor is
  * a list delegate and gets destroyed when scrolled out of view. For the same reason the temporary files
- * are handled by the AttributeController (moved to the target folder on save, removed on cancel),
+ * are handled by the AudioRecorderController too (moved to the target folder on save, removed on cancel),
  * not by callbackOnFormSaved() / callbackOnFormCanceled().
  *
  * Paths are stored the same way as for photos, see the overview in MMFormPhotoEditor.
@@ -65,8 +65,9 @@ MMFormAudioViewer {
   readOnly: _fieldFormIsReadOnly || !_fieldIsEditable
   shouldShowValidation: !_fieldFormIsReadOnly
 
-  // audio is never reused for the next feature, see AttributeController
-  hasCheckbox: false
+  // a remembered audio file is copied for the next feature, the same way as photos
+  hasCheckbox: _fieldRememberValueSupported
+  checkboxChecked: _fieldRememberValueState
 
   // the audio devices are not queried here, a missing microphone is reported when recording starts
   hasRecordCapability: !!root._fieldAudioRecorder
@@ -94,6 +95,10 @@ MMFormAudioViewer {
   }
   onTrashClicked: internal.removeAudio()
 
+  onCheckboxCheckedChanged: {
+    root.rememberValueBoxClicked( checkboxChecked )
+  }
+
   Component.onCompleted: internal.setAudioSource()
 
   FileDialog {
@@ -119,11 +124,11 @@ MMFormAudioViewer {
       resetValueAndClose()
 
       if ( wasPending ) {
-        root._fieldController.discardPendingAudio( root._fieldItemId )
+        root._fieldAudioRecorder.discardPendingAudio( root._fieldItemId )
       }
       else {
         // the file is removed only when the feature is saved
-        root._fieldController.scheduleFileRemoval( path )
+        root._fieldAudioRecorder.scheduleFileRemoval( path )
       }
     }
 

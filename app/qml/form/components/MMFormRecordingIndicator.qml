@@ -75,17 +75,14 @@ Rectangle {
 
       font: __style.t4
       color: __style.grapeColor
-      text: {
-        const totalSeconds = Math.max( 0, Math.floor( root.duration / 1000 ) )
-        return String( Math.floor( totalSeconds / 60 ) ).padStart( 2, "0" ) + ":" + String( totalSeconds % 60 ).padStart( 2, "0" )
-      }
+      text: __inputUtils.formatDuration( root.duration, true )
     }
 
     MMComponents.MMRoundButton {
       anchors.verticalCenter: parent.verticalCenter
 
-      implicitWidth: 32 * __dp
-      implicitHeight: 32 * __dp
+      implicitWidth: __style.icon32
+      implicitHeight: __style.icon32
 
       bgndColor: __style.grapeColor
       bgndHoverColor: __style.earthColor

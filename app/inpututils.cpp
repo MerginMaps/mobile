@@ -837,6 +837,11 @@ bool InputUtils::renameFile( const QString &srcPath, const QString &dstPath )
   return QFile::rename( srcPath, dstPath );
 }
 
+QString InputUtils::formatDuration( qint64 milliseconds, bool padMinutes )
+{
+  return InputUtilsPrivate::formatDuration( milliseconds, padMinutes );
+}
+
 QString InputUtils::htmlLink(
   const QString &text,
   const QColor &color,
@@ -1174,9 +1179,6 @@ const QUrl InputUtils::getThemeIcon( const QString &name )
 
 bool InputUtils::isAudioExternalResource( const QVariantMap &config )
 {
-  // QgsExternalResourceWidget::DocumentViewerContent::Audio (NoContent, Image, Web, Audio, Video), QGIS 3.30+
-  // the enum lives in qgis_gui which the app does not link, hence the plain value
-  constexpr int AUDIO_DOCUMENT_VIEWER = 3;
   return config.value( QStringLiteral( "DocumentViewer" ) ).toInt() == AUDIO_DOCUMENT_VIEWER;
 }
 

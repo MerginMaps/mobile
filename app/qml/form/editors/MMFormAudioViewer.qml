@@ -127,7 +127,7 @@ MMPrivateComponents.MMBaseInput {
         MMComponents.MMText {
           font: __style.t3
           color: __style.forestColor
-          text: internal.formatDuration( root.recordingDuration, true )
+          text: __inputUtils.formatDuration( root.recordingDuration, true )
         }
       }
 
@@ -266,7 +266,7 @@ MMPrivateComponents.MMBaseInput {
           font: __style.p6
           color: __style.forestColor
           // empty while no file is loaded, e.g. during a recording
-          text: player.duration > 0 ? internal.formatDuration( player.position, false ) + " / " + internal.formatDuration( player.duration, false ) : ""
+          text: player.duration > 0 ? __inputUtils.formatDuration( player.position, false ) + " / " + __inputUtils.formatDuration( player.duration, false ) : ""
         }
 
         MMComponents.MMText {
@@ -336,22 +336,6 @@ MMPrivateComponents.MMBaseInput {
 
     onErrorOccurred: function( error, errorString ) {
       __inputUtils.log( "Audio playback", "Could not play " + root.audioUrl + ": " + errorString )
-    }
-  }
-
-  QtObject {
-    id: internal
-
-    // m:ss, or mm:ss for the recording timer
-    function formatDuration( milliseconds, padMinutes ) {
-      const totalSeconds = Math.max( 0, Math.floor( milliseconds / 1000 ) )
-      const minutes = Math.floor( totalSeconds / 60 )
-      const seconds = String( totalSeconds % 60 ).padStart( 2, "0" )
-
-      if ( padMinutes ) {
-        return String( minutes ).padStart( 2, "0" ) + ":" + seconds
-      }
-      return minutes + ":" + seconds
     }
   }
 }

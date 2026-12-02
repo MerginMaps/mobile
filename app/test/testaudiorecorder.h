@@ -30,7 +30,7 @@ class TestAudioRecorder : public QObject
     void testPendingAudioMoveFailure();
     void testPendingAudioKeptUntilCommit();
     void testFileRemovalOnlyOnSave();
-    void testAudioNotRemembered();
+    void testAudioRemembered();
     void testRecorderInitialState();
     void testRecorderBusy();
     void testRecorderApplicationState();

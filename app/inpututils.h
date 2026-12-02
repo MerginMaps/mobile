@@ -200,6 +200,11 @@ class InputUtils: public QObject
                                        );
 
     /**
+     * Formats a duration as minutes and seconds: "m:ss", or "mm:ss" with padMinutes
+     */
+    Q_INVOKABLE static QString formatDuration( qint64 milliseconds, bool padMinutes = false );
+
+    /**
      * Converts bytes to human readable size (e.g. 1GB, 500MB)
      */
     Q_INVOKABLE static QString bytesToHumanSize( double bytes );
@@ -433,9 +438,15 @@ class InputUtils: public QObject
     Q_INVOKABLE static const QUrl getFormEditorType( const QString &widgetNameIn, const QVariantMap &config = QVariantMap(), const QgsField &field = QgsField(), const QgsRelation &relation = QgsRelation(), const QString &editorTitle = QString(), bool isMultiEdit = false );
 
     /**
+     * Value of QgsExternalResourceWidget::DocumentViewerContent::Audio (NoContent, Image, Web, Audio, Video), QGIS 3.30+.
+     * The enum lives in qgis_gui which the app does not link, hence the plain value.
+     */
+    static constexpr int AUDIO_DOCUMENT_VIEWER = 3;
+
+    /**
      * Returns true if the ExternalResource (attachment) widget config has its integrated document viewer set to Audio.
      */
-    Q_INVOKABLE static bool isAudioExternalResource( const QVariantMap &config );
+    static bool isAudioExternalResource( const QVariantMap &config );
 
     /**
      * \copydoc QgsCoordinateFormatter::format()

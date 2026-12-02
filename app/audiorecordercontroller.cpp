@@ -12,6 +12,7 @@
 #include <QAudioDevice>
 #include <QAudioInput>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -25,6 +26,12 @@
 #include <utility>
 
 #include "coreutils.h"
+#include "inpututils.h"
+#include "featurelayerpair.h"
+#include "attributeformmodel.h"
+#include "attributeformproxymodel.h"
+
+#include "qgsproject.h"
 
 namespace
 {
@@ -77,6 +84,9 @@ AudioRecorderController::~AudioRecorderController()
       QFile::remove( actualPath );
     }
   }
+
+  // recordings that were not saved with the feature
+  discardAllPendingAudio();
 }
 
 AttributeController *AudioRecorderController::attributeController() const
@@ -89,8 +99,32 @@ void AudioRecorderController::setAttributeController( AttributeController *contr
   if ( mAttributeController == controller )
     return;
 
+  if ( mAttributeController )
+  {
+    disconnect( mAttributeController.data(), nullptr, this, nullptr );
+  }
+
   mAttributeController = controller;
+
+  if ( mAttributeController )
+  {
+    connect( mAttributeController.data(), &AttributeController::changesCommited, this, &AudioRecorderController::onChangesCommitted );
+  }
   emit attributeControllerChanged();
+}
+
+QgsProject *AudioRecorderController::project() const
+{
+  return mProject;
+}
+
+void AudioRecorderController::setProject( QgsProject *project )
+{
+  if ( mProject == project )
+    return;
+
+  mProject = project;
+  emit projectChanged();
 }
 
 bool AudioRecorderController::isRecording() const
@@ -111,11 +145,6 @@ QString AudioRecorderController::activeFieldItemId() const
 QString AudioRecorderController::activeFieldTitle() const
 {
   return mActiveFieldTitle;
-}
-
-QString AudioRecorderController::outputPath() const
-{
-  return mOutputPath;
 }
 
 qint64 AudioRecorderController::maximumDuration() const
@@ -271,7 +300,7 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
     return false;
   }
 
-  if ( !mAttributeController->addPendingAudio( fieldItemId, tempPath, fileName ) )
+  if ( !addPendingAudio( fieldItemId, tempPath, fileName ) )
   {
     QFile::remove( tempPath );
     return false;
@@ -282,14 +311,228 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
 
 QString AudioRecorderController::playbackPath( const QString &fieldItemId, const QString &absolutePath ) const
 {
-  if ( mAttributeController )
+  const QString pending = pendingAudioPath( fieldItemId );
+  return pending.isEmpty() ? absolutePath : pending;
+}
+
+bool AudioRecorderController::addPendingAudio( const QString &formItemId, const QString &tempFilePath, const QString &preferredName )
+{
+  if ( !mProject )
   {
-    const QString pending = mAttributeController->pendingAudioPath( fieldItemId );
-    if ( !pending.isEmpty() )
-      return pending;
+    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Cannot resolve the folder of the audio file without a project" ) );
+    return false;
   }
 
-  return absolutePath;
+  const QUuid id = QUuid::fromString( formItemId );
+  const FormItem *item = mAttributeController ? mAttributeController->formItem( id ) : nullptr;
+  if ( !item || item->type() != FormItem::Field )
+  {
+    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not find the field %1 for the audio file" ).arg( formItemId ) );
+    return false;
+  }
+
+  const QFileInfo tempFile( tempFilePath );
+  if ( !tempFile.isFile() )
+  {
+    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Audio file %1 does not exist" ).arg( tempFilePath ) );
+    return false;
+  }
+
+  QString targetDir, prefix;
+  resolvePaths( item->editorWidgetConfig(), targetDir, prefix );
+
+  QString fileName = InputUtils::sanitizeNode( preferredName );
+  if ( fileName.trimmed().isEmpty() )
+  {
+    fileName = QStringLiteral( "audio_%1" ).arg( QDateTime::currentDateTime().toString( QStringLiteral( "yyyyMMdd_HHmmss" ) ) );
+    if ( !tempFile.suffix().isEmpty() )
+      fileName += QStringLiteral( "." ) + tempFile.suffix();
+  }
+
+  const QString dst = CoreUtils::findUniquePath( InputUtils::getAbsolutePath( fileName, targetDir ) );
+  const QString value = InputUtils::getRelativePath( dst, prefix );
+
+  // e.g. paths are stored relative to the project and the default path is outside of it
+  if ( value.isEmpty() )
+  {
+    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not make the path of %1 relative to %2" ).arg( dst, prefix ) );
+    return false;
+  }
+
+  // a new recording replaces the previous one that was not saved yet
+  const auto existing = mPendingAudio.constFind( id );
+  if ( existing != mPendingAudio.constEnd() && existing.value().second != tempFile.absoluteFilePath() )
+  {
+    discardPendingAudio( formItemId );
+  }
+
+  mPendingAudio.insert( id, { value, tempFile.absoluteFilePath() } );
+  mAttributeController->setFormValue( id, value );
+  return true;
+}
+
+QString AudioRecorderController::pendingAudioPath( const QString &formItemId ) const
+{
+  const QUuid id = QUuid::fromString( formItemId );
+  const auto it = mPendingAudio.constFind( id );
+  if ( it == mPendingAudio.constEnd() )
+    return QString();
+
+  const FormItem *item = mAttributeController ? mAttributeController->formItem( id ) : nullptr;
+  if ( !item || item->rawValue().toString() != it.value().first )
+    return QString();
+
+  return it.value().second;
+}
+
+void AudioRecorderController::discardPendingAudio( const QString &formItemId )
+{
+  const auto it = mPendingAudio.find( QUuid::fromString( formItemId ) );
+  if ( it == mPendingAudio.end() )
+    return;
+
+  InputUtils::removeFile( it.value().second );
+  mPendingAudio.erase( it );
+}
+
+void AudioRecorderController::scheduleFileRemoval( const QString &absolutePath )
+{
+  if ( !absolutePath.isEmpty() )
+  {
+    mFilesToRemove.insert( absolutePath );
+  }
+}
+
+bool AudioRecorderController::movePendingAudio()
+{
+  if ( !mAttributeController || !mProject )
+    return mPendingAudio.isEmpty();
+
+  bool allMoved = true;
+  QVector<QPair<QUuid, QString>> changedValues;
+  const QgsFeature feature = mAttributeController->featureLayerPair().feature();
+
+  auto it = mPendingAudio.begin();
+  while ( it != mPendingAudio.end() )
+  {
+    const QString currentPath = it.value().second;
+    const FormItem *item = mAttributeController->formItem( it.key() );
+
+    // the user removed or replaced the recording
+    if ( !item || feature.attribute( item->fieldIndex() ).toString() != it.value().first )
+    {
+      InputUtils::removeFile( currentPath );
+      it = mPendingAudio.erase( it );
+      continue;
+    }
+
+    QString targetDir, prefix;
+    resolvePaths( item->editorWidgetConfig(), targetDir, prefix );
+
+    const QString fileName = QFileInfo( it.value().first ).fileName();
+    QString dst = QDir::cleanPath( InputUtils::getAbsolutePath( fileName, targetDir ) );
+
+    // the file is already in place when a previous save moved it and then failed
+    if ( dst != QDir::cleanPath( currentPath ) )
+    {
+      dst = CoreUtils::findUniquePath( dst );
+
+      // QFile::rename falls back to copy and remove when the temporary folder is on another volume
+      if ( !InputUtils::renameFile( currentPath, dst ) )
+      {
+        // the file stays registered where it is, so nothing is lost and the save can be repeated
+        CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not move audio file from %1 to %2" ).arg( currentPath, dst ) );
+        allMoved = false;
+        ++it;
+        continue;
+      }
+    }
+
+    // the file stays registered until the feature is committed,
+    // so a failed save followed by discarding the changes does not leave it in the project
+    const QString newValue = InputUtils::getRelativePath( dst, prefix );
+    if ( newValue != it.value().first )
+    {
+      changedValues.append( { it.key(), newValue } );
+    }
+    it.value() = { newValue, dst };
+    ++it;
+  }
+
+  // set once the iteration is over, the form reacts to the new values
+  for ( const QPair<QUuid, QString> &changedValue : std::as_const( changedValues ) )
+  {
+    mAttributeController->setFormValue( changedValue.first, changedValue.second );
+  }
+
+  return allMoved;
+}
+
+void AudioRecorderController::discardAllPendingAudio()
+{
+  for ( auto it = mPendingAudio.constBegin(); it != mPendingAudio.constEnd(); ++it )
+  {
+    InputUtils::removeFile( it.value().second );
+  }
+  mPendingAudio.clear();
+
+  // files the user removed in the form stay in the project
+  mFilesToRemove.clear();
+}
+
+void AudioRecorderController::onChangesCommitted()
+{
+  // the audio files are part of the saved feature now
+  mPendingAudio.clear();
+
+  for ( const QString &path : std::as_const( mFilesToRemove ) )
+  {
+    InputUtils::removeFile( path );
+  }
+  mFilesToRemove.clear();
+}
+
+void AudioRecorderController::resolvePaths( const QVariantMap &config, QString &targetDir, QString &prefix ) const
+{
+  const QString homePath = mProject ? mProject->homePath() : QString();
+  const int relativeStorage = config.value( QStringLiteral( "RelativeStorage" ) ).toInt();
+
+  const AttributeController *parentController = mAttributeController->parentController();
+  const FeatureLayerPair parentPair = parentController ? parentController->featureLayerPair() : FeatureLayerPair();
+
+  targetDir = InputUtils::resolveTargetDir( homePath, config, mAttributeController->featureLayerPair(), parentPair, mProject.data() );
+
+  // the folder can depend on values not filled in yet, it is resolved again when the feature is saved
+  if ( targetDir.isEmpty() )
+  {
+    targetDir = homePath;
+  }
+
+  prefix = InputUtils::resolvePrefixForRelativePath( relativeStorage, homePath, targetDir );
+}
+
+
+QVariantMap AudioRecorderController::activeFieldLocation() const
+{
+  if ( !mAttributeController || mActiveFieldItemId.isEmpty() )
+    return QVariantMap();
+
+  for ( int tab = 0; tab < mAttributeController->tabCount(); ++tab )
+  {
+    const AttributeFormProxyModel *formModel = mAttributeController->attributeFormProxyModelForTab( tab );
+    if ( !formModel )
+      continue;
+
+    for ( int row = 0; row < formModel->rowCount(); ++row )
+    {
+      if ( formModel->data( formModel->index( row, 0 ), AttributeFormModel::FormItemId ).toString() == mActiveFieldItemId )
+      {
+        return { { QStringLiteral( "tab" ), tab }, { QStringLiteral( "row" ), row } };
+      }
+    }
+  }
+
+  return QVariantMap();
 }
 
 bool AudioRecorderController::hasMicrophone()
@@ -320,7 +563,13 @@ QString AudioRecorderController::temporaryAudioDir()
 void AudioRecorderController::removeTemporaryFiles()
 {
   // nothing in there belongs to a form anymore, e.g. after the app was closed with a form open
-  QDir( temporaryAudioDir() ).removeRecursively();
+  QDir dir( temporaryAudioDir() );
+  const qsizetype leftovers = dir.entryList( QDir::Files ).count();
+  if ( leftovers > 0 )
+  {
+    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Removing %1 unsaved audio file(s) left by the previous run" ).arg( leftovers ) );
+  }
+  dir.removeRecursively();
 }
 
 void AudioRecorderController::onWatchdogTimeout()
@@ -487,11 +736,10 @@ void AudioRecorderController::record( const QString &fieldItemId, const QString 
   mInterruptionMessage.clear();
   mFileToReplace = fileToReplace;
   setDuration( 0 );
-  setOutputPath( path );
+  mOutputPath = path;
   setActiveField( fieldItemId, fieldTitle );
   // the state changes before the recorder starts, so the players of the form release the audio session first
   setState( State::Recording );
-  emit recordingStarted( fieldItemId );
 
   // errors can be reported synchronously from record(), they end up in finishRecording()
   mRecorder->setOutputLocation( QUrl::fromLocalFile( path ) );
@@ -524,7 +772,7 @@ void AudioRecorderController::finishRecording()
     QFile::remove( path );
     result = Result::Failed;
   }
-  else if ( !mAttributeController || !mAttributeController->addPendingAudio( fieldItemId, path ) )
+  else if ( !addPendingAudio( fieldItemId, path ) )
   {
     QFile::remove( path );
     result = Result::Failed;
@@ -532,7 +780,7 @@ void AudioRecorderController::finishRecording()
   else if ( !fileToReplace.isEmpty() )
   {
     // only a kept recording replaces the previous file, which stays in the project until the feature is saved
-    mAttributeController->scheduleFileRemoval( fileToReplace );
+    scheduleFileRemoval( fileToReplace );
   }
 
   // the value is assigned and the replaced file is scheduled before the signals below,
@@ -540,7 +788,7 @@ void AudioRecorderController::finishRecording()
   mDiscardRequested = false;
   mInterruptionMessage.clear();
   setActiveField( QString(), QString() );
-  setOutputPath( QString() );
+  mOutputPath.clear();
   setState( State::Idle );
 
   switch ( result )
@@ -553,7 +801,6 @@ void AudioRecorderController::finishRecording()
       emit recordingFinished( fieldItemId );
       break;
     case Result::Discarded:
-      emit recordingDiscarded( fieldItemId );
       break;
     case Result::Failed:
       emit recordingFailed( fieldItemId, tr( "Recording failed" ) );
@@ -595,14 +842,6 @@ void AudioRecorderController::setActiveField( const QString &fieldItemId, const 
   emit activeFieldItemIdChanged();
 }
 
-void AudioRecorderController::setOutputPath( const QString &path )
-{
-  if ( mOutputPath == path )
-    return;
-
-  mOutputPath = path;
-  emit outputPathChanged();
-}
 
 void AudioRecorderController::setDuration( qint64 duration )
 {

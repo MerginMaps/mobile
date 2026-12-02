@@ -70,6 +70,15 @@ QString InputUtilsPrivate::htmlLink(
   return ret;
 }
 
+QString InputUtilsPrivate::formatDuration( qint64 milliseconds, bool padMinutes )
+{
+  const qint64 totalSeconds = qMax( qint64( 0 ), milliseconds / 1000 );
+  const QString minutes = QString::number( totalSeconds / 60 );
+  const QString seconds = QString::number( totalSeconds % 60 ).rightJustified( 2, QLatin1Char( '0' ) );
+
+  return QStringLiteral( "%1:%2" ).arg( padMinutes ? minutes.rightJustified( 2, QLatin1Char( '0' ) ) : minutes, seconds );
+}
+
 qreal InputUtilsPrivate::calculateDpRatio()
 {
   //

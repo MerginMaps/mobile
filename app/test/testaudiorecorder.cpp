@@ -51,6 +51,22 @@ namespace
   }
 }
 
+namespace
+{
+  // what the form does on save: recordings are moved to the project, then the feature is saved
+  bool saveForm( AudioRecorderController &recorder, AttributeController &controller )
+  {
+    return recorder.movePendingAudio() && controller.save();
+  }
+
+  // what the form does on cancel
+  void cancelForm( AudioRecorderController &recorder, AttributeController &controller )
+  {
+    recorder.discardAllPendingAudio();
+    controller.rollback();
+  }
+}
+
 void TestAudioRecorder::init()
 {
   QDir( AudioRecorderController::temporaryAudioDir() ).removeRecursively();
@@ -99,7 +115,7 @@ void TestAudioRecorder::testEditorSelection()
   const QString photoEditor = QStringLiteral( "../form/editors/MMFormPhotoEditor.qml" );
   const QString notAvailable = QStringLiteral( "../form/editors/MMFormNotAvailable.qml" );
 
-  const QVariantMap audioConfig { { QStringLiteral( "DocumentViewer" ), 3 } };
+  const QVariantMap audioConfig { { QStringLiteral( "DocumentViewer" ), InputUtils::AUDIO_DOCUMENT_VIEWER } };
 
   QVERIFY( InputUtils::isAudioExternalResource( audioConfig ) );
   QCOMPARE( InputUtils::getFormEditorType( QStringLiteral( "ExternalResource" ), audioConfig ).toString(), audioEditor );
@@ -135,27 +151,31 @@ void TestAudioRecorder::testPendingAudioMovedOnSave()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
   QVERIFY( !tempPath.isEmpty() );
 
-  QVERIFY( controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( recorder.addPendingAudio( audioId, tempPath ) );
 
   // the value is the final path relative to the project, the file stays in the temporary folder until save
   const QString value = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
   QVERIFY( value.startsWith( QStringLiteral( "audio_" ) ) );
   QVERIFY( value.endsWith( QStringLiteral( ".m4a" ) ) );
   QVERIFY( !QFile::exists( projectDir + "/" + value ) );
-  QCOMPARE( controller.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
+  QCOMPARE( recorder.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
   QVERIFY( controller.hasAnyChanges() );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   const QString savedValue = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
   QCOMPARE( savedValue, value );
   QVERIFY( QFile::exists( projectDir + "/" + savedValue ) );
   QVERIFY( !QFile::exists( tempPath ) );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
 }
 
 void TestAudioRecorder::testPendingAudioFollowsPathExpression()
@@ -183,12 +203,16 @@ void TestAudioRecorder::testPendingAudioFollowsPathExpression()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QVector<QUuid> items = controller.tabItem( 0 )->formItems();
   const QString tempPath = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( items.at( AUDIO_FIELD_INDEX ).toString(), tempPath ) );
+  QVERIFY( recorder.addPendingAudio( items.at( AUDIO_FIELD_INDEX ).toString(), tempPath ) );
 
   controller.setFormValue( items.at( NOTES_FIELD_INDEX ), QStringLiteral( "Open" ) );
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   const QString savedValue = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
   QVERIFY( savedValue.startsWith( QStringLiteral( "audio/Open/audio_" ) ) );
@@ -209,16 +233,20 @@ void TestAudioRecorder::testPendingAudioRemovedOnRollback()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( recorder.addPendingAudio( audioId, tempPath ) );
 
-  controller.rollback();
+  cancelForm( recorder, controller );
 
   // no orphan files, neither in the temporary folder nor in the project
   QVERIFY( !QFile::exists( tempPath ) );
   QCOMPARE( audioFilesIn( projectDir ), filesBefore );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
 }
 
 void TestAudioRecorder::testPendingAudioReplaced()
@@ -232,20 +260,24 @@ void TestAudioRecorder::testPendingAudioReplaced()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
 
   // re-recording replaces the first recording, which was never saved
   const QString firstRecording = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( audioId, firstRecording ) );
+  QVERIFY( recorder.addPendingAudio( audioId, firstRecording ) );
 
   const QString secondRecording = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( audioId, secondRecording, QStringLiteral( "second take.m4a" ) ) );
+  QVERIFY( recorder.addPendingAudio( audioId, secondRecording, QStringLiteral( "second take.m4a" ) ) );
 
   QVERIFY( !QFile::exists( firstRecording ) );
-  QCOMPARE( controller.pendingAudioPath( audioId ), QFileInfo( secondRecording ).absoluteFilePath() );
+  QCOMPARE( recorder.pendingAudioPath( audioId ), QFileInfo( secondRecording ).absoluteFilePath() );
   QCOMPARE( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString(), QStringLiteral( "second take.m4a" ) );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   QVERIFY( QFile::exists( projectDir + QStringLiteral( "/second take.m4a" ) ) );
   QVERIFY( !QFile::exists( secondRecording ) );
@@ -264,16 +296,20 @@ void TestAudioRecorder::testPendingAudioRemovedWithValue()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QVector<QUuid> items = controller.tabItem( 0 )->formItems();
   const QString audioId = items.at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( recorder.addPendingAudio( audioId, tempPath ) );
 
   // the user unlinks the recording before saving, e.g. the editor emits an empty value
   controller.setFormValue( items.at( AUDIO_FIELD_INDEX ), QVariant() );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   QVERIFY( !QFile::exists( tempPath ) );
   QCOMPARE( audioFilesIn( projectDir ), filesBefore );
@@ -302,9 +338,13 @@ void TestAudioRecorder::testPendingAudioMoveFailure()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
-  QVERIFY( controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( recorder.addPendingAudio( audioId, tempPath ) );
 
   const QString value = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
   QVERIFY( value.startsWith( QStringLiteral( "blocked/audio_" ) ) );
@@ -314,17 +354,18 @@ void TestAudioRecorder::testPendingAudioMoveFailure()
   const long long featureCount = layer->featureCount();
 
   // the feature is not saved with a path to a file that is not there
-  QVERIFY( !controller.save() );
-  QCOMPARE( commitFailedSpy.count(), 1 );
+  QVERIFY( !recorder.movePendingAudio() );
+  QVERIFY( !saveForm( recorder, controller ) );
+  QCOMPARE( commitFailedSpy.count(), 0 );
   QCOMPARE( changesCommitedSpy.count(), 0 );
   QCOMPARE( layer->featureCount(), featureCount );
 
   // the recording is kept, so the save can be repeated
   QVERIFY( QFile::exists( tempPath ) );
-  QCOMPARE( controller.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
+  QCOMPARE( recorder.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
 
   QVERIFY( QFile::remove( blocker ) );
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   QCOMPARE( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString(), value );
   QVERIFY( QFile::exists( projectDir + "/" + value ) );
@@ -347,17 +388,21 @@ void TestAudioRecorder::testPendingAudioKeptUntilCommit()
     AttributeController controller;
     controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+    AudioRecorderController recorder;
+    recorder.setAttributeController( &controller );
+    recorder.setProject( QgsProject::instance() );
+
     const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
-    QVERIFY( controller.addPendingAudio( audioId, createTemporaryRecording() ) );
+    QVERIFY( recorder.addPendingAudio( audioId, createTemporaryRecording() ) );
 
     layer->setReadOnly( true ); // editing cannot start
-    QVERIFY( !controller.save() );
+    QVERIFY( !saveForm( recorder, controller ) );
     layer->setReadOnly( false );
 
     QCOMPARE( audioFilesIn( projectDir ).count(), filesBefore.count() + 1 );
-    QVERIFY( !controller.pendingAudioPath( audioId ).isEmpty() );
+    QVERIFY( !recorder.pendingAudioPath( audioId ).isEmpty() );
 
-    controller.rollback();
+    cancelForm( recorder, controller );
     QCOMPARE( audioFilesIn( projectDir ), filesBefore );
   }
 
@@ -365,25 +410,29 @@ void TestAudioRecorder::testPendingAudioKeptUntilCommit()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
-  QVERIFY( controller.addPendingAudio( audioId, createTemporaryRecording() ) );
+  QVERIFY( recorder.addPendingAudio( audioId, createTemporaryRecording() ) );
 
   const QString value = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
   const QString finalPath = projectDir + "/" + value;
 
   layer->setReadOnly( true );
-  QVERIFY( !controller.save() );
+  QVERIFY( !saveForm( recorder, controller ) );
   layer->setReadOnly( false );
 
   QVERIFY( QFile::exists( finalPath ) );
-  QCOMPARE( QFileInfo( controller.pendingAudioPath( audioId ) ).canonicalFilePath(), QFileInfo( finalPath ).canonicalFilePath() );
+  QCOMPARE( QFileInfo( recorder.pendingAudioPath( audioId ) ).canonicalFilePath(), QFileInfo( finalPath ).canonicalFilePath() );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   QCOMPARE( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString(), value );
   QVERIFY( QFile::exists( finalPath ) );
   QCOMPARE( audioFilesIn( projectDir ).count(), filesBefore.count() + 1 );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
   QVERIFY( audioFilesIn( AudioRecorderController::temporaryAudioDir() ).isEmpty() );
 }
 
@@ -402,25 +451,33 @@ void TestAudioRecorder::testFileRemovalOnlyOnSave()
   {
     AttributeController controller;
     controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
-    controller.scheduleFileRemoval( existingFile );
-    controller.rollback();
+
+    AudioRecorderController recorder;
+    recorder.setAttributeController( &controller );
+    recorder.setProject( QgsProject::instance() );
+    recorder.scheduleFileRemoval( existingFile );
+    cancelForm( recorder, controller );
   }
   QVERIFY( QFile::exists( existingFile ) );
 
   // saved form removes it
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
+
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
   controller.setFormValue( controller.tabItem( 0 )->formItems().at( NOTES_FIELD_INDEX ), QStringLiteral( "deleted audio" ) );
-  controller.scheduleFileRemoval( existingFile );
+  recorder.scheduleFileRemoval( existingFile );
 
   QVERIFY( QFile::exists( existingFile ) );
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
   QVERIFY( !QFile::exists( existingFile ) );
 }
 
-void TestAudioRecorder::testAudioNotRemembered()
+void TestAudioRecorder::testAudioRemembered()
 {
-  const QString projectDir = openTestProject( QStringLiteral( "testAudioNotRemembered" ) );
+  const QString projectDir = openTestProject( QStringLiteral( "testAudioRemembered" ) );
   QVERIFY( !projectDir.isEmpty() );
 
   QgsVectorLayer *layer = surveyLayer();
@@ -430,17 +487,26 @@ void TestAudioRecorder::testAudioNotRemembered()
   remController.reset();
   remController.setRememberValuesAllowed( true );
 
-  AttributeController controller1;
-  controller1.setRememberAttributesController( &remController );
-  controller1.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
+  QString firstValue;
+  {
+    AttributeController controller1;
+    controller1.setRememberAttributesController( &remController );
+    controller1.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
-  remController.setShouldRememberValue( layer, NOTES_FIELD_INDEX, true );
-  remController.setShouldRememberValue( layer, AUDIO_FIELD_INDEX, true );
+    AudioRecorderController recorder1;
+    recorder1.setAttributeController( &controller1 );
+    recorder1.setProject( QgsProject::instance() );
 
-  const QVector<QUuid> items1 = controller1.tabItem( 0 )->formItems();
-  controller1.setFormValue( items1.at( NOTES_FIELD_INDEX ), QStringLiteral( "first" ) );
-  controller1.setFormValue( items1.at( AUDIO_FIELD_INDEX ), QStringLiteral( "recording.m4a" ) );
-  QVERIFY( controller1.save() );
+    remController.setShouldRememberValue( layer, AUDIO_FIELD_INDEX, true );
+
+    // the remembered value is the path of the recording in the project, not in the temporary folder
+    const QString audioId = controller1.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
+    QVERIFY( recorder1.addPendingAudio( audioId, createTemporaryRecording() ) );
+    QVERIFY( saveForm( recorder1, controller1 ) );
+
+    firstValue = controller1.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
+    QVERIFY( QFile::exists( projectDir + "/" + firstValue ) );
+  }
 
   const QStringList filesAfterFirst = audioFilesIn( projectDir );
 
@@ -448,10 +514,24 @@ void TestAudioRecorder::testAudioNotRemembered()
   controller2.setRememberAttributesController( &remController );
   controller2.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
-  // other remembered values are reused, the audio field is left empty and no copy is made
-  QCOMPARE( controller2.featureLayerPair().feature().attribute( NOTES_FIELD_INDEX ).toString(), QStringLiteral( "first" ) );
-  QVERIFY( controller2.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString().isEmpty() );
-  QCOMPARE( audioFilesIn( projectDir ), filesAfterFirst );
+  AudioRecorderController recorder2;
+  recorder2.setAttributeController( &controller2 );
+  recorder2.setProject( QgsProject::instance() );
+
+  // the next feature gets its own copy of the recording, the same way as photos
+  const QString secondValue = controller2.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
+  QVERIFY( !secondValue.isEmpty() );
+  QVERIFY( secondValue != firstValue );
+  QVERIFY( QFile::exists( projectDir + "/" + secondValue ) );
+  QCOMPARE( audioFilesIn( projectDir ).count(), filesAfterFirst.count() + 1 );
+
+  // the copy is a file of the project, it is not pending
+  const QString audioId = controller2.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
+  QVERIFY( recorder2.pendingAudioPath( audioId ).isEmpty() );
+
+  QVERIFY( saveForm( recorder2, controller2 ) );
+  QVERIFY( QFile::exists( projectDir + "/" + firstValue ) );
+  QVERIFY( QFile::exists( projectDir + "/" + controller2.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString() ) );
 }
 
 void TestAudioRecorder::testRecorderInitialState()
@@ -461,16 +541,14 @@ void TestAudioRecorder::testRecorderInitialState()
   QVERIFY( !recorder.isRecording() );
   QCOMPARE( recorder.duration(), qint64( 0 ) );
   QVERIFY( recorder.activeFieldItemId().isEmpty() );
-  QVERIFY( recorder.outputPath().isEmpty() );
+  QVERIFY( recorder.activeFieldLocation().isEmpty() );
   QCOMPARE( recorder.maximumDuration(), qint64( 30 * 60 * 1000 ) );
 
   // stopping or discarding without a recording does nothing
   QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
-  QSignalSpy discardedSpy( &recorder, &AudioRecorderController::recordingDiscarded );
   recorder.stopRecording();
   recorder.discardRecording();
   QCOMPARE( finishedSpy.count(), 0 );
-  QCOMPARE( discardedSpy.count(), 0 );
 
   // a recording cannot be assigned anywhere without the form's controller
   QSignalSpy failedSpy( &recorder, &AudioRecorderController::recordingFailed );
@@ -482,6 +560,11 @@ void TestAudioRecorder::testRecorderInitialState()
   QVERIFY( AudioRecorderController::isSupportedAudioFile( QStringLiteral( "call.mp3" ) ) );
   QVERIFY( !AudioRecorderController::isSupportedAudioFile( QStringLiteral( "photo.jpg" ) ) );
   QVERIFY( AudioRecorderController::audioNameFilters().contains( QStringLiteral( "*.m4a" ) ) );
+
+  QCOMPARE( InputUtils::formatDuration( 0 ), QStringLiteral( "0:00" ) );
+  QCOMPARE( InputUtils::formatDuration( 65 * 1000 ), QStringLiteral( "1:05" ) );
+  QCOMPARE( InputUtils::formatDuration( 65 * 1000, true ), QStringLiteral( "01:05" ) );
+  QCOMPARE( InputUtils::formatDuration( 25 * 60 * 1000 + 999, true ), QStringLiteral( "25:00" ) );
 }
 
 void TestAudioRecorder::testRecorderBusy()
@@ -489,6 +572,7 @@ void TestAudioRecorder::testRecorderBusy()
   AttributeController controller;
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
 
   // pretend another field is recording, a real recording needs a microphone
   const QString recordingField = QUuid::createUuid().toString();
@@ -497,7 +581,6 @@ void TestAudioRecorder::testRecorderBusy()
   recorder.mActiveFieldTitle = QStringLiteral( "Voice note" );
 
   QSignalSpy busySpy( &recorder, &AudioRecorderController::recordingBusy );
-  QSignalSpy startedSpy( &recorder, &AudioRecorderController::recordingStarted );
   QSignalSpy failedSpy( &recorder, &AudioRecorderController::recordingFailed );
 
   // another field is told the recorder is busy and nothing starts
@@ -511,7 +594,6 @@ void TestAudioRecorder::testRecorderBusy()
   // the recording field itself is ignored
   recorder.startRecording( recordingField, QStringLiteral( "Voice note" ) );
   QCOMPARE( busySpy.count(), 1 );
-  QCOMPARE( startedSpy.count(), 0 );
   QCOMPARE( failedSpy.count(), 0 );
 
   recorder.mState = AudioRecorderController::State::Idle;
@@ -563,6 +645,7 @@ void TestAudioRecorder::testRecorderFailedRecording()
 
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
 
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
 
@@ -572,7 +655,6 @@ void TestAudioRecorder::testRecorderFailedRecording()
   recorder.mOutputPath = QDir( AudioRecorderController::temporaryAudioDir() ).filePath( QStringLiteral( "missing.m4a" ) );
 
   QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
-  QSignalSpy discardedSpy( &recorder, &AudioRecorderController::recordingDiscarded );
   QSignalSpy failedSpy( &recorder, &AudioRecorderController::recordingFailed );
 
   // the form saves or closes from the result signals, the recorder is idle by then
@@ -588,12 +670,11 @@ void TestAudioRecorder::testRecorderFailedRecording()
   QCOMPARE( failedSpy.count(), 1 );
   QCOMPARE( failedSpy.at( 0 ).at( 0 ).toString(), audioId );
   QCOMPARE( finishedSpy.count(), 0 );
-  QCOMPARE( discardedSpy.count(), 0 );
   QVERIFY( idleWhenFailed );
   QVERIFY( !recorder.isRecording() );
 
   QVERIFY( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString().isEmpty() );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
 }
 
 void TestAudioRecorder::testRecorderReplacesFile()
@@ -617,6 +698,7 @@ void TestAudioRecorder::testRecorderReplacesFile()
 
     AudioRecorderController recorder;
     recorder.setAttributeController( &controller );
+    recorder.setProject( QgsProject::instance() );
 
     // pretend the field was re-recording, a real recording needs a microphone
     recorder.mState = AudioRecorderController::State::Recording;
@@ -625,12 +707,15 @@ void TestAudioRecorder::testRecorderReplacesFile()
     recorder.mFileToReplace = existingFile;
     recorder.mDiscardRequested = true;
 
-    QSignalSpy discardedSpy( &recorder, &AudioRecorderController::recordingDiscarded );
+    QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
+    const QString discardedRecording = recorder.mOutputPath;
     recorder.finishRecording();
-    QCOMPARE( discardedSpy.count(), 1 );
+    QCOMPARE( finishedSpy.count(), 0 );
+    QVERIFY( !recorder.isRecording() );
+    QVERIFY( !QFile::exists( discardedRecording ) );
     QVERIFY( recorder.mFileToReplace.isEmpty() );
 
-    QVERIFY( controller.save() );
+    QVERIFY( saveForm( recorder, controller ) );
     QVERIFY( QFile::exists( existingFile ) );
     QCOMPARE( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString(), QStringLiteral( "recording.m4a" ) );
   }
@@ -644,6 +729,7 @@ void TestAudioRecorder::testRecorderReplacesFile()
 
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
 
   recorder.mState = AudioRecorderController::State::Recording;
   recorder.mActiveFieldItemId = items.at( AUDIO_FIELD_INDEX ).toString();
@@ -656,7 +742,7 @@ void TestAudioRecorder::testRecorderReplacesFile()
   connect( &recorder, &AudioRecorderController::recordingFinished, &controller, [&]()
   {
     existedWhenFinished = QFile::exists( existingFile );
-    saved = controller.save();
+    saved = saveForm( recorder, controller );
   } );
 
   recorder.finishRecording();
@@ -683,6 +769,7 @@ void TestAudioRecorder::testRecorderWatchdog()
 
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
 
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
 
@@ -694,12 +781,18 @@ void TestAudioRecorder::testRecorderWatchdog()
   recorder.mActiveFieldItemId = audioId;
   recorder.mOutputPath = createTemporaryRecording();
 
+  // the form header can take the user to the field being recorded
+  const QVariantMap location = recorder.activeFieldLocation();
+  QCOMPARE( location.value( QStringLiteral( "tab" ) ).toInt(), 0 );
+  QVERIFY( location.contains( QStringLiteral( "row" ) ) );
+
   recorder.onWatchdogTimeout();
 
+  QVERIFY( recorder.activeFieldLocation().isEmpty() );
   QCOMPARE( interruptedSpy.count(), 1 );
   QCOMPARE( finishedSpy.count(), 1 );
   QVERIFY( !recorder.isRecording() );
-  QVERIFY( !controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( !recorder.pendingAudioPath( audioId ).isEmpty() );
 
   // a recorder that never reports it stopped does not leave the form stuck
   recorder.mState = AudioRecorderController::State::Stopping;
@@ -747,16 +840,18 @@ void TestAudioRecorder::testPendingAudioOutsideProject()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
 
-  QVERIFY( !controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( !recorder.addPendingAudio( audioId, tempPath ) );
   QVERIFY( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString().isEmpty() );
-  QVERIFY( controller.pendingAudioPath( audioId ).isEmpty() );
+  QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
 
   // the recorder reports it as a failed recording and removes the file
-  AudioRecorderController recorder;
-  recorder.setAttributeController( &controller );
   recorder.mState = AudioRecorderController::State::Recording;
   recorder.mActiveFieldItemId = audioId;
   recorder.mOutputPath = tempPath;
@@ -778,12 +873,16 @@ void TestAudioRecorder::testPendingAudioKeptOnGeometryEdit()
   AttributeController controller;
   controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
 
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
   const QVector<QUuid> items = controller.tabItem( 0 )->formItems();
   const QString audioId = items.at( AUDIO_FIELD_INDEX ).toString();
   const QString tempPath = createTemporaryRecording();
 
   controller.setFormValue( items.at( NOTES_FIELD_INDEX ), QStringLiteral( "before editing" ) );
-  QVERIFY( controller.addPendingAudio( audioId, tempPath ) );
+  QVERIFY( recorder.addPendingAudio( audioId, tempPath ) );
   const QString value = controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString();
 
   // editing the geometry takes the feature of the form and gives it back with another geometry
@@ -794,9 +893,9 @@ void TestAudioRecorder::testPendingAudioKeptOnGeometryEdit()
   // the recording and the other values are still there
   QCOMPARE( controller.featureLayerPair().feature().attribute( NOTES_FIELD_INDEX ).toString(), QStringLiteral( "before editing" ) );
   QCOMPARE( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString(), value );
-  QCOMPARE( controller.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
+  QCOMPARE( recorder.pendingAudioPath( audioId ), QFileInfo( tempPath ).absoluteFilePath() );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
   QVERIFY( QFile::exists( projectDir + "/" + value ) );
   QVERIFY( !QFile::exists( tempPath ) );
 }
@@ -824,6 +923,7 @@ void TestAudioRecorder::testRecorderImport()
 
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
 
   const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
 
@@ -846,7 +946,7 @@ void TestAudioRecorder::testRecorderImport()
   QVERIFY( playbackPath.startsWith( AudioRecorderController::temporaryAudioDir() ) );
   QVERIFY( QFile::exists( playbackPath ) );
 
-  QVERIFY( controller.save() );
+  QVERIFY( saveForm( recorder, controller ) );
 
   QVERIFY( QFile::exists( finalPath ) );
   QVERIFY( !QFile::exists( playbackPath ) );

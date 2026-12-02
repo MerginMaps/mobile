@@ -16,7 +16,7 @@ MMDrawerDialog {
 
   imageSource: __style.noPermissionsImage
   title: qsTr( "Microphone access needed" )
-  description: qsTr( "Mergin Maps needs access to the microphone to record audio for your features. You can allow it in the system settings." )
+  description: qsTr( "Allow microphone access in the system settings to record audio." )
 
   // iOS is the only platform where the app settings can be opened by a URL
   primaryButton.text: __iosUtils.isIos ? qsTr( "Open settings" ) : qsTr( "Ok, I understand" )

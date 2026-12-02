@@ -375,6 +375,11 @@ Page {
           }
           else {
             // parent feature does not have a valid ID yet, we need to save it and acquire ID
+            // its recordings are moved to the project first, the same way as on save
+            if ( !audioRecorder.movePendingAudio() ) {
+              editingFailedDialog.open()
+              return
+            }
             root.controller.acquireId()
             root.createLinkedFeature( root.controller, relation )
           }
@@ -429,6 +434,7 @@ Page {
 
     onDeleteFeature: {
       audioRecorder.discardRecording()
+      audioRecorder.discardAllPendingAudio()
       root.controller.deleteFeature()
       root.canceled()
     }
@@ -447,6 +453,7 @@ Page {
     id: audioRecorder
 
     attributeController: root.controller
+    project: root.project
 
     // A pending save continues from the result of the recording and not from isRecordingChanged,
     // which comes first: a failed recording must not save the feature
@@ -524,6 +531,13 @@ Page {
     }
 
     parent.focus = true
+
+    // recordings are moved from the temporary folder to the project, the feature is not saved without them
+    if ( !audioRecorder.movePendingAudio() ) {
+      editingFailedDialog.open()
+      return
+    }
+
     controller.save()
   }
 
@@ -543,6 +557,7 @@ Page {
     internal.saveWhenRecordingStops = false
     internal.editGeometryWhenRecordingStops = false
     audioRecorder.discardRecording()
+    audioRecorder.discardAllPendingAudio()
 
     // remove feature if we are in "add" mode and it already has valid ID
     // it was saved to prefill relation reference field in child layer
@@ -608,26 +623,22 @@ Page {
 
     // switches to the tab with the recording field and scrolls to it
     function showRecordingField() {
-      const fieldItemId = audioRecorder.activeFieldItemId
-      if ( !fieldItemId ) {
-        return
-      }
+      const location = audioRecorder.activeFieldLocation()
 
-      for ( let tab = 0; tab < swipeViewRepeater.count; tab++ ) {
-        const page = swipeViewRepeater.itemAt( tab )
-        const formModel = page.listView.model
+      for ( let i = 0; i < swipeViewRepeater.count; i++ ) {
+        const page = swipeViewRepeater.itemAt( i )
 
-        for ( let row = 0; row < formModel.rowCount(); row++ ) {
-          if ( formModel.data( formModel.index( row, 0 ), MM.AttributeFormModel.FormItemId ) === fieldItemId ) {
-            tabBar.currentIndex = tab
-            page.listView.positionViewAtIndex( row, ListView.Center )
-            return
-          }
+        if ( page.tabIndex === location.tab ) {
+          tabBar.currentIndex = i
+          page.listView.positionViewAtIndex( location.row, ListView.Center )
+          return
         }
       }
 
       // the field is not in the form at the moment, e.g. hidden by its visibility expression
-      __notificationModel.addWarning( qsTr( "The field being recorded is hidden at the moment" ) )
+      if ( audioRecorder.isRecording ) {
+        __notificationModel.addWarning( qsTr( "The field being recorded is hidden at the moment" ) )
+      }
     }
 
     // The header indicator is the only sign of a running recording and only one form records at a time,
