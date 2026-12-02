@@ -87,6 +87,7 @@ set(MM_QML
     dialogs/MMStorageLimitDialog.qml
     dialogs/MMStreamingModeDialog.qml
     dialogs/MMSyncFailedDialog.qml
+    dialogs/MMRemoveFileDialog.qml
     dialogs/MMRemovePhotoDialog.qml
     dialogs/MMRemoveAudioDialog.qml
     dialogs/MMReplaceAudioDialog.qml

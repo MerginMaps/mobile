@@ -22,6 +22,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
+#include <optional>
 
 #include "attributecontroller.h"
 #include "qgsproject.h"
@@ -109,7 +110,8 @@ class AudioRecorderController : public QObject
      */
     Q_INVOKABLE bool blockExternalActivity();
 
-    // copies an audio file chosen from the device to a temporary file and assigns it to the field
+    // copies an audio file chosen from the device to a temporary file and assigns it to the field,
+    // emits importFailed() with the reason if it cannot
     Q_INVOKABLE bool importAudio( const QString &fieldItemId, const QUrl &source );
 
     /**
@@ -183,6 +185,8 @@ class AudioRecorderController : public QObject
     void recordingFailed( const QString &fieldItemId, const QString &message );
     //! the app stopped the recording (background, interruption), the file recorded so far is kept
     void recordingInterrupted( const QString &fieldItemId, const QString &message );
+    //! the audio file chosen from the device could not be assigned to the field
+    void importFailed( const QString &fieldItemId, const QString &message );
     //! emitted at FIRST_REMINDER_MS of recording, then at every full REMINDER_INTERVAL_MS, the recording continues
     void stillRecordingReminder( qint64 duration );
     void microphonePermissionDenied();
@@ -196,10 +200,18 @@ class AudioRecorderController : public QObject
     void onChangesCommitted();
 
   private:
-    // a recording that gets no sound for this long was interrupted (phone call, another app took the microphone)
+    // a recording whose duration does not advance for this long was interrupted (phone call, another app took the microphone)
     static constexpr int STALLED_TIMEOUT_MS = 8000;
     // the recorder should report it stopped long before this
     static constexpr int STOP_TIMEOUT_MS = 10000;
+
+    //! a recording asked for by a field that has to wait before it can start
+    struct RecordingRequest
+    {
+      QString fieldItemId;
+      QString fieldTitle;
+      QString fileToReplace;
+    };
 
     enum class State
     {
@@ -215,7 +227,6 @@ class AudioRecorderController : public QObject
     void setState( State state );
     void setActiveField( const QString &fieldItemId, const QString &fieldTitle );
     void setDuration( qint64 duration );
-    void clearNextRecording();
     //! resolves the folder of the field's files and the prefix its values are relative to
     void resolvePaths( const QVariantMap &config, QString &targetDir, QString &prefix ) const;
 
@@ -239,15 +250,11 @@ class AudioRecorderController : public QObject
     QString mFileToReplace;
 
     // recording waiting for the app to come back to the foreground after the permission was granted
-    QString mPendingFieldItemId;
-    QString mPendingFieldTitle;
-    QString mPendingFileToReplace;
+    std::optional<RecordingRequest> mRecordingAfterPermission;
     bool mPermissionRequestPending = false;
 
     // recording of another field that starts once the paused one is finished
-    QString mNextFieldItemId;
-    QString mNextFieldTitle;
-    QString mNextFileToReplace;
+    std::optional<RecordingRequest> mRecordingAfterPause;
 
     //! audio files of the feature that are not committed yet, per form item: field value and absolute path of the file,
     //! which is in the temporary folder, or already in the target folder if the save failed after moving it

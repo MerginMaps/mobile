@@ -90,7 +90,8 @@ MMFormAudioViewer {
   onRerecordClicked: {
     // while another field records, the recorder tells the form page, which shows a warning
     // a paused recording of another field does not block, it is finished when the new one starts
-    if ( root._fieldAudioRecorder?.hasActiveRecording && !root._fieldAudioRecorder.isPaused ) {
+    const anotherFieldRecords = ( root._fieldAudioRecorder?.hasActiveRecording ?? false ) && !root._fieldAudioRecorder.isPaused
+    if ( anotherFieldRecords ) {
       internal.startRecording()
     }
     else {
@@ -243,9 +244,8 @@ MMFormAudioViewer {
     }
 
     function audioChosen( fileUrl ) {
+      // the form page shows why the import failed
       if ( !root._fieldAudioRecorder.importAudio( root._fieldItemId, fileUrl ) ) {
-        __inputUtils.log( "Select audio", "Failed to import audio file " + fileUrl )
-        __notificationModel.addError( qsTr( "Failed to process the audio file" ) )
         return
       }
 

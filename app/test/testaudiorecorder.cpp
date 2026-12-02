@@ -620,15 +620,11 @@ void TestAudioRecorder::testRecorderApplicationState()
   recorder.mActiveFieldItemId.clear();
 
   // a recording granted while the permission dialog covers the app is dropped when the app goes to the background
-  recorder.mPendingFieldItemId = QUuid::createUuid().toString();
-  recorder.mPendingFieldTitle = QStringLiteral( "Voice note" );
-  recorder.mPendingFileToReplace = QStringLiteral( "/project/previous.m4a" );
+  recorder.mRecordingAfterPermission = AudioRecorderController::RecordingRequest { QUuid::createUuid().toString(), QStringLiteral( "Voice note" ), QStringLiteral( "/project/previous.m4a" ) };
   recorder.onApplicationStateChanged( Qt::ApplicationInactive );
-  QVERIFY( !recorder.mPendingFieldItemId.isEmpty() );
+  QVERIFY( recorder.mRecordingAfterPermission.has_value() );
   recorder.onApplicationStateChanged( Qt::ApplicationSuspended );
-  QVERIFY( recorder.mPendingFieldItemId.isEmpty() );
-  QVERIFY( recorder.mPendingFieldTitle.isEmpty() );
-  QVERIFY( recorder.mPendingFileToReplace.isEmpty() );
+  QVERIFY( !recorder.mRecordingAfterPermission.has_value() );
   QVERIFY( !recorder.hasActiveRecording() );
 }
 
@@ -764,8 +760,12 @@ void TestAudioRecorder::testRecorderWatchdog()
   QgsVectorLayer *layer = surveyLayer();
   QVERIFY( layer && layer->isValid() );
 
+  // the field location comes from the visible form rows, which are only evaluated for a valid feature
+  QgsFeature feature( layer->fields() );
+  feature.setValid( true );
+
   AttributeController controller;
-  controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
+  controller.setFeatureLayerPair( FeatureLayerPair( feature, layer ) );
 
   AudioRecorderController recorder;
   recorder.setAttributeController( &controller );
@@ -776,7 +776,7 @@ void TestAudioRecorder::testRecorderWatchdog()
   QSignalSpy interruptedSpy( &recorder, &AudioRecorderController::recordingInterrupted );
   QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
 
-  // a recording that gets no sound anymore (e.g. a phone call took the microphone) is stopped and kept
+  // a recording whose duration stops advancing (e.g. a phone call took the microphone) is stopped and kept
   recorder.mState = AudioRecorderController::State::Recording;
   recorder.mActiveFieldItemId = audioId;
   recorder.mOutputPath = createTemporaryRecording();

@@ -15,7 +15,7 @@ import "../../components" as MMComponents
  * Recording indicator for the feature form header.
  * Shows that an audio field records while the user is on another tab or scrolled away.
  * Tapping it goes to the field, the button pauses or resumes the recording.
- * The recording is stopped in the field itself.
+ * The recording is stopped in the field itself or by tapping the still-recording reminder.
  */
 
 Rectangle {

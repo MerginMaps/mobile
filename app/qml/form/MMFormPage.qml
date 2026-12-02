@@ -476,6 +476,10 @@ Page {
       __notificationModel.addError( message )
     }
 
+    onImportFailed: function( fieldItemId, message ) {
+      __notificationModel.addError( message )
+    }
+
     onRecordingInterrupted: function( fieldItemId, message ) {
       __notificationModel.addWarning( message )
     }

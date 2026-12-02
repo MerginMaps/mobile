@@ -36,6 +36,7 @@
 namespace
 {
   // speech quality, about 0.5 MB per minute
+  const QString LOG_CONTEXT = QStringLiteral( "Audio recorder" );
   constexpr int AUDIO_SAMPLE_RATE = 44100;
   constexpr int AUDIO_BIT_RATE = 64000;
   constexpr int AUDIO_CHANNEL_COUNT = 1;
@@ -178,7 +179,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
 
   if ( !mAttributeController )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Cannot record without an attribute controller" ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Cannot record without an attribute controller" ) );
     emit recordingFailed( fieldItemId, tr( "Could not start the recording" ) );
     return;
   }
@@ -192,9 +193,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
     {
       // a paused recording does not block the other fields: it is finished and kept,
       // the new recording starts once its file is assigned, see finishRecording()
-      mNextFieldItemId = fieldItemId;
-      mNextFieldTitle = fieldTitle;
-      mNextFileToReplace = fileToReplace;
+      mRecordingAfterPause = RecordingRequest { fieldItemId, fieldTitle, fileToReplace };
       stopRecording();
       return;
     }
@@ -228,9 +227,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
         {
           // Android delivers the result while the permission dialog still covers the app,
           // start once the app is in the foreground again
-          mPendingFieldItemId = fieldItemId;
-          mPendingFieldTitle = fieldTitle;
-          mPendingFileToReplace = fileToReplace;
+          mRecordingAfterPermission = RecordingRequest { fieldItemId, fieldTitle, fileToReplace };
         }
       } );
       return;
@@ -256,7 +253,7 @@ void AudioRecorderController::pauseRecording()
     // not every backend can pause, the recording continues then and must not be shown as paused
     if ( mRecorder->recorderState() != QMediaRecorder::PausedState )
     {
-      CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "The recording could not be paused" ) );
+      CoreUtils::log( LOG_CONTEXT, QStringLiteral( "The recording could not be paused" ) );
       return;
     }
   }
@@ -305,7 +302,7 @@ void AudioRecorderController::interruptRecording( const QString &message )
   {
     mInterruptionMessage = message;
   }
-  clearNextRecording();
+  mRecordingAfterPause.reset();
   stopRecording();
 }
 
@@ -328,17 +325,10 @@ void AudioRecorderController::discardRecording()
     return;
 
   mDiscardRequested = true;
-  clearNextRecording();
+  mRecordingAfterPause.reset();
 
   // does nothing if the recording is stopping already
   stopRecording();
-}
-
-void AudioRecorderController::clearNextRecording()
-{
-  mNextFieldItemId.clear();
-  mNextFieldTitle.clear();
-  mNextFileToReplace.clear();
 }
 
 bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUrl &source )
@@ -352,13 +342,15 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
 
   if ( !isSupportedAudioFile( fileName ) )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Unsupported audio file %1" ).arg( sourcePath ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Unsupported audio file %1" ).arg( sourcePath ) );
+    emit importFailed( fieldItemId, tr( "This audio format is not supported" ) );
     return false;
   }
 
   if ( !QDir().mkpath( temporaryAudioDir() ) )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Could not create directory %1" ).arg( temporaryAudioDir() ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not create directory %1" ).arg( temporaryAudioDir() ) );
+    emit importFailed( fieldItemId, tr( "Could not copy the audio file" ) );
     return false;
   }
 
@@ -366,13 +358,15 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
 
   if ( !QFile::copy( sourcePath, tempPath ) )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Could not copy audio file from %1 to %2" ).arg( sourcePath, tempPath ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not copy audio file from %1 to %2" ).arg( sourcePath, tempPath ) );
+    emit importFailed( fieldItemId, tr( "Could not copy the audio file" ) );
     return false;
   }
 
   if ( !addPendingAudio( fieldItemId, tempPath, fileName ) )
   {
     QFile::remove( tempPath );
+    emit importFailed( fieldItemId, tr( "Could not assign the audio file to the field" ) );
     return false;
   }
 
@@ -389,7 +383,7 @@ bool AudioRecorderController::addPendingAudio( const QString &formItemId, const 
 {
   if ( !mProject )
   {
-    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Cannot resolve the folder of the audio file without a project" ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Cannot resolve the folder of the audio file without a project" ) );
     return false;
   }
 
@@ -397,14 +391,14 @@ bool AudioRecorderController::addPendingAudio( const QString &formItemId, const 
   const FormItem *item = mAttributeController ? mAttributeController->formItem( id ) : nullptr;
   if ( !item || item->type() != FormItem::Field )
   {
-    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not find the field %1 for the audio file" ).arg( formItemId ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not find the field %1 for the audio file" ).arg( formItemId ) );
     return false;
   }
 
   const QFileInfo tempFile( tempFilePath );
   if ( !tempFile.isFile() )
   {
-    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Audio file %1 does not exist" ).arg( tempFilePath ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Audio file %1 does not exist" ).arg( tempFilePath ) );
     return false;
   }
 
@@ -425,7 +419,7 @@ bool AudioRecorderController::addPendingAudio( const QString &formItemId, const 
   // e.g. paths are stored relative to the project and the default path is outside of it
   if ( value.isEmpty() )
   {
-    CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not make the path of %1 relative to %2" ).arg( dst, prefix ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not make the path of %1 relative to %2" ).arg( dst, prefix ) );
     return false;
   }
 
@@ -511,7 +505,7 @@ bool AudioRecorderController::movePendingAudio()
       if ( !InputUtils::renameFile( currentPath, dst ) )
       {
         // the file stays registered where it is, so nothing is lost and the save can be repeated
-        CoreUtils::log( QStringLiteral( "Audio" ), QStringLiteral( "Could not move audio file from %1 to %2" ).arg( currentPath, dst ) );
+        CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not move audio file from %1 to %2" ).arg( currentPath, dst ) );
         allMoved = false;
         ++it;
         continue;
@@ -637,7 +631,7 @@ void AudioRecorderController::removeTemporaryFiles()
   const qsizetype leftovers = dir.entryList( QDir::Files ).count();
   if ( leftovers > 0 )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Removing %1 unsaved audio file(s) left by the previous run" ).arg( leftovers ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Removing %1 unsaved audio file(s) left by the previous run" ).arg( leftovers ) );
   }
   dir.removeRecursively();
 }
@@ -646,13 +640,13 @@ void AudioRecorderController::onWatchdogTimeout()
 {
   if ( mState == State::Recording )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "No sound recorded for %1 ms, stopping" ).arg( STALLED_TIMEOUT_MS ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "The recording duration did not advance for %1 ms, stopping" ).arg( STALLED_TIMEOUT_MS ) );
     interruptRecording( tr( "Recording stopped because the microphone was interrupted" ) );
   }
   else if ( mState == State::Stopping )
   {
     // keep what was written instead of leaving the form stuck
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "The recorder did not report it stopped, finishing anyway" ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "The recorder did not report it stopped, finishing anyway" ) );
     finishRecording();
   }
 }
@@ -670,7 +664,7 @@ void AudioRecorderController::onRecorderError( QMediaRecorder::Error error, cons
   if ( error == QMediaRecorder::NoError )
     return;
 
-  CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Recording error %1: %2" ).arg( static_cast<int>( error ) ).arg( errorString ) );
+  CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Recording error %1: %2" ).arg( static_cast<int>( error ) ).arg( errorString ) );
 
   if ( mState == State::Idle )
     return;
@@ -723,12 +717,10 @@ void AudioRecorderController::onApplicationStateChanged( Qt::ApplicationState st
       mWatchdog.start();
     }
 
-    if ( !mPendingFieldItemId.isEmpty() )
+    if ( mRecordingAfterPermission )
     {
-      const QString fieldItemId = std::exchange( mPendingFieldItemId, QString() );
-      const QString fieldTitle = std::exchange( mPendingFieldTitle, QString() );
-      const QString fileToReplace = std::exchange( mPendingFileToReplace, QString() );
-      record( fieldItemId, fieldTitle, fileToReplace );
+      const RecordingRequest request = *std::exchange( mRecordingAfterPermission, std::nullopt );
+      record( request.fieldItemId, request.fieldTitle, request.fileToReplace );
     }
     return;
   }
@@ -739,9 +731,7 @@ void AudioRecorderController::onApplicationStateChanged( Qt::ApplicationState st
     return;
 
   // the user left before the permission dialog flow finished
-  mPendingFieldItemId.clear();
-  mPendingFieldTitle.clear();
-  mPendingFileToReplace.clear();
+  mRecordingAfterPermission.reset();
 
   // no background recording in v1, stop and keep the file
   interruptRecording( tr( "Recording stopped because the app went to the background" ) );
@@ -775,14 +765,14 @@ void AudioRecorderController::record( const QString &fieldItemId, const QString 
 
   if ( !hasMicrophone() )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "No audio input available" ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "No audio input available" ) );
     emit recordingFailed( fieldItemId, tr( "No microphone found" ) );
     return;
   }
 
   if ( !QDir().mkpath( temporaryAudioDir() ) )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Could not create directory %1" ).arg( temporaryAudioDir() ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not create directory %1" ).arg( temporaryAudioDir() ) );
     emit recordingFailed( fieldItemId, tr( "Could not start the recording" ) );
     return;
   }
@@ -832,7 +822,7 @@ void AudioRecorderController::finishRecording()
   }
   else if ( QFileInfo( path ).size() <= 0 )
   {
-    CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "Recording produced no file at %1" ).arg( path ) );
+    CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Recording produced no file at %1" ).arg( path ) );
     QFile::remove( path );
     result = Result::Failed;
   }
@@ -872,13 +862,10 @@ void AudioRecorderController::finishRecording()
   }
 
   // another field asked to record while this recording was paused, the permission is granted already
-  if ( !mNextFieldItemId.isEmpty() && mState == State::Idle )
+  if ( mRecordingAfterPause && mState == State::Idle )
   {
-    const QString nextFieldItemId = mNextFieldItemId;
-    const QString nextFieldTitle = mNextFieldTitle;
-    const QString nextFileToReplace = mNextFileToReplace;
-    clearNextRecording();
-    record( nextFieldItemId, nextFieldTitle, nextFileToReplace );
+    const RecordingRequest request = *std::exchange( mRecordingAfterPause, std::nullopt );
+    record( request.fieldItemId, request.fieldTitle, request.fileToReplace );
   }
 }
 

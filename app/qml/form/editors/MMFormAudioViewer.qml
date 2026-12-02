@@ -150,49 +150,6 @@ MMPrivateComponents.MMBaseInput {
         }
       }
 
-      // simple level animation, Qt Multimedia does not expose the input level while recording
-      Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        height: __style.row40
-        spacing: __style.margin4
-
-        Repeater {
-          id: levelBars
-
-          model: 28
-
-          Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-
-            width: __style.margin4
-            height: __style.margin6
-            radius: width / 2
-
-            // the bars stay as they were and turn grey while paused
-            color: {
-              if ( root.isPaused ) {
-                return __style.mediumGreenColor
-              }
-              return index % 2 ? __style.grassColor : __style.forestColor
-            }
-
-            Behavior on height { NumberAnimation { duration: 120 } }
-          }
-        }
-
-        Timer {
-          interval: 150
-          repeat: true
-          running: root.hasActiveRecording && !root.isPaused
-
-          onTriggered: {
-            for ( let i = 0; i < levelBars.count; i++ ) {
-              levelBars.itemAt( i ).height = __style.margin6 + Math.random() * ( __style.row36 - __style.margin6 )
-            }
-          }
-        }
-      }
-
       Row {
         id: recordingButtons
 
@@ -278,24 +235,14 @@ MMPrivateComponents.MMBaseInput {
           width: parent.width - playButton.width - parent.spacing
           height: __style.row40
 
-          Rectangle {
-            id: track
-
+          MMComponents.MMProgressBar {
             anchors.verticalCenter: parent.verticalCenter
 
-            width: parent.width
             height: __style.margin4
-            radius: height / 2
 
+            position: player.duration > 0 ? player.position / player.duration : 0
             color: __style.mediumGreenColor
-
-            Rectangle {
-              width: player.duration > 0 ? track.width * player.position / player.duration : 0
-              height: parent.height
-              radius: parent.radius
-
-              color: __style.forestColor
-            }
+            progressColor: __style.forestColor
           }
 
           MouseArea {
