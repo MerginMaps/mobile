@@ -56,11 +56,12 @@ class AudioRecorderController : public QObject
     Q_PROPERTY( qint64 duration READ duration NOTIFY durationChanged ) // milliseconds
     Q_PROPERTY( QString activeFieldItemId READ activeFieldItemId NOTIFY activeFieldItemIdChanged )
     Q_PROPERTY( QString activeFieldTitle READ activeFieldTitle NOTIFY activeFieldItemIdChanged ) // title of the field being recorded, for messages
-    Q_PROPERTY( qint64 maximumDuration READ maximumDuration CONSTANT )
 
   public:
-    static constexpr qint64 MAXIMUM_DURATION_MS = 30 * 60 * 1000;
-    static constexpr qint64 DURATION_WARNING_MS = 29 * 60 * 1000;
+    // Recordings have no length limit. A recording that runs this long may be forgotten, so the user is reminded,
+    // once early and then every interval, and can stop it from the reminder
+    static constexpr qint64 FIRST_REMINDER_MS = 10 * 60 * 1000;
+    static constexpr qint64 REMINDER_INTERVAL_MS = 30 * 60 * 1000;
 
     explicit AudioRecorderController( QObject *parent = nullptr );
     ~AudioRecorderController() override;
@@ -76,7 +77,6 @@ class AudioRecorderController : public QObject
     qint64 duration() const;
     QString activeFieldItemId() const;
     QString activeFieldTitle() const;
-    qint64 maximumDuration() const;
 
     /**
      * Starts recording for the field, asks for the microphone permission first if needed.
@@ -181,9 +181,10 @@ class AudioRecorderController : public QObject
     //! the file is kept and assigned to the field
     void recordingFinished( const QString &fieldItemId );
     void recordingFailed( const QString &fieldItemId, const QString &message );
-    //! the app stopped the recording (background, interruption, length limit), the file recorded so far is kept
+    //! the app stopped the recording (background, interruption), the file recorded so far is kept
     void recordingInterrupted( const QString &fieldItemId, const QString &message );
-    void maximumDurationWarning();
+    //! emitted at FIRST_REMINDER_MS of recording, then at every full REMINDER_INTERVAL_MS, the recording continues
+    void stillRecordingReminder( qint64 duration );
     void microphonePermissionDenied();
 
   private slots:
@@ -232,7 +233,7 @@ class AudioRecorderController : public QObject
     QString mOutputPath;
     qint64 mDuration = 0;
     bool mDiscardRequested = false;
-    bool mDurationWarningEmitted = false;
+    qint64 mNextReminderMs = FIRST_REMINDER_MS;
     QString mInterruptionMessage;
     // kept here and not in the field editor, which can be scrolled out of view while recording
     QString mFileToReplace;

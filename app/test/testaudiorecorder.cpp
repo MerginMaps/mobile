@@ -21,6 +21,7 @@
 #include "audiorecordercontroller.h"
 #include "featurelayerpair.h"
 #include "inpututils.h"
+#include "notificationmodel.h"
 #include "rememberattributescontroller.h"
 
 #include "qgsproject.h"
@@ -542,7 +543,6 @@ void TestAudioRecorder::testRecorderInitialState()
   QCOMPARE( recorder.duration(), qint64( 0 ) );
   QVERIFY( recorder.activeFieldItemId().isEmpty() );
   QVERIFY( recorder.activeFieldLocation().isEmpty() );
-  QCOMPARE( recorder.maximumDuration(), qint64( 30 * 60 * 1000 ) );
 
   // stopping or discarding without a recording does nothing
   QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
@@ -912,6 +912,57 @@ void TestAudioRecorder::testRecorderPauseResume()
   QVERIFY( !recorder.hasActiveRecording() );
   QVERIFY( !QFile::exists( discardedRecording ) );
   QCOMPARE( finishedSpy.count(), 2 );
+}
+
+void TestAudioRecorder::testRecorderReminder()
+{
+  AudioRecorderController recorder;
+  QSignalSpy reminderSpy( &recorder, &AudioRecorderController::stillRecordingReminder );
+  QSignalSpy interruptedSpy( &recorder, &AudioRecorderController::recordingInterrupted );
+
+  recorder.mState = AudioRecorderController::State::Recording;
+  const qint64 first = AudioRecorderController::FIRST_REMINDER_MS;
+  const qint64 interval = AudioRecorderController::REMINDER_INTERVAL_MS;
+
+  recorder.onRecorderDurationChanged( first - 1 );
+  QCOMPARE( reminderSpy.count(), 0 );
+
+  // a first reminder early, a forgotten recording is noticed soon
+  recorder.onRecorderDurationChanged( first );
+  recorder.onRecorderDurationChanged( first + 1000 );
+  QCOMPARE( reminderSpy.count(), 1 );
+
+  // then at every full interval, the recording never stops because of its length
+  recorder.onRecorderDurationChanged( interval - 1 );
+  QCOMPARE( reminderSpy.count(), 1 );
+  recorder.onRecorderDurationChanged( interval );
+  QCOMPARE( reminderSpy.count(), 2 );
+  QCOMPARE( reminderSpy.last().at( 0 ).toLongLong(), interval );
+
+  recorder.onRecorderDurationChanged( 2 * interval );
+  QCOMPARE( reminderSpy.count(), 3 );
+
+  // a skipped interval gives one reminder, not one per interval
+  recorder.onRecorderDurationChanged( 5 * interval );
+  QCOMPARE( reminderSpy.count(), 4 );
+  recorder.onRecorderDurationChanged( 5 * interval + 1000 );
+  QCOMPARE( reminderSpy.count(), 4 );
+
+  QVERIFY( recorder.hasActiveRecording() );
+  QCOMPARE( interruptedSpy.count(), 0 );
+
+  recorder.mState = AudioRecorderController::State::Idle;
+
+  // tapping the reminder asks the form to stop the recording and closes the reminder
+  NotificationModel notifications;
+  QSignalSpy stopSpy( &notifications, &NotificationModel::stopAudioRecordingActionClicked );
+  notifications.addWarning( QStringLiteral( "Still recording" ), NotificationType::StopAudioRecordingAction );
+  QCOMPARE( notifications.rowCount(), 1 );
+
+  const uint id = notifications.data( notifications.index( 0 ), NotificationModel::IdRole ).toUInt();
+  notifications.onNotificationClicked( id );
+  QCOMPARE( stopSpy.count(), 1 );
+  QCOMPARE( notifications.rowCount(), 0 );
 }
 
 void TestAudioRecorder::testPendingAudioOutsideProject()

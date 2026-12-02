@@ -171,11 +171,6 @@ QString AudioRecorderController::activeFieldTitle() const
   return mActiveFieldTitle;
 }
 
-qint64 AudioRecorderController::maximumDuration() const
-{
-  return MAXIMUM_DURATION_MS;
-}
-
 void AudioRecorderController::startRecording( const QString &fieldItemId, const QString &fieldTitle, const QString &fileToReplace )
 {
   if ( fieldItemId.isEmpty() )
@@ -709,16 +704,12 @@ void AudioRecorderController::onRecorderDurationChanged( qint64 duration )
 
   setDuration( duration );
 
-  if ( duration >= DURATION_WARNING_MS && !mDurationWarningEmitted )
+  // no length limit, a forgotten recording is only pointed out to the user
+  if ( duration >= mNextReminderMs )
   {
-    mDurationWarningEmitted = true;
-    emit maximumDurationWarning();
-  }
-
-  if ( duration >= MAXIMUM_DURATION_MS )
-  {
-    mInterruptionMessage = tr( "Recording stopped after reaching the maximum length of %1 minutes" ).arg( MAXIMUM_DURATION_MS / 60000 );
-    stopRecording();
+    // 10 min, then 30, 60, 90...
+    mNextReminderMs = ( duration / REMINDER_INTERVAL_MS + 1 ) * REMINDER_INTERVAL_MS;
+    emit stillRecordingReminder( duration );
   }
 }
 
@@ -805,7 +796,7 @@ void AudioRecorderController::record( const QString &fieldItemId, const QString 
   const QString path = QDir( temporaryAudioDir() ).filePath( QStringLiteral( "%1.%2" ).arg( QUuid::createUuid().toString( QUuid::WithoutBraces ), suffix ) );
 
   mDiscardRequested = false;
-  mDurationWarningEmitted = false;
+  mNextReminderMs = FIRST_REMINDER_MS;
   mInterruptionMessage.clear();
   mFileToReplace = fileToReplace;
   setDuration( 0 );

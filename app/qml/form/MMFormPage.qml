@@ -491,11 +491,25 @@ Page {
       recordingIndicator.nudge()
     }
 
-    onMaximumDurationWarning: {
-      __notificationModel.addWarning( qsTr( "Recording stops automatically at %1 minutes" ).arg( Math.round( audioRecorder.maximumDuration / 60000 ) ) )
+    // there is no length limit, the recording continues unless the user taps the reminder
+    onStillRecordingReminder: function( duration ) {
+      __notificationModel.addWarning(
+            qsTr( "Still recording “%1” (%2 min). Tap to stop." ).arg( audioRecorder.activeFieldTitle ).arg( Math.round( duration / 60000 ) ),
+            MM.NotificationType.StopAudioRecordingAction,
+            internal.reminderVisibleSecs )
+      recordingIndicator.nudge()
     }
 
     onMicrophonePermissionDenied: microphonePermissionDialog.open()
+  }
+
+  // the user tapped the "still recording" reminder
+  Connections {
+    target: __notificationModel
+
+    function onStopAudioRecordingActionClicked() {
+      audioRecorder.stopRecording()
+    }
   }
 
   Connections {
@@ -600,6 +614,9 @@ Page {
     id: internal
 
     property real formSpacing: 20 * __dp
+
+    // a reminder of a running recording stays longer than other messages, it is easy to miss while filling the form
+    readonly property int reminderVisibleSecs: 15
 
     property bool saveWhenRecordingStops: false
     property bool editGeometryWhenRecordingStops: false
