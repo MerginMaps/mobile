@@ -30,13 +30,16 @@ MMPrivateComponents.MMBaseInput {
   property bool hasRecordCapability: true
   property bool playbackEnabled: true // false while any field of the form records, the player is unloaded then
 
-  property bool isRecording: false
+  property bool hasActiveRecording: false // this field records or its recording is paused
+  property bool isPaused: false
   property real recordingDuration: 0 // milliseconds
 
   property alias audioState: audioStateGroup.state
 
   signal recordClicked()
   signal chooseFromDeviceClicked()
+  signal pauseRecordingClicked()
+  signal resumeRecordingClicked()
   signal stopRecordingClicked()
   signal rerecordClicked()
   signal trashClicked()
@@ -60,13 +63,13 @@ MMPrivateComponents.MMBaseInput {
   }
 
   onAudioUrlChanged: player.stop()
-  onIsRecordingChanged: player.stop()
+  onHasActiveRecordingChanged: player.stop()
   onPlaybackEnabledChanged: if ( !playbackEnabled ) player.stop()
 
   inputContent: Rectangle {
     width: parent.width
     height: {
-      if ( root.isRecording ) {
+      if ( root.hasActiveRecording ) {
         return recordingView.implicitHeight
       }
       if ( audioStateGroup.state === "notSet" ) {
@@ -82,7 +85,7 @@ MMPrivateComponents.MMBaseInput {
       width: parent.width
       height: parent.height
 
-      visible: !root.isRecording && audioStateGroup.state === "notSet"
+      visible: !root.hasActiveRecording && audioStateGroup.state === "notSet"
       enabled: root.editState === "enabled"
 
       hasRecordCapability: root.hasRecordCapability
@@ -98,10 +101,11 @@ MMPrivateComponents.MMBaseInput {
       padding: __style.margin20
       spacing: __style.spacing12
 
-      visible: root.isRecording
+      visible: root.hasActiveRecording
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
+        height: __style.icon24 // of the pause icon, so the card does not jump when the recording is paused
         spacing: __style.spacing10
 
         Rectangle {
@@ -113,10 +117,11 @@ MMPrivateComponents.MMBaseInput {
           height: width
           radius: width / 2
 
+          visible: !root.isPaused
           color: __style.grapeColor
 
           SequentialAnimation on opacity {
-            running: root.isRecording
+            running: root.hasActiveRecording && !root.isPaused
             loops: Animation.Infinite
 
             NumberAnimation { to: 0.3; duration: 600 }
@@ -124,10 +129,24 @@ MMPrivateComponents.MMBaseInput {
           }
         }
 
+        MMComponents.MMIcon {
+          anchors.verticalCenter: parent.verticalCenter
+
+          visible: root.isPaused
+
+          source: __style.pauseIcon
+          color: __style.earthColor
+        }
+
         MMComponents.MMText {
+          anchors.verticalCenter: parent.verticalCenter
+
           font: __style.t3
-          color: __style.forestColor
-          text: __inputUtils.formatDuration( root.recordingDuration, true )
+          color: root.isPaused ? __style.earthColor : __style.forestColor
+          text: {
+            const time = __inputUtils.formatDuration( root.recordingDuration, true )
+            return root.isPaused ? qsTr( "Paused %1" ).arg( time ) : time
+          }
         }
       }
 
@@ -149,7 +168,13 @@ MMPrivateComponents.MMBaseInput {
             height: __style.margin6
             radius: width / 2
 
-            color: index % 2 ? __style.grassColor : __style.forestColor
+            // the bars stay as they were and turn grey while paused
+            color: {
+              if ( root.isPaused ) {
+                return __style.mediumGreenColor
+              }
+              return index % 2 ? __style.grassColor : __style.forestColor
+            }
 
             Behavior on height { NumberAnimation { duration: 120 } }
           }
@@ -158,7 +183,7 @@ MMPrivateComponents.MMBaseInput {
         Timer {
           interval: 150
           repeat: true
-          running: root.isRecording
+          running: root.hasActiveRecording && !root.isPaused
 
           onTriggered: {
             for ( let i = 0; i < levelBars.count; i++ ) {
@@ -168,20 +193,48 @@ MMPrivateComponents.MMBaseInput {
         }
       }
 
-      MMComponents.MMButton {
-        anchors.horizontalCenter: parent.horizontalCenter
+      Row {
+        id: recordingButtons
 
-        text: qsTr( "Stop recording" )
-        iconSourceLeft: __style.stopIcon
+        width: parent.width - 2 * parent.padding
+        spacing: __style.spacing12
 
-        fontColor: __style.grapeColor
-        iconColor: __style.grapeColor
-        bgndColor: __style.negativeColor
-        fontColorHover: __style.negativeColor
-        iconColorHover: __style.negativeColor
-        bgndColorHover: __style.grapeColor
+        MMComponents.MMButton {
+          width: internal.recordingButtonWidth
 
-        onClicked: root.stopRecordingClicked()
+          text: root.isPaused ? qsTr( "Resume" ) : qsTr( "Pause" )
+          iconSourceLeft: root.isPaused ? __style.playIcon : __style.pauseIcon
+
+          bgndColor: root.isPaused ? __style.grassColor : __style.lightGreenColor
+          bgndColorHover: root.isPaused ? __style.forestColor : __style.mediumGreenColor
+          fontColorHover: root.isPaused ? __style.grassColor : __style.forestColor
+          iconColorHover: root.isPaused ? __style.grassColor : __style.forestColor
+
+          onClicked: {
+            if ( root.isPaused ) {
+              root.resumeRecordingClicked()
+            }
+            else {
+              root.pauseRecordingClicked()
+            }
+          }
+        }
+
+        MMComponents.MMButton {
+          width: internal.recordingButtonWidth
+
+          text: qsTr( "Stop" )
+          iconSourceLeft: __style.stopIcon
+
+          fontColor: __style.grapeColor
+          iconColor: __style.grapeColor
+          bgndColor: __style.negativeColor
+          fontColorHover: __style.negativeColor
+          iconColorHover: __style.negativeColor
+          bgndColorHover: __style.grapeColor
+
+          onClicked: root.stopRecordingClicked()
+        }
       }
     }
 
@@ -192,7 +245,7 @@ MMPrivateComponents.MMBaseInput {
       padding: __style.margin20
       spacing: __style.spacing12
 
-      visible: !root.isRecording && audioStateGroup.state !== "notSet"
+      visible: !root.hasActiveRecording && audioStateGroup.state !== "notSet"
 
       Row {
         width: parent.width - 2 * parent.padding
@@ -337,5 +390,11 @@ MMPrivateComponents.MMBaseInput {
     onErrorOccurred: function( error, errorString ) {
       __inputUtils.log( "Audio playback", "Could not play " + root.audioUrl + ": " + errorString )
     }
+  }
+
+  QtObject {
+    id: internal
+
+    property real recordingButtonWidth: ( recordingButtons.width - recordingButtons.spacing ) / 2
   }
 }

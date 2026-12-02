@@ -72,21 +72,25 @@ MMFormAudioViewer {
   // the audio devices are not queried here, a missing microphone is reported when recording starts
   hasRecordCapability: !!root._fieldAudioRecorder
 
-  isRecording: ( root._fieldAudioRecorder?.isRecording ?? false ) && root._fieldAudioRecorder.activeFieldItemId === root._fieldItemId
-  recordingDuration: isRecording ? root._fieldAudioRecorder.duration : 0
+  hasActiveRecording: ( root._fieldAudioRecorder?.hasActiveRecording ?? false ) && root._fieldAudioRecorder.activeFieldItemId === root._fieldItemId
+  isPaused: hasActiveRecording && root._fieldAudioRecorder.isPaused
+  recordingDuration: hasActiveRecording ? root._fieldAudioRecorder.duration : 0
 
   // no playback while any field records, the players must leave the audio session to the recorder
-  playbackEnabled: !( root._fieldAudioRecorder?.isRecording ?? false )
+  playbackEnabled: !( root._fieldAudioRecorder?.hasActiveRecording ?? false )
 
   on_FieldValueChanged: internal.setAudioSource()
   on_FieldValueIsNullChanged: internal.setAudioSource()
 
   onRecordClicked: internal.startRecording()
   onChooseFromDeviceClicked: internal.chooseFromDevice()
+  onPauseRecordingClicked: root._fieldAudioRecorder.pauseRecording()
+  onResumeRecordingClicked: root._fieldAudioRecorder.resumeRecording()
   onStopRecordingClicked: root._fieldAudioRecorder.stopRecording()
   onRerecordClicked: {
     // while another field records, the recorder tells the form page, which shows a warning
-    if ( root._fieldAudioRecorder?.isRecording ) {
+    // a paused recording of another field does not block, it is finished when the new one starts
+    if ( root._fieldAudioRecorder?.hasActiveRecording && !root._fieldAudioRecorder.isPaused ) {
       internal.startRecording()
     }
     else {

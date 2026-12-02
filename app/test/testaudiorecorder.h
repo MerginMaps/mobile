@@ -37,6 +37,7 @@ class TestAudioRecorder : public QObject
     void testRecorderFailedRecording();
     void testRecorderReplacesFile();
     void testRecorderWatchdog();
+    void testRecorderPauseResume();
     void testPendingAudioOutsideProject();
     void testPendingAudioKeptOnGeometryEdit();
     void testTemporaryFilesRemoved();

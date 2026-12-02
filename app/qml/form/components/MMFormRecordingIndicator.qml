@@ -14,16 +14,18 @@ import "../../components" as MMComponents
 /*
  * Recording indicator for the feature form header.
  * Shows that an audio field records while the user is on another tab or scrolled away.
- * Tapping it goes to the field, the stop button stops the recording.
+ * Tapping it goes to the field, the button pauses or resumes the recording.
+ * The recording is stopped in the field itself.
  */
 
 Rectangle {
   id: root
 
   property real duration: 0 // milliseconds
+  property bool isPaused: false
 
   signal clicked()
-  signal stopClicked()
+  signal pauseResumeClicked()
 
   // draws attention to the indicator, e.g. when another field asks to record
   function nudge() {
@@ -34,7 +36,7 @@ Rectangle {
   implicitHeight: __style.row40
 
   radius: height / 2
-  color: __style.negativeColor
+  color: root.isPaused ? __style.warningColor : __style.negativeColor
 
   MouseArea {
     anchors.fill: parent
@@ -59,10 +61,11 @@ Rectangle {
       height: width
       radius: width / 2
 
+      visible: !root.isPaused
       color: __style.grapeColor
 
       SequentialAnimation on opacity {
-        running: root.visible
+        running: root.visible && !root.isPaused
         loops: Animation.Infinite
 
         NumberAnimation { to: 0.3; duration: 600 }
@@ -74,8 +77,11 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
 
       font: __style.t4
-      color: __style.grapeColor
-      text: __inputUtils.formatDuration( root.duration, true )
+      color: internal.contentColor
+      text: {
+        const time = __inputUtils.formatDuration( root.duration, true )
+        return root.isPaused ? qsTr( "Paused %1" ).arg( time ) : time
+      }
     }
 
     MMComponents.MMRoundButton {
@@ -84,13 +90,19 @@ Rectangle {
       implicitWidth: __style.icon32
       implicitHeight: __style.icon32
 
-      bgndColor: __style.grapeColor
-      bgndHoverColor: __style.earthColor
+      bgndColor: internal.contentColor
+      bgndHoverColor: root.isPaused ? __style.grapeColor : __style.earthColor
       iconColor: __style.polarColor
-      iconSource: __style.stopIcon
+      iconSource: root.isPaused ? __style.playIcon : __style.pauseIcon
 
-      onClicked: root.stopClicked()
+      onClicked: root.pauseResumeClicked()
     }
+  }
+
+  QtObject {
+    id: internal
+
+    property color contentColor: root.isPaused ? __style.earthColor : __style.grapeColor
   }
 
   SequentialAnimation {

@@ -127,9 +127,14 @@ void AudioRecorderController::setProject( QgsProject *project )
   emit projectChanged();
 }
 
-bool AudioRecorderController::isRecording() const
+bool AudioRecorderController::hasActiveRecording() const
 {
   return mState != State::Idle;
+}
+
+bool AudioRecorderController::isPaused() const
+{
+  return mState == State::Paused;
 }
 
 qint64 AudioRecorderController::duration() const
@@ -166,10 +171,21 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
 
   if ( mState != State::Idle )
   {
-    if ( mActiveFieldItemId != fieldItemId )
+    if ( mActiveFieldItemId == fieldItemId )
+      return;
+
+    if ( mState == State::Paused )
     {
-      emit recordingBusy( fieldItemId );
+      // a paused recording does not block the other fields: it is finished and kept,
+      // the new recording starts once its file is assigned, see finishRecording()
+      mNextFieldItemId = fieldItemId;
+      mNextFieldTitle = fieldTitle;
+      mNextFileToReplace = fileToReplace;
+      stopRecording();
+      return;
     }
+
+    emit recordingBusy( fieldItemId );
     return;
   }
 
@@ -214,9 +230,42 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
   record( fieldItemId, fieldTitle, fileToReplace );
 }
 
-void AudioRecorderController::stopRecording()
+void AudioRecorderController::pauseRecording()
 {
   if ( mState != State::Recording )
+    return;
+
+  if ( mRecorder )
+  {
+    mRecorder->pause();
+
+    // not every backend can pause, the recording continues then and must not be shown as paused
+    if ( mRecorder->recorderState() != QMediaRecorder::PausedState )
+    {
+      CoreUtils::log( QStringLiteral( "Audio recorder" ), QStringLiteral( "The recording could not be paused" ) );
+      return;
+    }
+  }
+  setState( State::Paused );
+}
+
+void AudioRecorderController::resumeRecording()
+{
+  if ( mState != State::Paused )
+    return;
+
+  // the state changes before the recorder continues, the same way as when the recording starts
+  setState( State::Recording );
+
+  if ( mRecorder )
+  {
+    mRecorder->record();
+  }
+}
+
+void AudioRecorderController::stopRecording()
+{
+  if ( mState != State::Recording && mState != State::Paused )
     return;
 
   setState( State::Stopping );
@@ -235,13 +284,14 @@ void AudioRecorderController::stopRecording()
 
 void AudioRecorderController::interruptRecording( const QString &message )
 {
-  if ( mState != State::Recording )
+  if ( mState != State::Recording && mState != State::Paused )
     return;
 
   if ( mInterruptionMessage.isEmpty() )
   {
     mInterruptionMessage = message;
   }
+  clearNextRecording();
   stopRecording();
 }
 
@@ -264,11 +314,17 @@ void AudioRecorderController::discardRecording()
     return;
 
   mDiscardRequested = true;
+  clearNextRecording();
 
-  if ( mState == State::Recording )
-  {
-    stopRecording();
-  }
+  // does nothing if the recording is stopping already
+  stopRecording();
+}
+
+void AudioRecorderController::clearNextRecording()
+{
+  mNextFieldItemId.clear();
+  mNextFieldTitle.clear();
+  mNextFileToReplace.clear();
 }
 
 bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUrl &source )
@@ -611,7 +667,7 @@ void AudioRecorderController::onRecorderError( QMediaRecorder::Error error, cons
     mInterruptionMessage = tr( "Recording stopped: %1" ).arg( errorString );
   }
 
-  if ( mState == State::Recording )
+  if ( mState == State::Recording || mState == State::Paused )
   {
     stopRecording();
   }
@@ -806,11 +862,22 @@ void AudioRecorderController::finishRecording()
       emit recordingFailed( fieldItemId, tr( "Recording failed" ) );
       break;
   }
+
+  // another field asked to record while this recording was paused, the permission is granted already
+  if ( !mNextFieldItemId.isEmpty() && mState == State::Idle )
+  {
+    const QString nextFieldItemId = mNextFieldItemId;
+    const QString nextFieldTitle = mNextFieldTitle;
+    const QString nextFileToReplace = mNextFileToReplace;
+    clearNextRecording();
+    record( nextFieldItemId, nextFieldTitle, nextFileToReplace );
+  }
 }
 
 void AudioRecorderController::setState( State state )
 {
-  const bool wasRecording = isRecording();
+  const bool wasRecording = hasActiveRecording();
+  const bool wasPaused = isPaused();
   mState = state;
 
   switch ( state )
@@ -821,14 +888,20 @@ void AudioRecorderController::setState( State state )
     case State::Stopping:
       mWatchdog.start( STOP_TIMEOUT_MS );
       break;
+    case State::Paused: // no sound is expected
     case State::Idle:
       mWatchdog.stop();
       break;
   }
 
-  if ( wasRecording != isRecording() )
+  if ( wasPaused != isPaused() )
   {
-    emit isRecordingChanged();
+    emit isPausedChanged();
+  }
+
+  if ( wasRecording != hasActiveRecording() )
+  {
+    emit hasActiveRecordingChanged();
   }
 }
 

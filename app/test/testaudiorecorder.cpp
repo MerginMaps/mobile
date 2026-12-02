@@ -538,7 +538,7 @@ void TestAudioRecorder::testRecorderInitialState()
 {
   AudioRecorderController recorder;
 
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
   QCOMPARE( recorder.duration(), qint64( 0 ) );
   QVERIFY( recorder.activeFieldItemId().isEmpty() );
   QVERIFY( recorder.activeFieldLocation().isEmpty() );
@@ -554,7 +554,7 @@ void TestAudioRecorder::testRecorderInitialState()
   QSignalSpy failedSpy( &recorder, &AudioRecorderController::recordingFailed );
   recorder.startRecording( QUuid::createUuid().toString() );
   QCOMPARE( failedSpy.count(), 1 );
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
 
   QVERIFY( AudioRecorderController::isSupportedAudioFile( QStringLiteral( "/data/Voice Note.M4A" ) ) );
   QVERIFY( AudioRecorderController::isSupportedAudioFile( QStringLiteral( "call.mp3" ) ) );
@@ -612,7 +612,7 @@ void TestAudioRecorder::testRecorderApplicationState()
   // a system alert (e.g. the microphone permission dialog closing) makes the app inactive for a moment
   recorder.onApplicationStateChanged( Qt::ApplicationInactive );
   recorder.onApplicationStateChanged( Qt::ApplicationActive );
-  QVERIFY( recorder.isRecording() );
+  QVERIFY( recorder.hasActiveRecording() );
   QVERIFY( recorder.mInterruptionMessage.isEmpty() );
   QCOMPARE( interruptedSpy.count(), 0 );
 
@@ -629,7 +629,7 @@ void TestAudioRecorder::testRecorderApplicationState()
   QVERIFY( recorder.mPendingFieldItemId.isEmpty() );
   QVERIFY( recorder.mPendingFieldTitle.isEmpty() );
   QVERIFY( recorder.mPendingFileToReplace.isEmpty() );
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
 }
 
 void TestAudioRecorder::testRecorderFailedRecording()
@@ -661,7 +661,7 @@ void TestAudioRecorder::testRecorderFailedRecording()
   bool idleWhenFailed = false;
   connect( &recorder, &AudioRecorderController::recordingFailed, &recorder, [&recorder, &idleWhenFailed]()
   {
-    idleWhenFailed = !recorder.isRecording();
+    idleWhenFailed = !recorder.hasActiveRecording();
   } );
 
   recorder.finishRecording();
@@ -671,7 +671,7 @@ void TestAudioRecorder::testRecorderFailedRecording()
   QCOMPARE( failedSpy.at( 0 ).at( 0 ).toString(), audioId );
   QCOMPARE( finishedSpy.count(), 0 );
   QVERIFY( idleWhenFailed );
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
 
   QVERIFY( controller.featureLayerPair().feature().attribute( AUDIO_FIELD_INDEX ).toString().isEmpty() );
   QVERIFY( recorder.pendingAudioPath( audioId ).isEmpty() );
@@ -711,7 +711,7 @@ void TestAudioRecorder::testRecorderReplacesFile()
     const QString discardedRecording = recorder.mOutputPath;
     recorder.finishRecording();
     QCOMPARE( finishedSpy.count(), 0 );
-    QVERIFY( !recorder.isRecording() );
+    QVERIFY( !recorder.hasActiveRecording() );
     QVERIFY( !QFile::exists( discardedRecording ) );
     QVERIFY( recorder.mFileToReplace.isEmpty() );
 
@@ -791,7 +791,7 @@ void TestAudioRecorder::testRecorderWatchdog()
   QVERIFY( recorder.activeFieldLocation().isEmpty() );
   QCOMPARE( interruptedSpy.count(), 1 );
   QCOMPARE( finishedSpy.count(), 1 );
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
   QVERIFY( !recorder.pendingAudioPath( audioId ).isEmpty() );
 
   // a recorder that never reports it stopped does not leave the form stuck
@@ -803,7 +803,7 @@ void TestAudioRecorder::testRecorderWatchdog()
 
   QCOMPARE( interruptedSpy.count(), 1 );
   QCOMPARE( finishedSpy.count(), 2 );
-  QVERIFY( !recorder.isRecording() );
+  QVERIFY( !recorder.hasActiveRecording() );
 
   // nothing to do without a recording
   recorder.onWatchdogTimeout();
@@ -820,6 +820,98 @@ void TestAudioRecorder::testRecorderWatchdog()
   QCOMPARE( interruptedSpy.count(), 2 );
   QCOMPARE( interruptedSpy.at( 1 ).at( 1 ).toString(), QStringLiteral( "left the form" ) );
   QCOMPARE( finishedSpy.count(), 3 );
+}
+
+void TestAudioRecorder::testRecorderPauseResume()
+{
+  const QString projectDir = openTestProject( QStringLiteral( "testRecorderPauseResume" ) );
+  QVERIFY( !projectDir.isEmpty() );
+
+  QgsVectorLayer *layer = surveyLayer();
+  QVERIFY( layer && layer->isValid() );
+
+  AttributeController controller;
+  controller.setFeatureLayerPair( FeatureLayerPair( QgsFeature( layer->fields() ), layer ) );
+
+  AudioRecorderController recorder;
+  recorder.setAttributeController( &controller );
+  recorder.setProject( QgsProject::instance() );
+
+  const QString audioId = controller.tabItem( 0 )->formItems().at( AUDIO_FIELD_INDEX ).toString();
+
+  QSignalSpy pausedSpy( &recorder, &AudioRecorderController::isPausedChanged );
+  QSignalSpy recordingSpy( &recorder, &AudioRecorderController::hasActiveRecordingChanged );
+  QSignalSpy finishedSpy( &recorder, &AudioRecorderController::recordingFinished );
+  QSignalSpy busySpy( &recorder, &AudioRecorderController::recordingBusy );
+
+  // nothing to pause or resume without a recording
+  recorder.pauseRecording();
+  recorder.resumeRecording();
+  QVERIFY( !recorder.isPaused() );
+  QCOMPARE( pausedSpy.count(), 0 );
+
+  // pretend the field is recording, a real recording needs a microphone
+  recorder.mState = AudioRecorderController::State::Recording;
+  recorder.mActiveFieldItemId = audioId;
+  recorder.mOutputPath = createTemporaryRecording();
+
+  recorder.pauseRecording();
+  QVERIFY( recorder.isPaused() );
+  QVERIFY( recorder.hasActiveRecording() ); // the recording still belongs to the field
+  QCOMPARE( pausedSpy.count(), 1 );
+  QCOMPARE( recordingSpy.count(), 0 );
+
+  // no sound is expected while paused, the recording is not stopped as stalled
+  QVERIFY( !recorder.mWatchdog.isActive() );
+  recorder.onWatchdogTimeout();
+  QVERIFY( recorder.isPaused() );
+
+  // the same field cannot start again while its recording is paused
+  recorder.startRecording( audioId );
+  QVERIFY( recorder.isPaused() );
+  QCOMPARE( busySpy.count(), 0 );
+  QCOMPARE( finishedSpy.count(), 0 );
+
+  // the duration does not change while paused
+  recorder.mDuration = 42000;
+  recorder.onRecorderDurationChanged( 43000 );
+  QCOMPARE( recorder.duration(), qint64( 42000 ) );
+
+  recorder.resumeRecording();
+  QVERIFY( !recorder.isPaused() );
+  QVERIFY( recorder.hasActiveRecording() );
+  QCOMPARE( pausedSpy.count(), 2 );
+  QVERIFY( recorder.mWatchdog.isActive() );
+
+  // a paused recording can be stopped right away, the file is kept
+  recorder.pauseRecording();
+  recorder.stopRecording();
+  QVERIFY( !recorder.isPaused() );
+  QVERIFY( !recorder.hasActiveRecording() );
+  QCOMPARE( finishedSpy.count(), 1 );
+  QVERIFY( !recorder.pendingAudioPath( audioId ).isEmpty() );
+
+  // leaving the app stops a paused recording too
+  recorder.mState = AudioRecorderController::State::Paused;
+  recorder.mActiveFieldItemId = audioId;
+  recorder.mOutputPath = createTemporaryRecording();
+
+  QSignalSpy interruptedSpy( &recorder, &AudioRecorderController::recordingInterrupted );
+  recorder.onApplicationStateChanged( Qt::ApplicationSuspended );
+  QCOMPARE( interruptedSpy.count(), 1 );
+  QCOMPARE( finishedSpy.count(), 2 );
+  QVERIFY( !recorder.hasActiveRecording() );
+
+  // a discarded paused recording leaves no file
+  recorder.mState = AudioRecorderController::State::Paused;
+  recorder.mActiveFieldItemId = audioId;
+  recorder.mOutputPath = createTemporaryRecording();
+  const QString discardedRecording = recorder.mOutputPath;
+
+  recorder.discardRecording();
+  QVERIFY( !recorder.hasActiveRecording() );
+  QVERIFY( !QFile::exists( discardedRecording ) );
+  QCOMPARE( finishedSpy.count(), 2 );
 }
 
 void TestAudioRecorder::testPendingAudioOutsideProject()

@@ -42,6 +42,7 @@ class QMediaCaptureSession;
  * are discarded (discardAllPendingAudio()).
  *
  * Only one recording runs at a time and only while the app is in the foreground.
+ * It can be paused and resumed. A paused recording is finished and kept when another field starts recording.
  */
 class AudioRecorderController : public QObject
 {
@@ -50,7 +51,8 @@ class AudioRecorderController : public QObject
 
     Q_PROPERTY( AttributeController *attributeController READ attributeController WRITE setAttributeController NOTIFY attributeControllerChanged )
     Q_PROPERTY( QgsProject *project READ project WRITE setProject NOTIFY projectChanged ) // to resolve the folders of the audio fields
-    Q_PROPERTY( bool isRecording READ isRecording NOTIFY isRecordingChanged )
+    Q_PROPERTY( bool hasActiveRecording READ hasActiveRecording NOTIFY hasActiveRecordingChanged ) // recording or paused
+    Q_PROPERTY( bool isPaused READ isPaused NOTIFY isPausedChanged )
     Q_PROPERTY( qint64 duration READ duration NOTIFY durationChanged ) // milliseconds
     Q_PROPERTY( QString activeFieldItemId READ activeFieldItemId NOTIFY activeFieldItemIdChanged )
     Q_PROPERTY( QString activeFieldTitle READ activeFieldTitle NOTIFY activeFieldItemIdChanged ) // title of the field being recorded, for messages
@@ -69,7 +71,8 @@ class AudioRecorderController : public QObject
     QgsProject *project() const;
     void setProject( QgsProject *project );
 
-    bool isRecording() const;
+    bool hasActiveRecording() const;
+    bool isPaused() const;
     qint64 duration() const;
     QString activeFieldItemId() const;
     QString activeFieldTitle() const;
@@ -78,10 +81,17 @@ class AudioRecorderController : public QObject
     /**
      * Starts recording for the field, asks for the microphone permission first if needed.
      * Only one field records at a time: while another field records, emits recordingBusy() instead.
+     * If the recording of another field is paused, it is finished and kept first, then this one starts.
      * \param fileToReplace absolute path of the field's current file when re-recording, it is removed
      *        when the feature is saved, but only if the new recording is kept
      */
     Q_INVOKABLE void startRecording( const QString &fieldItemId, const QString &fieldTitle = QString(), const QString &fileToReplace = QString() );
+
+    // pauses the recording, the microphone is not listened to until it is resumed
+    Q_INVOKABLE void pauseRecording();
+
+    // continues a paused recording in the same file
+    Q_INVOKABLE void resumeRecording();
 
     // stops the recording and keeps the file
     Q_INVOKABLE void stopRecording();
@@ -157,7 +167,8 @@ class AudioRecorderController : public QObject
   signals:
     void attributeControllerChanged();
     void projectChanged();
-    void isRecordingChanged();
+    void hasActiveRecordingChanged();
+    void isPausedChanged();
     void durationChanged();
     void activeFieldItemIdChanged();
 
@@ -165,7 +176,7 @@ class AudioRecorderController : public QObject
     void recordingBusy( const QString &fieldItemId );
 
     // A recording that is not discarded ends with exactly one of recordingFinished() or recordingFailed().
-    // They are emitted after isRecording turned false, so the form can save or close from them.
+    // They are emitted after hasActiveRecording turned false, so the form can save or close from them.
 
     //! the file is kept and assigned to the field
     void recordingFinished( const QString &fieldItemId );
@@ -193,6 +204,7 @@ class AudioRecorderController : public QObject
     {
       Idle,
       Recording,
+      Paused,
       Stopping
     };
 
@@ -202,6 +214,7 @@ class AudioRecorderController : public QObject
     void setState( State state );
     void setActiveField( const QString &fieldItemId, const QString &fieldTitle );
     void setDuration( qint64 duration );
+    void clearNextRecording();
     //! resolves the folder of the field's files and the prefix its values are relative to
     void resolvePaths( const QVariantMap &config, QString &targetDir, QString &prefix ) const;
 
@@ -229,6 +242,11 @@ class AudioRecorderController : public QObject
     QString mPendingFieldTitle;
     QString mPendingFileToReplace;
     bool mPermissionRequestPending = false;
+
+    // recording of another field that starts once the paused one is finished
+    QString mNextFieldItemId;
+    QString mNextFieldTitle;
+    QString mNextFileToReplace;
 
     //! audio files of the feature that are not committed yet, per form item: field value and absolute path of the file,
     //! which is in the temporary folder, or already in the target folder if the save failed after moving it

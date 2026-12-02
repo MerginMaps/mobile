@@ -104,7 +104,7 @@ Page {
 
     title: {
       // the recording indicator takes the room of the title
-      if ( audioRecorder.isRecording ) return ""
+      if ( audioRecorder.hasActiveRecording ) return ""
       if ( root.state === "add" ) return qsTr( "New feature" )
       else if ( root.state === "edit" ) return qsTr( "Edit feature" )
       else if ( root.state === "multiEdit" ) return qsTr( "Edit selected features" )
@@ -122,11 +122,19 @@ Page {
 
         anchors.verticalCenter: parent.verticalCenter
 
-        visible: audioRecorder.isRecording
+        visible: audioRecorder.hasActiveRecording
         duration: audioRecorder.duration
+        isPaused: audioRecorder.isPaused
 
         onClicked: internal.showRecordingField()
-        onStopClicked: audioRecorder.stopRecording()
+        onPauseResumeClicked: {
+          if ( audioRecorder.isPaused ) {
+            audioRecorder.resumeRecording()
+          }
+          else {
+            audioRecorder.pauseRecording()
+          }
+        }
       }
 
       MMComponents.MMRoundButton {
@@ -455,7 +463,7 @@ Page {
     attributeController: root.controller
     project: root.project
 
-    // A pending save continues from the result of the recording and not from isRecordingChanged,
+    // A pending save continues from the result of the recording and not from hasActiveRecordingChanged,
     // which comes first: a failed recording must not save the feature
     onRecordingFinished: function( fieldItemId ) {
       internal.continueAfterRecording()
@@ -516,7 +524,7 @@ Page {
 
   function save() {
     // the recording is assigned to its field once it is finalised, then the save continues
-    if ( audioRecorder.isRecording ) {
+    if ( audioRecorder.hasActiveRecording ) {
       internal.saveWhenRecordingStops = true
       audioRecorder.stopRecording()
       return
@@ -544,7 +552,7 @@ Page {
   function requestClose() {
     // A running recording counts as an unsaved change: "save" stops and keeps it with the feature,
     // "no" discards it together with the other changes
-    if ( audioRecorder.isRecording || root.controller.hasAnyChanges ) {
+    if ( audioRecorder.hasActiveRecording || root.controller.hasAnyChanges ) {
       saveChangesDialog.open()
     }
     else {
@@ -612,7 +620,7 @@ Page {
     // The form gets the edited feature back with the values it has when the editing starts. A running recording
     // is stopped and kept first, so its file is among them and is still in the field when the user comes back
     function editGeometry() {
-      if ( audioRecorder.isRecording ) {
+      if ( audioRecorder.hasActiveRecording ) {
         editGeometryWhenRecordingStops = true
         stopRecordingBeforeLeaving()
         return
@@ -636,7 +644,7 @@ Page {
       }
 
       // the field is not in the form at the moment, e.g. hidden by its visibility expression
-      if ( audioRecorder.isRecording ) {
+      if ( audioRecorder.hasActiveRecording ) {
         __notificationModel.addWarning( qsTr( "The field being recorded is hidden at the moment" ) )
       }
     }

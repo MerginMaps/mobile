@@ -56,16 +56,31 @@ Page {
         width: parent.width - parent.leftPadding - parent.rightPadding
 
         title: "Recording"
-        isRecording: true
+        hasActiveRecording: true
 
-        onStopRecordingClicked: isRecording = false
+        onPauseRecordingClicked: isPaused = true
+        onResumeRecordingClicked: isPaused = false
+        onStopRecordingClicked: hasActiveRecording = false
 
         Timer {
           interval: 1000
           repeat: true
-          running: recordingViewer.isRecording
+          running: recordingViewer.hasActiveRecording && !recordingViewer.isPaused
           onTriggered: recordingViewer.recordingDuration += 1000
         }
+      }
+
+      MMFormAudioViewer {
+        width: parent.width - parent.leftPadding - parent.rightPadding
+
+        title: "Paused"
+        hasActiveRecording: true
+        isPaused: true
+        recordingDuration: 42000
+
+        onResumeRecordingClicked: isPaused = false
+        onPauseRecordingClicked: isPaused = true
+        onStopRecordingClicked: hasActiveRecording = false
       }
 
       MMFormAudioViewer {
