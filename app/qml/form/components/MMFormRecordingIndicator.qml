@@ -32,11 +32,12 @@ Rectangle {
     nudgeAnimation.restart()
   }
 
-  implicitWidth: contentRow.implicitWidth + __style.margin16 + __style.margin6
+  // the round disc and button sit close to the rounded ends
+  implicitWidth: contentRow.implicitWidth + __style.margin8 + __style.margin6
   implicitHeight: __style.row40
 
   radius: height / 2
-  color: root.isPaused ? __style.warningColor : __style.negativeColor
+  color: root.isPaused ? __style.lightGreenColor : __style.negativeColor
 
   MouseArea {
     anchors.fill: parent
@@ -48,16 +49,35 @@ Rectangle {
 
     anchors {
       left: parent.left
-      leftMargin: __style.margin16
+      leftMargin: __style.margin8
       verticalCenter: parent.verticalCenter
     }
 
     spacing: __style.margin8
 
+    // same disc and dot as the recording field, see MMFormAudioViewer
     Rectangle {
       anchors.verticalCenter: parent.verticalCenter
 
-      width: __style.margin10
+      width: __style.icon24
+      height: width
+      radius: width / 2
+
+      color: root.isPaused ? __style.mediumGreenColor : __style.grapeColor
+
+      MMComponents.MMIcon {
+        anchors.centerIn: parent
+
+        size: __style.icon16
+        source: __style.microphoneSmallIcon
+        color: __style.polarColor
+      }
+    }
+
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+
+      width: __style.margin12
       height: width
       radius: width / 2
 
@@ -90,9 +110,9 @@ Rectangle {
       implicitWidth: __style.icon32
       implicitHeight: __style.icon32
 
-      bgndColor: internal.contentColor
-      bgndHoverColor: root.isPaused ? __style.grapeColor : __style.earthColor
-      iconColor: __style.polarColor
+      bgndColor: root.isPaused ? __style.grassColor : __style.grapeColor
+      bgndHoverColor: root.isPaused ? __style.forestColor : __style.earthColor
+      iconColor: root.isPaused ? __style.forestColor : __style.polarColor
       iconSource: root.isPaused ? __style.playIcon : __style.pauseIcon
 
       onClicked: root.pauseResumeClicked()

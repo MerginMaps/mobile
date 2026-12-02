@@ -171,6 +171,7 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl stakeOutIcon READ stakeOutIcon CONSTANT )
     Q_PROPERTY( QUrl stateAndLocalIcon READ stateAndLocalIcon CONSTANT )
     Q_PROPERTY( QUrl stopIcon READ stopIcon CONSTANT )
+    Q_PROPERTY( QUrl stopFilledIcon READ stopFilledIcon CONSTANT )
     Q_PROPERTY( QUrl subscriptionsIcon READ subscriptionsIcon CONSTANT )
     Q_PROPERTY( QUrl syncIcon READ syncIcon CONSTANT )
     Q_PROPERTY( QUrl syncGreenIcon READ syncGreenIcon CONSTANT )
@@ -496,6 +497,7 @@ class MMStyle: public QObject
     static QUrl stakeOutIcon() {return QUrl( "qrc:/StakeOut.svg" );}
     static QUrl stateAndLocalIcon() {return QUrl( "qrc:/StateAndLocal.svg" );}
     static QUrl stopIcon() {return QUrl( "qrc:/Stop.svg" );}
+    static QUrl stopFilledIcon() {return QUrl( "qrc:/StopFilled.svg" );}
     static QUrl subscriptionsIcon() {return QUrl( "qrc:/Subscriptions.svg" );}
     static QUrl syncIcon() {return QUrl( "qrc:/Sync.svg" );}
     static QUrl syncGreenIcon() {return QUrl( "qrc:/SyncGreen.svg" );}

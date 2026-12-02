@@ -199,7 +199,8 @@ MMPrivateComponents.MMBaseInput {
           width: internal.recordingButtonWidth
 
           text: qsTr( "Stop" )
-          iconSourceLeft: __style.stopIcon
+          // solid like the pause and play icons next to it
+          iconSourceLeft: __style.stopFilledIcon
 
           fontColor: __style.grapeColor
           iconColor: __style.grapeColor
@@ -278,66 +279,58 @@ MMPrivateComponents.MMBaseInput {
         width: parent.width - 2 * parent.padding
         spacing: __style.spacing12
 
-        MMComponents.MMText {
-          id: timeText
+        Column {
+          anchors.verticalCenter: parent.verticalCenter
 
-          font: __style.p6
-          color: __style.forestColor
-          // empty while no file is loaded, e.g. during a recording
-          text: player.duration > 0 ? __inputUtils.formatDuration( player.position, false ) + " / " + __inputUtils.formatDuration( player.duration, false ) : ""
+          width: parent.width - ( actionButtons.visible ? actionButtons.width + parent.spacing : 0 )
+
+          MMComponents.MMText {
+            width: parent.width
+
+            font: __style.p6
+            color: __style.forestColor
+            // empty while no file is loaded, e.g. during a recording
+            text: player.duration > 0 ? __inputUtils.formatDuration( player.position, false ) + " / " + __inputUtils.formatDuration( player.duration, false ) : ""
+          }
+
+          MMComponents.MMText {
+            width: parent.width
+
+            font: __style.p6
+            color: __style.nightColor
+            text: root.fileName
+
+            elide: Text.ElideMiddle
+          }
         }
 
-        MMComponents.MMText {
-          width: parent.width - timeText.width - parent.spacing
+        // same buttons and colours as the photo field: draw/re-record in light green, delete in red
+        Row {
+          id: actionButtons
 
-          font: __style.p6
-          color: __style.nightColor
-          text: root.fileName
+          anchors.verticalCenter: parent.verticalCenter
 
-          horizontalAlignment: Text.AlignRight
-          elide: Text.ElideMiddle
-        }
-      }
+          spacing: __style.spacing12
 
-      // same look as the feature form toolbar: icon over a label, equal columns
-      Row {
-        id: actionsRow
+          visible: root.editState === "enabled"
 
-        width: parent.width - 2 * parent.padding
-        height: __style.row60
+          MMComponents.MMRoundButton {
+            visible: root.hasRecordCapability
 
-        visible: root.editState === "enabled"
+            bgndColor: __style.lightGreenColor
+            iconSource: __style.reRecordIcon
+            iconColor: __style.forestColor
 
-        property int buttonCount: ( rerecordButton.visible ? 1 : 0 ) + 1
+            onClicked: root.rerecordClicked()
+          }
 
-        MMPrivateComponents.MMToolbarShortButton {
-          id: rerecordButton
+          MMComponents.MMRoundButton {
+            bgndColor: __style.negativeColor
+            iconSource: __style.deleteIcon
+            iconColor: __style.grapeColor
 
-          width: actionsRow.width / actionsRow.buttonCount
-          height: actionsRow.height
-
-          visible: root.hasRecordCapability
-
-          text: qsTr( "Re-record" )
-          iconSource: __style.reRecordIcon
-          iconSourceSelected: __style.reRecordIcon
-          iconColor: __style.forestColor
-          iconColorDisabled: __style.mediumGreenColor
-
-          onClicked: root.rerecordClicked()
-        }
-
-        MMPrivateComponents.MMToolbarShortButton {
-          width: actionsRow.width / actionsRow.buttonCount
-          height: actionsRow.height
-
-          text: qsTr( "Delete" )
-          iconSource: __style.deleteIcon
-          iconSourceSelected: __style.deleteIcon
-          iconColor: __style.grapeColor
-          iconColorDisabled: __style.mediumGreenColor
-
-          onClicked: root.trashClicked()
+            onClicked: root.trashClicked()
+          }
         }
       }
     }
