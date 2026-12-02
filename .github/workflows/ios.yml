@@ -142,6 +142,8 @@ jobs:
           gpg --quiet --batch --yes --decrypt --passphrase="$IOS_GPG_KEY" --output ./mm/.github/secrets/ios/LutraConsultingLtdInputAppStore.mobileprovision ./mm/.github/secrets/ios/LutraConsultingLtdInputAppStore.mobileprovision.gpg
           cp ./mm/.github/secrets/ios/LutraConsultingLtdInputAppStore.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/${IOS_PROVISIONING_PROFILE_UUID}.mobileprovision
 
+          gpg --quiet --batch --yes --decrypt --passphrase="$IOS_GPG_KEY" --output ./mm/.github/secrets/ios/Certificate_ios_auth.p8 ./mm/.github/secrets/ios/Certificate_ios_auth.p8.gpg
+
       - name: Calculate a build number
         env:
           OFFFSET: 10 # offset for build number - due to previous builds ~ new builds must always have a higher number
@@ -197,24 +199,24 @@ jobs:
             archive -archivePath MerginMaps.xcarchive \
             "OTHER_CODE_SIGN_FLAGS=--keychain '$KEYCHAIN'"
 
-      - name: Create package
+      - name: Export and upload to TestFlight
+        env:
+          ASC_API_KEY_ID: ${{ secrets.IOS_AUTH_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.IOS_ISSUER_ID }}
         run: |
-          INPUT_DIR=`pwd`/mm
+          MM_DIR=`pwd`/mm
+
+          CF_BUNDLE_VERSION=`/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" build-mm/app/CMakeFiles/MerginMaps.dir/Info.plist`
+          echo "Publishing ios ${CF_BUNDLE_VERSION}"
+
+          # exportOptions.plist has destination=upload, so this exports and uploads to App Store Connect in one go
           cd build-mm
           xcodebuild \
             -archivePath MerginMaps.xcarchive \
-            -exportOptionsPlist $INPUT_DIR/scripts/ci/ios/exportOptions.plist \
+            -exportOptionsPlist $MM_DIR/scripts/ci/ios/exportOptions.plist \
             -exportPath $PWD \
             -allowProvisioningUpdates \
+            -authenticationKeyPath $MM_DIR/.github/secrets/ios/Certificate_ios_auth.p8 \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
             -exportArchive
-
-      - name: Upload .ipa to TestFlight
-        env:
-          INPUTAPP_BOT_APPLEID_PASS: ${{ secrets.INPUTAPP_BOT_APPLEID_PASS }}
-          INPUTAPP_BOT_APPLEID_USER: ${{ secrets.INPUTAPP_BOT_APPLEID_USER }}
-          INPUTAPP_BOT_GITHUB_TOKEN: ${{ secrets.INPUTAPP_BOT_GITHUB_TOKEN }}
-        if: success()
-        run: |
-          CF_BUNDLE_VERSION=`/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" build-mm/app/CMakeFiles/MerginMaps.dir/Info.plist`
-          echo "Publishing ios ${CF_BUNDLE_VERSION}"
-          xcrun altool --upload-app -t ios -f build-mm/MerginMaps.ipa -u "$INPUTAPP_BOT_APPLEID_USER" -p "$INPUTAPP_BOT_APPLEID_PASS" --verbose
