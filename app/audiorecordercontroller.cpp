@@ -54,6 +54,25 @@ namespace
     };
     return suffixes;
   }
+
+  /**
+   * AAC in .m4a plays natively on Android, iOS, in QGIS and in browsers, but the file only plays once the
+   * recorder finalises it. On Android we record ADTS (.aac) instead, which plays up to the last written frame,
+   * so a recording cut off by a crash or a stuck recorder is not lost. The iOS backend cannot write ADTS.
+   */
+  QMediaFormat recordingFormat()
+  {
+#ifdef Q_OS_ANDROID
+    QMediaFormat adts( QMediaFormat::AAC );
+    adts.setAudioCodec( QMediaFormat::AudioCodec::AAC );
+    if ( adts.isSupported( QMediaFormat::Encode ) )
+      return adts;
+#endif
+
+    QMediaFormat mpeg4( QMediaFormat::MPEG4 );
+    mpeg4.setAudioCodec( QMediaFormat::AudioCodec::AAC );
+    return mpeg4;
+  }
 }
 
 AudioRecorderController::AudioRecorderController( QObject *parent )
@@ -746,10 +765,7 @@ void AudioRecorderController::setupRecorder()
   mCaptureSession->setAudioInput( mAudioInput.get() );
   mCaptureSession->setRecorder( mRecorder.get() );
 
-  // AAC in .m4a plays natively on Android, iOS, in QGIS and in browsers
-  QMediaFormat format( QMediaFormat::MPEG4 );
-  format.setAudioCodec( QMediaFormat::AudioCodec::AAC );
-  mRecorder->setMediaFormat( format );
+  mRecorder->setMediaFormat( recordingFormat() );
   mRecorder->setAudioChannelCount( AUDIO_CHANNEL_COUNT );
   mRecorder->setAudioSampleRate( AUDIO_SAMPLE_RATE );
   mRecorder->setAudioBitRate( AUDIO_BIT_RATE );
@@ -785,7 +801,8 @@ void AudioRecorderController::record( const QString &fieldItemId, const QString 
     setupRecorder();
   }
 
-  const QString path = QDir( temporaryAudioDir() ).filePath( QStringLiteral( "%1.m4a" ).arg( QUuid::createUuid().toString( QUuid::WithoutBraces ) ) );
+  const QString suffix = mRecorder->mediaFormat().fileFormat() == QMediaFormat::AAC ? QStringLiteral( "aac" ) : QStringLiteral( "m4a" );
+  const QString path = QDir( temporaryAudioDir() ).filePath( QStringLiteral( "%1.%2" ).arg( QUuid::createUuid().toString( QUuid::WithoutBraces ), suffix ) );
 
   mDiscardRequested = false;
   mDurationWarningEmitted = false;
