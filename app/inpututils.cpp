@@ -534,7 +534,9 @@ QgsGeometry InputUtils::extractGeometry( const FeatureLayerPair &pair )
 QString InputUtils::geometryLengthAsString( const QgsGeometry &geometry )
 {
   QgsDistanceArea distanceArea;
-  distanceArea.setEllipsoid( QgsProject::instance()->ellipsoid() );
+  // fall back to WGS84 ellipsoid if project ellipsoid is not set, which would make the measurement planar in degrees
+  const QString projectEllipsoid = QgsProject::instance()->ellipsoid();
+  distanceArea.setEllipsoid( projectEllipsoid == Qgis::geoNone() ? QStringLiteral( "WGS84" ) : projectEllipsoid );
   distanceArea.setSourceCrs( PositionKit::positionCrs2D(), QgsProject::instance()->transformContext() );
 
   const qreal length = distanceArea.measureLength( geometry );
@@ -1822,7 +1824,10 @@ qreal InputUtils::distanceBetweenGpsAndFeature( QgsPoint gpsPosition, const Feat
   }
 
   QgsDistanceArea distanceArea;
-  distanceArea.setEllipsoid( QgsProject::instance()->ellipsoid() );
+  if ( mapSettings->project() )
+  {
+    distanceArea.setEllipsoid( mapSettings->project()->ellipsoid() );
+  }
   distanceArea.setSourceCrs( mapSettings->destinationCrs(), mapSettings->transformContext() );
 
   qreal distance = distanceArea.measureLine( transformedPosition, transformedTarget );
@@ -1871,10 +1876,20 @@ qreal InputUtils::angleBetweenGpsAndFeature( QgsPoint gpsPoint, const FeatureLay
   }
 
   QgsDistanceArea distanceArea;
-  distanceArea.setEllipsoid( QgsProject::instance()->ellipsoid() );
+  if ( mapSettings->project() )
+  {
+    distanceArea.setEllipsoid( mapSettings->project()->ellipsoid() );
+  }
   distanceArea.setSourceCrs( mapSettings->destinationCrs(), mapSettings->transformContext() );
 
-  return distanceArea.bearing( transformedPosition, transformedTarget );
+  try
+  {
+    return distanceArea.bearing( transformedPosition, transformedTarget );
+  }
+  catch ( QgsCsException & )
+  {
+    return -1;
+  }
 }
 
 QString InputUtils::featureTitle( const FeatureLayerPair &pair, QgsProject *project )
