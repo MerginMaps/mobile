@@ -110,6 +110,7 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl settingsIcon READ settingsIcon CONSTANT )
     Q_PROPERTY( QUrl addImageIcon READ addImageIcon CONSTANT )
     Q_PROPERTY( QUrl microphoneIcon READ microphoneIcon CONSTANT )
+    Q_PROPERTY( QUrl microphoneSmallIcon READ microphoneSmallIcon CONSTANT )
     Q_PROPERTY( QUrl reRecordIcon READ reRecordIcon CONSTANT )
     Q_PROPERTY( QUrl audioFileIcon READ audioFileIcon CONSTANT )
     Q_PROPERTY( QUrl playIcon READ playIcon CONSTANT )
@@ -431,6 +432,7 @@ class MMStyle: public QObject
     static QUrl zoomToProjectIcon() {return QUrl( "qrc:/ZoomToProject.svg" );}
     static QUrl addImageIcon() {return QUrl( "qrc:/AddImage.svg" );}
     static QUrl microphoneIcon() {return QUrl( "qrc:/Microphone.svg" );}
+    static QUrl microphoneSmallIcon() {return QUrl( "qrc:/MicrophoneSmall.svg" );}
     static QUrl reRecordIcon() {return QUrl( "qrc:/ReRecord.svg" );}
     static QUrl audioFileIcon() {return QUrl( "qrc:/AudioFile.svg" );}
     static QUrl playIcon() {return QUrl( "qrc:/Play.svg" );}

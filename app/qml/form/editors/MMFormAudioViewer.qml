@@ -109,6 +109,24 @@ MMPrivateComponents.MMBaseInput {
         spacing: __style.spacing10
 
         Rectangle {
+          anchors.verticalCenter: parent.verticalCenter
+
+          width: __style.icon24
+          height: width
+          radius: width / 2
+
+          color: root.isPaused ? __style.mediumGreenColor : __style.grapeColor
+
+          MMComponents.MMIcon {
+            anchors.centerIn: parent
+
+            size: __style.icon16
+            source: __style.microphoneSmallIcon
+            color: __style.polarColor
+          }
+        }
+
+        Rectangle {
           id: recordingDot
 
           anchors.verticalCenter: parent.verticalCenter
