@@ -37,7 +37,7 @@ class ActiveProject: public QObject
     Q_PROPERTY( QgsProject *qgsProject READ qgsProject NOTIFY qgsProjectChanged ) // QgsProject instance of active project, never changes
     Q_PROPERTY( AutosyncController *autosyncController READ autosyncController NOTIFY autosyncControllerChanged )
     Q_PROPERTY( FilterController *filterController READ filterController NOTIFY filterControllerChanged )
-    Q_PROPERTY( FeatureDraftController *featureDraftController READ featureDraftController NOTIFY featureDraftControllerChanged )
+    Q_PROPERTY( FeatureDraftController *featureDraftController READ featureDraftController CONSTANT )
     Q_PROPERTY( InputMapSettings *mapSettings READ mapSettings WRITE setMapSettings NOTIFY mapSettingsChanged )
     Q_PROPERTY( QString projectRole READ projectRole WRITE setProjectRole NOTIFY projectRoleChanged )
 
@@ -199,8 +199,6 @@ class ActiveProject: public QObject
     void appStateChanged( Qt::ApplicationState state );
 
     void filterControllerChanged( FilterController *controller );
-
-    void featureDraftControllerChanged( FeatureDraftController *controller );
 
   public slots:
     // Reloads project if current project path matches given path (it's the same project)

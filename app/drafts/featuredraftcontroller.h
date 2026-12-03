@@ -59,6 +59,9 @@ class FeatureDraftController : public QObject
     bool draftIsExistingFeature() const;
     QString draftFeatureTitle() const;
 
+    //! Validates the offered draft again, e.g. after sync changed the data. Does nothing if no draft is offered
+    void recheckDraft();
+
     //! Rebuilds the pending draft as a FeatureLayerPair, geometry/attributes overlaid.
     //! Only the pending state (the prompt) is cleared here, the draft itself stays in storage
     Q_INVOKABLE FeatureLayerPair applyDraft();

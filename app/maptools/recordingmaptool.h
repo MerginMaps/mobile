@@ -93,6 +93,8 @@ class RecordingMapTool : public AbstractMapTool
 
     //! Stores drafts of the recorded geometry, so they can be resumed after a crash
     Q_PROPERTY( FeatureDraftController *draftController READ draftController WRITE setDraftController NOTIFY draftControllerChanged )
+    //! Stage written to drafts, GeometryEdit when editing geometry from an open form
+    Q_PROPERTY( FeatureDraftStage::DraftStage draftStage READ draftStage WRITE setDraftStage NOTIFY draftStageChanged )
 
     Q_PROPERTY( QgsGeometry recordedGeometry READ recordedGeometry WRITE setRecordedGeometry NOTIFY recordedGeometryChanged )
     Q_PROPERTY( QgsGeometry existingVertices READ existingVertices WRITE setExistingVertices NOTIFY existingVerticesChanged )
@@ -209,6 +211,9 @@ class RecordingMapTool : public AbstractMapTool
     FeatureDraftController *draftController() const;
     void setDraftController( FeatureDraftController *draftController );
 
+    FeatureDraftStage::DraftStage draftStage() const;
+    void setDraftStage( FeatureDraftStage::DraftStage draftStage );
+
     const RecordingType &recordingType() const;
     void setRecordingType( const RecordingType &newRecordingType );
 
@@ -270,6 +275,7 @@ class RecordingMapTool : public AbstractMapTool
     void activeLayerChanged( QgsVectorLayer *activeLayer );
     void centeredToGPSChanged( bool centeredToGPS );
     void draftControllerChanged();
+    void draftStageChanged();
     void positionKitChanged( PositionKit *positionKit );
     void recordedGeometryChanged( const QgsGeometry &recordedGeometry );
     void recordingIntervalChanged( int lineRecordingInterval );
@@ -399,6 +405,7 @@ class RecordingMapTool : public AbstractMapTool
 
     QTimer mDraftSaveTimer; // debounces saveDraft()
     QPointer<FeatureDraftController> mDraftController; // not owned
+    FeatureDraftStage::DraftStage mDraftStage = FeatureDraftStage::DraftStage::GeometryCapture;
 };
 
 #endif // RECORDINGMAPTOOL_H

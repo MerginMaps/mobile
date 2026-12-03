@@ -50,7 +50,7 @@ set(MM_SRCS
     androidutils.cpp
     mapsketchingcontroller.cpp
     appsettings.cpp
-    drafts/featuredraftstorage.cpp
+    drafts/featuredraftutils.cpp
     drafts/featuredraftcontroller.cpp
     autosynccontroller.cpp
     bluetoothdiscoverymodel.cpp
@@ -150,7 +150,7 @@ set(MM_HDRS
     mapsketchingcontroller.h
     appsettings.h
     drafts/featuredraft.h
-    drafts/featuredraftstorage.h
+    drafts/featuredraftutils.h
     drafts/featuredraftcontroller.h
     autosynccontroller.h
     bluetoothdiscoverymodel.h

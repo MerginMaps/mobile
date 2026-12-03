@@ -13,10 +13,11 @@
 
 #include "qgsproject.h"
 #include "qgsvectorlayer.h"
+#include "qgsvectorlayereditbuffer.h"
 #include "qgslinestring.h"
 
 #include "featuredraftcontroller.h"
-#include "featuredraftstorage.h"
+#include "featuredraftutils.h"
 #include "featuredraft.h"
 
 namespace
@@ -61,14 +62,14 @@ namespace
 
 void TestFeatureDraftController::init()
 {
-  FeatureDraftStorage::clearDraft( TEST_PROJECT_ID );
-  FeatureDraftStorage::clearDraft( OTHER_PROJECT_ID );
+  FeatureDraftUtils::clearDraft( TEST_PROJECT_ID );
+  FeatureDraftUtils::clearDraft( OTHER_PROJECT_ID );
 }
 
 void TestFeatureDraftController::cleanup()
 {
-  FeatureDraftStorage::clearDraft( TEST_PROJECT_ID );
-  FeatureDraftStorage::clearDraft( OTHER_PROJECT_ID );
+  FeatureDraftUtils::clearDraft( TEST_PROJECT_ID );
+  FeatureDraftUtils::clearDraft( OTHER_PROJECT_ID );
   QgsProject::instance()->clear();
 }
 
@@ -81,7 +82,7 @@ void TestFeatureDraftController::validNewFeatureGeometryDraftDetected()
   draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -110,7 +111,7 @@ void TestFeatureDraftController::singleVertexLineGeometryDraftResumesValid()
   draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = oneVertexLine;
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -131,7 +132,7 @@ void TestFeatureDraftController::validExistingFeatureAttributeDraftDetected()
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.featureId = featureId;
   draft.attributes.append( { QStringLiteral( "fldtxt" ), QStringLiteral( "string" ), QStringLiteral( "two" ) } );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -150,13 +151,13 @@ void TestFeatureDraftController::expiredDraftIgnoredAndCleared()
   draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
   draft.timestamp = QDateTime::currentDateTimeUtc().addDays( -11 ); // older than the 10-day guard
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
 
   QVERIFY( !controller.hasDraft() );
-  QVERIFY( FeatureDraftStorage::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 }
 
 void TestFeatureDraftController::draftWithRemovedFieldIgnored()
@@ -169,7 +170,7 @@ void TestFeatureDraftController::draftWithRemovedFieldIgnored()
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
   draft.attributes.append( { QStringLiteral( "doesNotExist" ), QStringLiteral( "string" ), QStringLiteral( "value" ) } );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -188,7 +189,7 @@ void TestFeatureDraftController::draftWithChangedFieldTypeIgnored()
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
   // fldint is actually an "integer" field - a mismatched recorded type means the schema changed since
   draft.attributes.append( { QStringLiteral( "fldint" ), QStringLiteral( "string" ), QStringLiteral( "1" ) } );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -205,7 +206,7 @@ void TestFeatureDraftController::existingFeatureDraftRequiresLiveFeature()
   draft.stage = FeatureDraftStage::DraftStage::AttributeForm;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.featureId = 999999; // no such feature was ever added to the layer
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -223,7 +224,7 @@ void TestFeatureDraftController::applyDraftAppliesGeometryAndAttributesButKeepsS
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
   draft.attributes.append( { QStringLiteral( "fldtxt" ), QStringLiteral( "string" ), QStringLiteral( "resumed" ) } );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -237,7 +238,7 @@ void TestFeatureDraftController::applyDraftAppliesGeometryAndAttributesButKeepsS
 
   // pending state is cleared, but the draft itself stays in storage until save/rollback clears it
   QVERIFY( !controller.hasDraft() );
-  QVERIFY( !FeatureDraftStorage::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+  QVERIFY( !FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 }
 
 void TestFeatureDraftController::discardDraftClearsStorage()
@@ -249,7 +250,7 @@ void TestFeatureDraftController::discardDraftClearsStorage()
   draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
-  FeatureDraftStorage::saveDraft( TEST_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
 
   FeatureDraftController controller;
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
@@ -258,7 +259,7 @@ void TestFeatureDraftController::discardDraftClearsStorage()
   controller.discardDraft();
 
   QVERIFY( !controller.hasDraft() );
-  QVERIFY( FeatureDraftStorage::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 }
 
 void TestFeatureDraftController::draftsAreStoredPerProject()
@@ -270,7 +271,7 @@ void TestFeatureDraftController::draftsAreStoredPerProject()
   draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
-  FeatureDraftStorage::saveDraft( OTHER_PROJECT_ID, draft );
+  FeatureDraftUtils::saveDraft( OTHER_PROJECT_ID, draft );
 
   FeatureDraftController controller;
 
@@ -282,14 +283,81 @@ void TestFeatureDraftController::draftsAreStoredPerProject()
   controller.checkForDraft( QString(), QgsProject::instance() );
   QVERIFY( !controller.hasDraft() );
   controller.saveDraft( draft );
-  QVERIFY( FeatureDraftStorage::loadDraft( QString() ).isEmpty() );
+  QVERIFY( FeatureDraftUtils::loadDraft( QString() ).isEmpty() );
 
   // saveDraft() and clearDraft() use the project from checkForDraft()
   controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
   controller.saveDraft( draft );
-  QVERIFY( !FeatureDraftStorage::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+  QVERIFY( !FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 
   controller.clearDraft();
-  QVERIFY( FeatureDraftStorage::loadDraft( TEST_PROJECT_ID ).isEmpty() );
-  QVERIFY( !FeatureDraftStorage::loadDraft( OTHER_PROJECT_ID ).isEmpty() );
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+  QVERIFY( !FeatureDraftUtils::loadDraft( OTHER_PROJECT_ID ).isEmpty() );
+}
+
+void TestFeatureDraftController::newFeatureGeometryEditDraftKeepsAttributes()
+{
+  QgsVectorLayer *layer = addTestLayer();
+
+  FeatureDraft draft;
+  draft.layerId = layer->id();
+  draft.stage = FeatureDraftStage::DraftStage::GeometryEdit;
+  draft.timestamp = QDateTime::currentDateTimeUtc();
+  draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
+  draft.attributes.append( { QStringLiteral( "fldtxt" ), QStringLiteral( "string" ), QStringLiteral( "typed in form" ) } );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
+
+  // the stage survives storage
+  QCOMPARE( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).stage, FeatureDraftStage::DraftStage::GeometryEdit );
+
+  FeatureDraftController controller;
+  controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
+  QVERIFY( controller.hasDraft() );
+  QCOMPARE( controller.draftStage(), FeatureDraftController::DraftStage::GeometryEdit );
+  QVERIFY( !controller.draftIsExistingFeature() );
+
+  const FeatureLayerPair pair = controller.applyDraft();
+
+  QVERIFY( pair.isValid() );
+  QCOMPARE( pair.feature().attribute( QStringLiteral( "fldtxt" ) ).toString(), QStringLiteral( "typed in form" ) );
+
+  // the feature is in the edit buffer, so the map tool can edit its geometry
+  QVERIFY( FID_IS_NEW( pair.feature().id() ) );
+  QVERIFY( layer->editBuffer()->addedFeatures().contains( pair.feature().id() ) );
+
+  layer->rollBack();
+}
+
+void TestFeatureDraftController::recheckDropsDraftOfDeletedFeature()
+{
+  QgsVectorLayer *layer = addTestLayer();
+  const QgsFeatureId featureId = addTestFeature( layer, QStringLiteral( "one" ), 1 );
+
+  FeatureDraft draft;
+  draft.layerId = layer->id();
+  draft.stage = FeatureDraftStage::DraftStage::AttributeForm;
+  draft.timestamp = QDateTime::currentDateTimeUtc();
+  draft.featureId = featureId;
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
+
+  FeatureDraftController controller;
+
+  // nothing offered yet, e.g. an edit in progress, recheck must not offer it
+  controller.recheckDraft();
+  QVERIFY( !controller.hasDraft() );
+  QVERIFY( !FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+
+  controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
+  QVERIFY( controller.hasDraft() );
+
+  // feature still there, draft stays offered
+  controller.recheckDraft();
+  QVERIFY( controller.hasDraft() );
+
+  // sync deleted the feature
+  layer->dataProvider()->deleteFeatures( { featureId } );
+  controller.recheckDraft();
+
+  QVERIFY( !controller.hasDraft() );
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 }

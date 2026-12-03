@@ -30,6 +30,8 @@ class TestFeatureDraftController : public QObject
     void singleVertexLineGeometryDraftResumesValid();
     void discardDraftClearsStorage();
     void draftsAreStoredPerProject();
+    void newFeatureGeometryEditDraftKeepsAttributes();
+    void recheckDropsDraftOfDeletedFeature();
 };
 
 #endif // TESTFEATUREDRAFTCONTROLLER_H

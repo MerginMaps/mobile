@@ -686,11 +686,18 @@ int main( int argc, char *argv[] )
   QObject::connect( &activeProject, &ActiveProject::projectWillBeReloaded, &inputProjUtils, &InputProjUtils::resetHandlers );
   QObject::connect( &syncManager, &SynchronizationManager::syncFinished, &activeProject, [&activeProject]( const QString & projectFullName, bool successfully, int version, bool reloadNeeded )
   {
-    Q_UNUSED( successfully );
     Q_UNUSED( version );
-    if ( reloadNeeded && activeProject.projectFullName() == projectFullName )
+    if ( activeProject.projectFullName() != projectFullName )
+      return;
+
+    if ( reloadNeeded )
     {
       activeProject.reloadProject( activeProject.qgsProject()->homePath() );
+    }
+    else if ( successfully )
+    {
+      // data only sync, the drafted feature may be gone now
+      activeProject.featureDraftController()->recheckDraft();
     }
   } );
   QObject::connect( QgsApplication::messageLog(),

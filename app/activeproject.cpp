@@ -359,6 +359,9 @@ bool ActiveProject::reloadProject( QString projectDir )
 
     bool result = forceLoad( mQgsProject->fileName(), true );
 
+    // forced reload skips loadingFinished, so check the draft here, its layer was replaced
+    mFeatureDraftController->checkForDraft( mLocalProject.id(), mQgsProject );
+
     // restore extent
     if ( mMapSettings && !extent.isNull() )
       mMapSettings->setExtent( extent );

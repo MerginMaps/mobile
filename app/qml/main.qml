@@ -1184,7 +1184,7 @@ ApplicationWindow {
   function resumeFeatureDraft() {
     const controller = __activeProject.featureDraftController
     const isExistingFeature = controller.draftIsExistingFeature
-    const isGeometryCapture = controller.draftStage === DraftStage.GeometryCapture
+    const stage = controller.draftStage
     const layer = controller.draftLayer
 
     const pair = controller.applyDraft()
@@ -1197,16 +1197,16 @@ ApplicationWindow {
     // the open form may belong to another feature
     formsStackManager.closeAll()
 
-    if ( isGeometryCapture && !isExistingFeature ) {
+    if ( stage === DraftStage.GeometryCapture && !isExistingFeature ) {
       map.resumeRecording( layer, __inputUtils.extractGeometry( pair ) )
     }
-    else if ( isGeometryCapture ) {
-      // open the form first, so finishing the geometry edit returns to it
-      formsStackManager.openForm( pair, "edit", "form", true )
-      map.edit( pair )
+    else if ( stage === DraftStage.AttributeForm ) {
+      formsStackManager.openForm( pair, isExistingFeature ? "edit" : "add", "form", true )
     }
     else {
+      // open the form first, so finishing the geometry edit returns to it
       formsStackManager.openForm( pair, isExistingFeature ? "edit" : "add", "form", true )
+      map.edit( pair )
     }
 
     __notificationModel.addInfo( qsTr( "Changes restored. Go back to discard." ) )

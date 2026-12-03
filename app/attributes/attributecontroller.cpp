@@ -724,12 +724,9 @@ void AttributeController::saveDraft()
     draft.attributes.append( { fields.at( fieldIndex ).name(), fields.at( fieldIndex ).typeName(), feature.attribute( fieldIndex ) } );
   }
 
-  if ( featureIsNew )
-  {
-    // existing-feature geometry edits are drafted separately, by RecordingMapTool
-    draft.geometry = feature.geometry();
-  }
-  else
+  draft.geometry = feature.geometry();
+
+  if ( !featureIsNew )
   {
     draft.featureId = feature.id();
   }
