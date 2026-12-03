@@ -88,7 +88,7 @@ void TestUsageReportController::testSnapshotHasOnlyExpectedKeys()
   const QJsonObject body = mController->buildSnapshot( sentData );
 
   const QStringList bodyKeys = body.keys();
-  QCOMPARE( QSet<QString>( bodyKeys.cbegin(), bodyKeys.cend() ), QSet<QString>( { "device_id", "timestamp", "properties" } ) );
+  QCOMPARE( QSet<QString>( bodyKeys.cbegin(), bodyKeys.cend() ), QSet<QString>( { "telemetry_id", "timestamp", "properties" } ) );
 
   // any new key has to be added here deliberately
   const QSet<QString> expectedProperties =
@@ -161,13 +161,13 @@ void TestUsageReportController::testSnapshotHasNoPersonalData()
   QVERIFY( !json.contains( providerAddress, Qt::CaseInsensitive ) );
 
   // the snapshot is identified by its own random id, never by the device id
-  const QString telemetryId = body.value( QStringLiteral( "device_id" ) ).toString();
+  const QString telemetryId = body.value( QStringLiteral( "telemetry_id" ) ).toString();
   QVERIFY( !QUuid::fromString( telemetryId ).isNull() );
   QVERIFY( telemetryId != CoreUtils::deviceUuid() );
   QVERIFY( !json.contains( CoreUtils::deviceUuid(), Qt::CaseInsensitive ) );
 
   // the telemetry id stays the same until the user opts out
-  QCOMPARE( mController->buildSnapshot( sentData ).value( QStringLiteral( "device_id" ) ).toString(), telemetryId );
+  QCOMPARE( mController->buildSnapshot( sentData ).value( QStringLiteral( "telemetry_id" ) ).toString(), telemetryId );
 }
 
 void TestUsageReportController::testSnapshotValues()
