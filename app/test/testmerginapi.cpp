@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 #include <QtCore/QObject>
+#include <QScopeGuard>
 
 #include "projectchecksumcache.h"
 #include "testmerginapi.h"
@@ -218,7 +219,17 @@ void TestMerginApi::testSessionCheckAfterRejectedToken()
 void TestMerginApi::testSyncWithRejectedToken()
 {
   const QString projectName = QStringLiteral( "testSyncWithRejectedToken" );
-  createRemoteProject( mApiExtra, mWorkspaceName, projectName, mTestDataPath + "/" + TEST_PROJECT_NAME + "/" );
+  // private, the server lets anyone read a public project even with a rejected token
+  createRemoteProject( mApiExtra, mWorkspaceName, projectName, mTestDataPath + "/" + TEST_PROJECT_NAME + "/", true, false );
+
+  // if the test fails early, log in again so the following tests do not run with the rejected token
+  const QString login = mApi->userAuth()->login();
+  const QString password = mApi->userAuth()->password();
+  auto restoreAuth = qScopeGuard( [this, login, password]()
+  {
+    if ( mApi->userAuth()->authToken() == QByteArrayLiteral( "rejected-token" ) || !mApi->userAuth()->hasValidToken() )
+      TestUtils::authorizeUser( mApi, login, password );
+  } );
 
   // a token the server rejects, but that has not expired locally
   mApi->userAuth()->blockSignals( true );
@@ -2723,7 +2734,7 @@ int TestMerginApi::serverVersionFromSpy( QSignalSpy &spy )
   return serverVersion;
 }
 
-void TestMerginApi::createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force )
+void TestMerginApi::createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force, bool isPublic )
 {
   if ( force )
   {
@@ -2732,7 +2743,7 @@ void TestMerginApi::createRemoteProject( MerginApi *api, const QString &projectN
 
   // create a project
   QSignalSpy spy( api, &MerginApi::projectCreated );
-  api->createProject( projectNamespace, projectName, true );
+  api->createProject( projectNamespace, projectName, isPublic );
   QVERIFY( spy.wait( TestUtils::SHORT_REPLY ) );
   QCOMPARE( spy.count(), 1 );
   QCOMPARE( spy.takeFirst().at( 1 ).toBool(), true );

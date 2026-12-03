@@ -187,8 +187,9 @@ class TestMerginApi: public QObject
     /**
      *  Creates a project on the server and pushes an initial version and removes the local copy.
      *  If force is used, the project is first deleted by deleteRemoteProjectNow from remote server
+     *  Projects are public unless isPublic is false
      */
-    void createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force = true );
+    void createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force = true, bool isPublic = true );
 
     /**
      * Gets project id from project full name
