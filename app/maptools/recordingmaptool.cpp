@@ -1156,19 +1156,17 @@ void RecordingMapTool::saveDraft()
 
   const bool isExistingFeature = InputUtils::isFeatureIdValid( mActiveFeature.id() );
 
-  // geometry still matches the feature's original shape - nothing actually
-  // edited yet (just opened for viewing), so there's nothing to draft
-  if ( isExistingFeature && mRecordedGeometry.equals( mActiveFeature.geometry() ) )
-  {
-    clearDraft();
-    return;
-  }
-
   FeatureDraft draft;
   draft.layerId = mActiveLayer->id();
-  draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
+  draft.stage = mDraftStage;
   draft.timestamp = QDateTime::currentDateTimeUtc();
   draft.geometry = mRecordedGeometry;
+
+  const QgsFields fields = mActiveFeature.fields();
+  for ( int fieldIndex = 0; fieldIndex < fields.count() && fieldIndex < mActiveFeature.attributeCount(); ++fieldIndex )
+  {
+    draft.attributes.append( { fields.at( fieldIndex ).name(), fields.at( fieldIndex ).typeName(), mActiveFeature.attribute( fieldIndex ) } );
+  }
 
   if ( isExistingFeature )
   {
@@ -1498,6 +1496,20 @@ void RecordingMapTool::setDraftController( FeatureDraftController *draftControll
 
   mDraftController = draftController;
   emit draftControllerChanged();
+}
+
+FeatureDraftStage::DraftStage RecordingMapTool::draftStage() const
+{
+  return mDraftStage;
+}
+
+void RecordingMapTool::setDraftStage( FeatureDraftStage::DraftStage draftStage )
+{
+  if ( mDraftStage == draftStage )
+    return;
+
+  mDraftStage = draftStage;
+  emit draftStageChanged();
 }
 
 bool RecordingMapTool::centeredToGPS() const

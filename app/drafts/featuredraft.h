@@ -32,8 +32,9 @@ namespace FeatureDraftStage
 
   enum class DraftStage
   {
-    GeometryCapture,
-    AttributeForm
+    GeometryCapture, // recording a new feature, before its form exists
+    AttributeForm,
+    GeometryEdit // editing geometry of a feature whose form is open
   };
   Q_ENUM_NS( DraftStage )
 }
@@ -46,7 +47,7 @@ struct FeatureDraftAttribute
   QVariant value;
 };
 
-// In-memory shape of an in-progress feature edit. FeatureDraftStorage is the only
+// In-memory shape of an in-progress feature edit. FeatureDraftUtils is the only
 // class that knows how this maps to the on-disk (QSettings/JSON) format.
 struct FeatureDraft
 {

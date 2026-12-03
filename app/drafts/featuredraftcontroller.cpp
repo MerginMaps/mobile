@@ -8,7 +8,7 @@
  ***************************************************************************/
 
 #include "featuredraftcontroller.h"
-#include "featuredraftstorage.h"
+#include "featuredraftutils.h"
 #include "inpututils.h"
 #include "coreutils.h"
 
@@ -61,7 +61,7 @@ void FeatureDraftController::checkForDraft( const QString &projectId, QgsProject
     return;
   }
 
-  const FeatureDraft draft = FeatureDraftStorage::loadDraft( mProjectId );
+  const FeatureDraft draft = FeatureDraftUtils::loadDraft( mProjectId );
 
   if ( draft.isEmpty() )
   {
@@ -89,6 +89,15 @@ void FeatureDraftController::checkForDraft( const QString &projectId, QgsProject
   }
 
   setDraft( true, layer, draft.stage, featureTitle );
+}
+
+void FeatureDraftController::recheckDraft()
+{
+  // only an offered draft is rechecked, a draft of an edit in progress must not pop up
+  if ( !mHasDraft )
+    return;
+
+  checkForDraft( mProjectId, mProject );
 }
 
 FeatureLayerPair FeatureDraftController::applyDraft()
@@ -151,6 +160,19 @@ FeatureLayerPair FeatureDraftController::applyDraft()
     }
   }
 
+  // geometry edit needs the new feature in the edit buffer, same as after recording it
+  if ( !draft.isExistingFeature() && draft.stage == FeatureDraftStage::DraftStage::GeometryEdit )
+  {
+    if ( ( layer->isEditable() || layer->startEditing() ) && layer->addFeature( pair.featureRef() ) )
+    {
+      layer->triggerRepaint();
+    }
+    else
+    {
+      CoreUtils::log( QStringLiteral( "Feature draft" ), QStringLiteral( "Could not add drafted feature to layer %1" ).arg( layer->name() ) );
+    }
+  }
+
   // only the prompt is dismissed here; AttributeController/RecordingMapTool call clearDraft()
   // once the edit actually concludes (save, cancel or delete)
   setDraft( false );
@@ -171,7 +193,7 @@ void FeatureDraftController::saveDraft( const FeatureDraft &draft ) const
   if ( mProjectId.isEmpty() )
     return;
 
-  FeatureDraftStorage::saveDraft( mProjectId, draft );
+  FeatureDraftUtils::saveDraft( mProjectId, draft );
 }
 
 void FeatureDraftController::clearDraft()
@@ -179,7 +201,7 @@ void FeatureDraftController::clearDraft()
   if ( mProjectId.isEmpty() )
     return;
 
-  FeatureDraftStorage::clearDraft( mProjectId );
+  FeatureDraftUtils::clearDraft( mProjectId );
   mCachedDraft = FeatureDraft();
   setDraft( false );
 }

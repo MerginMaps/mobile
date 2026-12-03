@@ -7,8 +7,8 @@
  *                                                                         *
  ***************************************************************************/
 
-#ifndef FEATUREDRAFTSTORAGE_H
-#define FEATUREDRAFTSTORAGE_H
+#ifndef FEATUREDRAFTUTILS_H
+#define FEATUREDRAFTUTILS_H
 
 #include <QJsonObject>
 
@@ -17,11 +17,11 @@
 // Saves/loads/clears an in-progress feature edit ("draft") per project. The only
 // class that knows a draft is stored as a QSettings-held JSON blob - everyone
 // else works with the plain FeatureDraft struct.
-class FeatureDraftStorage
+class FeatureDraftUtils
 {
   public:
-    explicit FeatureDraftStorage() = default;
-    ~FeatureDraftStorage() = default;
+    explicit FeatureDraftUtils() = default;
+    ~FeatureDraftUtils() = default;
 
     // Persists the draft for the given project, replacing any previous draft for it.
     static void saveDraft( const QString &projectId, const FeatureDraft &draft );
@@ -39,4 +39,4 @@ class FeatureDraftStorage
     static QString settingsKey( const QString &projectId );
 };
 
-#endif // FEATUREDRAFTSTORAGE_H
+#endif // FEATUREDRAFTUTILS_H

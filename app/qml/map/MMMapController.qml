@@ -1389,6 +1389,7 @@ Item {
       map: mapCanvas
       positionMarkerComponent: positionMarker
       recordingMapTool.centeredToGPS: root.centeredToGPS
+      recordingMapTool.draftStage: root.state === "edit" ? DraftStage.GeometryEdit : DraftStage.GeometryCapture
 
       activeFeature: root.state === "edit" ? internal.featurePairToEdit.feature : __inputUtils.emptyFeature()
 

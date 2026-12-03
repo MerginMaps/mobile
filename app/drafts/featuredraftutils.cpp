@@ -7,7 +7,7 @@
  *                                                                         *
  ***************************************************************************/
 
-#include "featuredraftstorage.h"
+#include "featuredraftutils.h"
 #include "coreutils.h"
 
 #include <QSettings>
@@ -16,7 +16,7 @@
 
 const QString QSETTINGS_DRAFTS_GROUP_NAME = QStringLiteral( "featureDrafts" );
 
-void FeatureDraftStorage::saveDraft( const QString &projectId, const FeatureDraft &draft )
+void FeatureDraftUtils::saveDraft( const QString &projectId, const FeatureDraft &draft )
 {
   QSettings settings;
   settings.beginGroup( CoreUtils::QSETTINGS_APP_GROUP_NAME );
@@ -27,7 +27,7 @@ void FeatureDraftStorage::saveDraft( const QString &projectId, const FeatureDraf
   settings.sync();
 }
 
-FeatureDraft FeatureDraftStorage::loadDraft( const QString &projectId )
+FeatureDraft FeatureDraftUtils::loadDraft( const QString &projectId )
 {
   QSettings settings;
   settings.beginGroup( CoreUtils::QSETTINGS_APP_GROUP_NAME );
@@ -42,7 +42,7 @@ FeatureDraft FeatureDraftStorage::loadDraft( const QString &projectId )
   return fromJson( QJsonDocument::fromJson( raw ).object() );
 }
 
-void FeatureDraftStorage::clearDraft( const QString &projectId )
+void FeatureDraftUtils::clearDraft( const QString &projectId )
 {
   QSettings settings;
   settings.beginGroup( CoreUtils::QSETTINGS_APP_GROUP_NAME );
@@ -51,17 +51,29 @@ void FeatureDraftStorage::clearDraft( const QString &projectId )
   settings.sync();
 }
 
-QString FeatureDraftStorage::settingsKey( const QString &projectId )
+QString FeatureDraftUtils::settingsKey( const QString &projectId )
 {
   return QSETTINGS_DRAFTS_GROUP_NAME + "/" + projectId;
 }
 
-QJsonObject FeatureDraftStorage::toJson( const FeatureDraft &draft )
+QJsonObject FeatureDraftUtils::toJson( const FeatureDraft &draft )
 {
   QJsonObject json;
   json[ QStringLiteral( "layerId" ) ] = draft.layerId;
-  json[ QStringLiteral( "stage" ) ] = draft.stage == FeatureDraftStage::DraftStage::GeometryCapture
-                                      ? QStringLiteral( "geometryCapture" ) : QStringLiteral( "attributeForm" );
+  QString stage;
+  switch ( draft.stage )
+  {
+    case FeatureDraftStage::DraftStage::GeometryCapture:
+      stage = QStringLiteral( "geometryCapture" );
+      break;
+    case FeatureDraftStage::DraftStage::GeometryEdit:
+      stage = QStringLiteral( "geometryEdit" );
+      break;
+    case FeatureDraftStage::DraftStage::AttributeForm:
+      stage = QStringLiteral( "attributeForm" );
+      break;
+  }
+  json[ QStringLiteral( "stage" ) ] = stage;
   json[ QStringLiteral( "timestamp" ) ] = draft.timestamp.toString( Qt::ISODate );
 
   if ( !draft.geometry.isNull() )
@@ -88,7 +100,7 @@ QJsonObject FeatureDraftStorage::toJson( const FeatureDraft &draft )
   return json;
 }
 
-FeatureDraft FeatureDraftStorage::fromJson( const QJsonObject &json )
+FeatureDraft FeatureDraftUtils::fromJson( const QJsonObject &json )
 {
   if ( json.isEmpty() )
   {
@@ -97,8 +109,19 @@ FeatureDraft FeatureDraftStorage::fromJson( const QJsonObject &json )
 
   FeatureDraft draft;
   draft.layerId = json.value( QStringLiteral( "layerId" ) ).toString();
-  draft.stage = json.value( QStringLiteral( "stage" ) ).toString() == QLatin1String( "geometryCapture" )
-                ? FeatureDraftStage::DraftStage::GeometryCapture : FeatureDraftStage::DraftStage::AttributeForm;
+  const QString stage = json.value( QStringLiteral( "stage" ) ).toString();
+  if ( stage == QLatin1String( "geometryCapture" ) )
+  {
+    draft.stage = FeatureDraftStage::DraftStage::GeometryCapture;
+  }
+  else if ( stage == QLatin1String( "geometryEdit" ) )
+  {
+    draft.stage = FeatureDraftStage::DraftStage::GeometryEdit;
+  }
+  else
+  {
+    draft.stage = FeatureDraftStage::DraftStage::AttributeForm;
+  }
   draft.timestamp = QDateTime::fromString( json.value( QStringLiteral( "timestamp" ) ).toString(), Qt::ISODate );
 
   const QString wkt = json.value( QStringLiteral( "geometry" ) ).toString();
