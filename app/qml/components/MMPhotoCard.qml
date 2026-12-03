@@ -18,7 +18,7 @@ Item {
   property string text: ""
   property bool textVisible: false
   property int size: 120 * __dp
-  // audio attachments have no thumbnail, a tile with an icon is shown instead
+  // audio has no thumbnail, we show an icon instead
   property bool isAudio: false
 
   signal clicked(url path)

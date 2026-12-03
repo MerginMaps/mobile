@@ -18,7 +18,7 @@ MMDrawerDialog {
   title: qsTr( "Microphone access needed" )
   description: qsTr( "Allow microphone access in the system settings to record audio." )
 
-  // iOS is the only platform where the app settings can be opened by a URL
+  // only iOS can open the app settings by URL
   primaryButton.text: __iosUtils.isIos ? qsTr( "Open settings" ) : qsTr( "Ok, I understand" )
   secondaryButton.text: qsTr( "Cancel" )
   secondaryButton.visible: __iosUtils.isIos

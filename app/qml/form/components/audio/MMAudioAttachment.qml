@@ -12,7 +12,7 @@ import QtQuick
 import "../../../components" as MMComponents
 
 /*
- * Empty audio field: "Record audio" and "From device" tiles, mirrors MMPhotoAttachment.
+ * Empty audio field, same as MMPhotoAttachment.
  */
 
 Rectangle {
@@ -34,71 +34,67 @@ Rectangle {
 
     spacing: __style.spacing20
 
-    Repeater {
-      model: [
-        { action: "record", icon: __style.microphoneIcon, text: qsTr( "Record audio" ), visible: root.hasRecordCapability },
-        { action: "device", icon: __style.audioFileIcon, text: qsTr( "From device" ), visible: true }
-      ]
+    AttachmentTile {
+      width: ( parent.width - parent.spacing ) / 2
+      visible: root.hasRecordCapability
 
-      delegate: Rectangle {
-        required property var modelData
+      iconSource: __style.microphoneIcon
+      text: qsTr( "Record audio" )
 
-        width: internal.tileWidth
-        height: parent.height
+      onClicked: root.recordClicked()
+    }
 
-        visible: modelData.visible
+    AttachmentTile {
+      width: root.hasRecordCapability ? ( parent.width - parent.spacing ) / 2 : parent.width
 
-        color: __style.lightGreenColor
-        radius: root.radius
+      iconSource: __style.audioFileIcon
+      text: qsTr( "From device" )
 
-        Column {
-          width: parent.width
-          anchors.centerIn: parent
-          spacing: __style.spacing10
-
-          MMComponents.MMIcon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: modelData.icon
-            color: root.enabled ? __style.forestColor : __style.mediumGreyColor
-          }
-
-          MMComponents.MMText {
-            width: parent.width
-
-            font: __style.p6
-            text: modelData.text
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideMiddle
-
-            visible: root.enabled
-          }
-        }
-
-        MMComponents.MMSingleClickMouseArea {
-          anchors.fill: parent
-          onSingleClicked: {
-            if ( modelData.action === "record" ) {
-              root.recordClicked()
-            }
-            else {
-              root.chooseFromDeviceClicked()
-            }
-          }
-        }
-      }
+      onClicked: root.chooseFromDeviceClicked()
     }
   }
 
-  QtObject {
-    id: internal
+  component AttachmentTile: Rectangle {
+    id: tile
 
-    property real tileWidth: {
-      if ( !root.hasRecordCapability ) {
-        return root.width - 2 * __style.margin20
+    property url iconSource
+    property string text
+
+    signal clicked()
+
+    height: parent.height
+
+    color: __style.lightGreenColor
+    radius: root.radius
+
+    Column {
+      width: parent.width
+      anchors.centerIn: parent
+      spacing: __style.spacing10
+
+      MMComponents.MMIcon {
+        anchors.horizontalCenter: parent.horizontalCenter
+        source: tile.iconSource
+        color: root.enabled ? __style.forestColor : __style.mediumGreyColor
       }
-      return ( root.width - 2 * __style.margin20 - __style.spacing20 ) / 2
+
+      MMComponents.MMText {
+        width: parent.width
+
+        font: __style.p6
+        text: tile.text
+
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideMiddle
+
+        visible: root.enabled
+      }
+    }
+
+    MMComponents.MMSingleClickMouseArea {
+      anchors.fill: parent
+      onSingleClicked: tile.clicked()
     }
   }
 }

@@ -10,12 +10,11 @@
 import QtQuick
 
 import "../../components" as MMComponents
+import "./audio" as MMAudioComponents
 
 /*
  * Recording indicator for the feature form header.
- * Shows that an audio field records while the user is on another tab or scrolled away.
  * Tapping it goes to the field, the button pauses or resumes the recording.
- * The recording is stopped in the field itself or by tapping the still-recording reminder.
  */
 
 Rectangle {
@@ -27,12 +26,12 @@ Rectangle {
   signal clicked()
   signal pauseResumeClicked()
 
-  // draws attention to the indicator, e.g. when another field asks to record
+  // e.g. when another field asks to record
   function nudge() {
     nudgeAnimation.restart()
   }
 
-  // the round disc and button sit close to the rounded ends
+  // the round button on the right needs less room to look even with the disc on the left
   implicitWidth: contentRow.implicitWidth + __style.margin8 + __style.margin6
   implicitHeight: __style.row40
 
@@ -55,42 +54,11 @@ Rectangle {
 
     spacing: __style.margin8
 
-    // same disc and dot as the recording field, see MMFormAudioViewer
-    Rectangle {
+    MMAudioComponents.MMRecordingMarks {
       anchors.verticalCenter: parent.verticalCenter
 
-      width: __style.icon24
-      height: width
-      radius: width / 2
-
-      color: root.isPaused ? __style.mediumGreenColor : __style.grapeColor
-
-      MMComponents.MMIcon {
-        anchors.centerIn: parent
-
-        size: __style.icon16
-        source: __style.microphoneSmallIcon
-        color: __style.polarColor
-      }
-    }
-
-    Rectangle {
-      anchors.verticalCenter: parent.verticalCenter
-
-      width: __style.margin12
-      height: width
-      radius: width / 2
-
-      visible: !root.isPaused
-      color: __style.grapeColor
-
-      SequentialAnimation on opacity {
-        running: root.visible && !root.isPaused
-        loops: Animation.Infinite
-
-        NumberAnimation { to: 0.3; duration: 600 }
-        NumberAnimation { to: 1; duration: 600 }
-      }
+      spacing: parent.spacing
+      isPaused: root.isPaused
     }
 
     MMComponents.MMText {

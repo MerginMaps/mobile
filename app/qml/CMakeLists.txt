@@ -112,6 +112,7 @@ set(MM_QML
     form/components/MMFeaturesListPageDrawer.qml
     form/components/MMFormPhotoSketchingPageDialog.qml
     form/components/audio/MMAudioAttachment.qml
+    form/components/audio/MMRecordingMarks.qml
     form/components/calendar/MMAmPmSwitch.qml
     form/components/calendar/MMDateTimePicker.qml
     form/components/calendar/MMDateTumbler.qml

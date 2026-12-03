@@ -11,7 +11,7 @@ import QtQuick
 
 import "../components"
 
-// shared look of the dialogs that delete or unlink a file of a field, the texts are set per file type
+// shared by the photo and audio remove dialogs
 MMDrawerDialog {
   id: root
 

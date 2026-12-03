@@ -16,8 +16,7 @@ import "../components/audio" as MMAudioComponents
 
 /*
  * Audio viewer for feature form.
- * Shows the empty state, the recording in progress and a player for the assigned audio file.
- * It is not combined with MMFormAudioEditor so it can be used in the gallery app.
+ * Not combined with MMFormAudioEditor so it can be used in the gallery app.
  *
  * Serves as a base class for MMFormAudioEditor.
  */
@@ -28,9 +27,9 @@ MMPrivateComponents.MMBaseInput {
   property string audioUrl: ""
   property string fileName: ""
   property bool hasRecordCapability: true
-  property bool playbackEnabled: true // false while any field of the form records, the player is unloaded then
+  property bool playbackEnabled: true // false while any field records
 
-  property bool hasActiveRecording: false // this field records or its recording is paused
+  property bool hasActiveRecording: false // recording or paused
   property bool isPaused: false
   property real recordingDuration: 0 // milliseconds
 
@@ -61,10 +60,6 @@ MMPrivateComponents.MMBaseInput {
 
     state: "notSet"
   }
-
-  onAudioUrlChanged: player.stop()
-  onHasActiveRecordingChanged: player.stop()
-  onPlaybackEnabledChanged: if ( !playbackEnabled ) player.stop()
 
   inputContent: Rectangle {
     width: parent.width
@@ -105,46 +100,14 @@ MMPrivateComponents.MMBaseInput {
 
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        height: __style.icon24 // of the pause icon, so the card does not jump when the recording is paused
+        height: __style.icon24 // so the card does not jump on pause
         spacing: __style.spacing10
 
-        Rectangle {
+        MMAudioComponents.MMRecordingMarks {
           anchors.verticalCenter: parent.verticalCenter
 
-          width: __style.icon24
-          height: width
-          radius: width / 2
-
-          color: root.isPaused ? __style.mediumGreenColor : __style.grapeColor
-
-          MMComponents.MMIcon {
-            anchors.centerIn: parent
-
-            size: __style.icon16
-            source: __style.microphoneSmallIcon
-            color: __style.polarColor
-          }
-        }
-
-        Rectangle {
-          id: recordingDot
-
-          anchors.verticalCenter: parent.verticalCenter
-
-          width: __style.margin12
-          height: width
-          radius: width / 2
-
-          visible: !root.isPaused
-          color: __style.grapeColor
-
-          SequentialAnimation on opacity {
-            running: root.hasActiveRecording && !root.isPaused
-            loops: Animation.Infinite
-
-            NumberAnimation { to: 0.3; duration: 600 }
-            NumberAnimation { to: 1; duration: 600 }
-          }
+          spacing: parent.spacing
+          isPaused: root.isPaused
         }
 
         MMComponents.MMIcon {
@@ -199,7 +162,6 @@ MMPrivateComponents.MMBaseInput {
           width: internal.recordingButtonWidth
 
           text: qsTr( "Stop" )
-          // solid like the pause and play icons next to it
           iconSourceLeft: __style.stopFilledIcon
 
           fontColor: __style.grapeColor
@@ -289,7 +251,6 @@ MMPrivateComponents.MMBaseInput {
 
             font: __style.p6
             color: __style.forestColor
-            // empty while no file is loaded, e.g. during a recording
             text: player.duration > 0 ? __inputUtils.formatDuration( player.position, false ) + " / " + __inputUtils.formatDuration( player.duration, false ) : ""
           }
 
@@ -304,7 +265,7 @@ MMPrivateComponents.MMBaseInput {
           }
         }
 
-        // same buttons and colours as the photo field: draw/re-record in light green, delete in red
+        // same buttons as the photo field
         Row {
           id: actionButtons
 
@@ -339,9 +300,7 @@ MMPrivateComponents.MMBaseInput {
   MediaPlayer {
     id: player
 
-    // No file is loaded while a field records. On iOS loading a file switches the shared audio session
-    // to playback and unloading the last one deactivates it, which must not happen under a running recording,
-    // e.g. when this editor is created or destroyed while the user scrolls through the form
+    // no file while recording, on iOS loading or unloading a player changes the audio session and breaks the recording
     source: audioStateGroup.state === "valid" && root.playbackEnabled ? root.audioUrl : ""
     audioOutput: AudioOutput {}
 

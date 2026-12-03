@@ -425,7 +425,7 @@ int main( int argc, char *argv[] )
   }
 #endif
 
-  // recordings of forms that were open when the app was closed
+  // leftovers from forms open when the app was closed
   AudioRecorderController::removeTemporaryFiles();
 
   QDir projectsDirectory( projectDir );

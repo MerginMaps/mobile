@@ -69,7 +69,7 @@ class RelationFeaturesModel : public LayerFeaturesModel
 
   private:
     QVariant relationPhotoPath( const FeatureLayerPair &featurePair ) const;
-    //! true if the attachment field of the child feature uses the Audio document viewer
+    //! Returns true if the child's attachment field uses the Audio document viewer
     bool relationIsAudio( const FeatureLayerPair &featurePair ) const;
 
     /**

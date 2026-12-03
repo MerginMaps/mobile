@@ -35,8 +35,9 @@
 
 namespace
 {
-  // speech quality, about 0.5 MB per minute
   const QString LOG_CONTEXT = QStringLiteral( "Audio recorder" );
+
+  // good enough for speech, about 0.5 MB per minute
   constexpr int AUDIO_SAMPLE_RATE = 44100;
   constexpr int AUDIO_BIT_RATE = 64000;
   constexpr int AUDIO_CHANNEL_COUNT = 1;
@@ -56,11 +57,8 @@ namespace
     return suffixes;
   }
 
-  /**
-   * AAC in .m4a plays natively on Android, iOS, in QGIS and in browsers, but the file only plays once the
-   * recorder finalises it. On Android we record ADTS (.aac) instead, which plays up to the last written frame,
-   * so a recording cut off by a crash or a stuck recorder is not lost. The iOS backend cannot write ADTS.
-   */
+  // .m4a only plays once the recorder finalises it, .aac (ADTS) plays up to the last written frame,
+  // so on Android we use .aac and a cut off recording is not lost. iOS cannot write ADTS.
   QMediaFormat recordingFormat()
   {
 #ifdef Q_OS_ANDROID
@@ -90,14 +88,14 @@ AudioRecorderController::AudioRecorderController( QObject *parent )
 
 AudioRecorderController::~AudioRecorderController()
 {
-  // the form is closing, an unfinished recording is never assigned to a field
+  // form is closing, drop the unfinished recording
   if ( mRecorder && mState != State::Idle )
   {
     mRecorder->disconnect( this );
     mRecorder->stop();
     QFile::remove( mOutputPath );
 
-    // the recorder can adjust the file name
+    // the recorder may change the file name
     const QString actualPath = mRecorder->actualLocation().toLocalFile();
     if ( !actualPath.isEmpty() && actualPath != mOutputPath )
     {
@@ -105,7 +103,6 @@ AudioRecorderController::~AudioRecorderController()
     }
   }
 
-  // recordings that were not saved with the feature
   discardAllPendingAudio();
 }
 
@@ -191,8 +188,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
 
     if ( mState == State::Paused )
     {
-      // a paused recording does not block the other fields: it is finished and kept,
-      // the new recording starts once its file is assigned, see finishRecording()
+      // finish the paused one first, the new one starts in finishRecording()
       mRecordingAfterPause = RecordingRequest { fieldItemId, fieldTitle, fileToReplace };
       stopRecording();
       return;
@@ -202,7 +198,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
     return;
   }
 
-  // the system dialog is on its way, a second tap must not ask again
+  // permission dialog is already open
   if ( mPermissionRequestPending )
     return;
 
@@ -225,8 +221,7 @@ void AudioRecorderController::startRecording( const QString &fieldItemId, const 
         }
         else
         {
-          // Android delivers the result while the permission dialog still covers the app,
-          // start once the app is in the foreground again
+          // on Android the dialog still covers the app here, start once we are back in the foreground
           mRecordingAfterPermission = RecordingRequest { fieldItemId, fieldTitle, fileToReplace };
         }
       } );
@@ -250,7 +245,7 @@ void AudioRecorderController::pauseRecording()
   {
     mRecorder->pause();
 
-    // not every backend can pause, the recording continues then and must not be shown as paused
+    // not every backend can pause
     if ( mRecorder->recorderState() != QMediaRecorder::PausedState )
     {
       CoreUtils::log( LOG_CONTEXT, QStringLiteral( "The recording could not be paused" ) );
@@ -265,7 +260,6 @@ void AudioRecorderController::resumeRecording()
   if ( mState != State::Paused )
     return;
 
-  // the state changes before the recorder continues, the same way as when the recording starts
   setState( State::Recording );
 
   if ( mRecorder )
@@ -286,7 +280,7 @@ void AudioRecorderController::stopRecording()
     mRecorder->stop();
   }
 
-  // some backends report the stopped state synchronously, some never do when nothing was recorded
+  // some backends never report stopped when nothing was recorded
   if ( ( !mRecorder || mRecorder->recorderState() == QMediaRecorder::StoppedState ) && mState == State::Stopping )
   {
     finishRecording();
@@ -306,10 +300,10 @@ void AudioRecorderController::interruptRecording( const QString &message )
   stopRecording();
 }
 
-bool AudioRecorderController::blockExternalActivity()
+bool AudioRecorderController::recordingBlocksExternalActivity()
 {
 #ifdef Q_OS_ANDROID
-  // another activity suspends the app and there is no background recording
+  // another activity would suspend the app and stop the recording
   if ( mState != State::Idle )
   {
     emit recordingBusy( QString() );
@@ -327,16 +321,15 @@ void AudioRecorderController::discardRecording()
   mDiscardRequested = true;
   mRecordingAfterPause.reset();
 
-  // does nothing if the recording is stopping already
   stopRecording();
 }
 
-bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUrl &source )
+void AudioRecorderController::importAudio( const QString &fieldItemId, const QUrl &source )
 {
   if ( !mAttributeController || fieldItemId.isEmpty() )
-    return false;
+    return;
 
-  // content:// URIs on Android are opened by QFile directly
+  // QFile can open content:// URIs on Android
   const QString sourcePath = source.isLocalFile() ? source.toLocalFile() : source.toString();
   const QString fileName = QFileInfo( sourcePath ).fileName();
 
@@ -344,14 +337,14 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
   {
     CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Unsupported audio file %1" ).arg( sourcePath ) );
     emit importFailed( fieldItemId, tr( "This audio format is not supported" ) );
-    return false;
+    return;
   }
 
   if ( !QDir().mkpath( temporaryAudioDir() ) )
   {
     CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not create directory %1" ).arg( temporaryAudioDir() ) );
     emit importFailed( fieldItemId, tr( "Could not copy the audio file" ) );
-    return false;
+    return;
   }
 
   const QString tempPath = QDir( temporaryAudioDir() ).filePath( QStringLiteral( "%1.%2" ).arg( QUuid::createUuid().toString( QUuid::WithoutBraces ), QFileInfo( fileName ).suffix().toLower() ) );
@@ -360,17 +353,25 @@ bool AudioRecorderController::importAudio( const QString &fieldItemId, const QUr
   {
     CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not copy audio file from %1 to %2" ).arg( sourcePath, tempPath ) );
     emit importFailed( fieldItemId, tr( "Could not copy the audio file" ) );
-    return false;
+    return;
   }
 
   if ( !addPendingAudio( fieldItemId, tempPath, fileName ) )
   {
     QFile::remove( tempPath );
     emit importFailed( fieldItemId, tr( "Could not assign the audio file to the field" ) );
-    return false;
   }
+}
 
-  return true;
+QString AudioRecorderController::absoluteAudioPath( const QString &fieldItemId, const QString &value ) const
+{
+  const FormItem *item = mAttributeController ? mAttributeController->formItem( QUuid::fromString( fieldItemId ) ) : nullptr;
+  if ( !item || value.isEmpty() )
+    return QString();
+
+  QString targetDir, prefix;
+  resolvePaths( item->editorWidgetConfig(), targetDir, prefix );
+  return InputUtils::getAbsolutePath( value, prefix );
 }
 
 QString AudioRecorderController::playbackPath( const QString &fieldItemId, const QString &absolutePath ) const
@@ -416,14 +417,14 @@ bool AudioRecorderController::addPendingAudio( const QString &formItemId, const 
   const QString dst = CoreUtils::findUniquePath( InputUtils::getAbsolutePath( fileName, targetDir ) );
   const QString value = InputUtils::getRelativePath( dst, prefix );
 
-  // e.g. paths are stored relative to the project and the default path is outside of it
+  // e.g. relative paths with the default path outside of the project
   if ( value.isEmpty() )
   {
     CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not make the path of %1 relative to %2" ).arg( dst, prefix ) );
     return false;
   }
 
-  // a new recording replaces the previous one that was not saved yet
+  // replaces the previous unsaved recording
   const auto existing = mPendingAudio.constFind( id );
   if ( existing != mPendingAudio.constEnd() && existing.value().second != tempFile.absoluteFilePath() )
   {
@@ -482,7 +483,7 @@ bool AudioRecorderController::movePendingAudio()
     const QString currentPath = it.value().second;
     const FormItem *item = mAttributeController->formItem( it.key() );
 
-    // the user removed or replaced the recording
+    // removed or replaced by the user
     if ( !item || feature.attribute( item->fieldIndex() ).toString() != it.value().first )
     {
       InputUtils::removeFile( currentPath );
@@ -496,15 +497,14 @@ bool AudioRecorderController::movePendingAudio()
     const QString fileName = QFileInfo( it.value().first ).fileName();
     QString dst = QDir::cleanPath( InputUtils::getAbsolutePath( fileName, targetDir ) );
 
-    // the file is already in place when a previous save moved it and then failed
+    // already moved by a previous save that failed
     if ( dst != QDir::cleanPath( currentPath ) )
     {
       dst = CoreUtils::findUniquePath( dst );
 
-      // QFile::rename falls back to copy and remove when the temporary folder is on another volume
       if ( !InputUtils::renameFile( currentPath, dst ) )
       {
-        // the file stays registered where it is, so nothing is lost and the save can be repeated
+        // keep it registered, so the save can be repeated
         CoreUtils::log( LOG_CONTEXT, QStringLiteral( "Could not move audio file from %1 to %2" ).arg( currentPath, dst ) );
         allMoved = false;
         ++it;
@@ -512,18 +512,18 @@ bool AudioRecorderController::movePendingAudio()
       }
     }
 
-    // the file stays registered until the feature is committed,
-    // so a failed save followed by discarding the changes does not leave it in the project
     const QString newValue = InputUtils::getRelativePath( dst, prefix );
     if ( newValue != it.value().first )
     {
       changedValues.append( { it.key(), newValue } );
     }
+
+    // stays registered until commit, so discarding after a failed save still removes it
     it.value() = { newValue, dst };
     ++it;
   }
 
-  // set once the iteration is over, the form reacts to the new values
+  // set after the loop, the form reacts to the new values
   for ( const QPair<QUuid, QString> &changedValue : std::as_const( changedValues ) )
   {
     mAttributeController->setFormValue( changedValue.first, changedValue.second );
@@ -540,13 +540,11 @@ void AudioRecorderController::discardAllPendingAudio()
   }
   mPendingAudio.clear();
 
-  // files the user removed in the form stay in the project
   mFilesToRemove.clear();
 }
 
 void AudioRecorderController::onChangesCommitted()
 {
-  // the audio files are part of the saved feature now
   mPendingAudio.clear();
 
   for ( const QString &path : std::as_const( mFilesToRemove ) )
@@ -566,7 +564,7 @@ void AudioRecorderController::resolvePaths( const QVariantMap &config, QString &
 
   targetDir = InputUtils::resolveTargetDir( homePath, config, mAttributeController->featureLayerPair(), parentPair, mProject.data() );
 
-  // the folder can depend on values not filled in yet, it is resolved again when the feature is saved
+  // may depend on values not filled in yet, resolved again on save
   if ( targetDir.isEmpty() )
   {
     targetDir = homePath;
@@ -626,7 +624,7 @@ QString AudioRecorderController::temporaryAudioDir()
 
 void AudioRecorderController::removeTemporaryFiles()
 {
-  // nothing in there belongs to a form anymore, e.g. after the app was closed with a form open
+  // e.g. the app was closed with a form open
   QDir dir( temporaryAudioDir() );
   const qsizetype leftovers = dir.entryList( QDir::Files ).count();
   if ( leftovers > 0 )
@@ -645,7 +643,6 @@ void AudioRecorderController::onWatchdogTimeout()
   }
   else if ( mState == State::Stopping )
   {
-    // keep what was written instead of leaving the form stuck
     CoreUtils::log( LOG_CONTEXT, QStringLiteral( "The recorder did not report it stopped, finishing anyway" ) );
     finishRecording();
   }
@@ -669,7 +666,7 @@ void AudioRecorderController::onRecorderError( QMediaRecorder::Error error, cons
   if ( mState == State::Idle )
     return;
 
-  // e.g. another app took the microphone, keep what was recorded so far
+  // e.g. another app took the microphone
   if ( mInterruptionMessage.isEmpty() )
   {
     mInterruptionMessage = tr( "Recording stopped: %1" ).arg( errorString );
@@ -690,7 +687,6 @@ void AudioRecorderController::onRecorderDurationChanged( qint64 duration )
   if ( mState != State::Recording )
     return;
 
-  // sound is coming in
   if ( duration != mDuration )
   {
     mWatchdog.start( STALLED_TIMEOUT_MS );
@@ -698,7 +694,6 @@ void AudioRecorderController::onRecorderDurationChanged( qint64 duration )
 
   setDuration( duration );
 
-  // no length limit, a forgotten recording is only pointed out to the user
   if ( duration >= mNextReminderMs )
   {
     // 10 min, then 30, 60, 90...
@@ -711,7 +706,7 @@ void AudioRecorderController::onApplicationStateChanged( Qt::ApplicationState st
 {
   if ( state == Qt::ApplicationActive )
   {
-    // timers do not run while the app is suspended, give the recorder its full time again
+    // timers do not run while suspended
     if ( mWatchdog.isActive() )
     {
       mWatchdog.start();
@@ -725,15 +720,13 @@ void AudioRecorderController::onApplicationStateChanged( Qt::ApplicationState st
     return;
   }
 
-  // Inactive is only a short interruption that keeps the app on screen (system alerts such as
-  // the permission dialog, Control Center, notification banners), the recording continues
+  // short interruptions like the permission dialog or Control Center, keep recording
   if ( state == Qt::ApplicationInactive )
     return;
 
-  // the user left before the permission dialog flow finished
   mRecordingAfterPermission.reset();
 
-  // no background recording in v1, stop and keep the file
+  // no background recording for now
   interruptRecording( tr( "Recording stopped because the app went to the background" ) );
 }
 
@@ -759,7 +752,7 @@ void AudioRecorderController::setupRecorder()
 
 void AudioRecorderController::record( const QString &fieldItemId, const QString &fieldTitle, const QString &fileToReplace )
 {
-  // the permission callback can arrive after another recording started
+  // permission came back after another recording started
   if ( mState != State::Idle )
     return;
 
@@ -792,10 +785,10 @@ void AudioRecorderController::record( const QString &fieldItemId, const QString 
   setDuration( 0 );
   mOutputPath = path;
   setActiveField( fieldItemId, fieldTitle );
-  // the state changes before the recorder starts, so the players of the form release the audio session first
+  // set before record(), so the players release the audio session first
   setState( State::Recording );
 
-  // errors can be reported synchronously from record(), they end up in finishRecording()
+  // errors from record() end up in finishRecording()
   mRecorder->setOutputLocation( QUrl::fromLocalFile( path ) );
   mRecorder->record();
 }
@@ -833,12 +826,11 @@ void AudioRecorderController::finishRecording()
   }
   else if ( !fileToReplace.isEmpty() )
   {
-    // only a kept recording replaces the previous file, which stays in the project until the feature is saved
+    // only a kept recording replaces the old file
     scheduleFileRemoval( fileToReplace );
   }
 
-  // the value is assigned and the replaced file is scheduled before the signals below,
-  // so the form can save right from recordingFinished()
+  // done before the signals, so the form can save right from recordingFinished()
   mDiscardRequested = false;
   mInterruptionMessage.clear();
   setActiveField( QString(), QString() );
@@ -861,7 +853,7 @@ void AudioRecorderController::finishRecording()
       break;
   }
 
-  // another field asked to record while this recording was paused, the permission is granted already
+  // another field asked to record while we were paused
   if ( mRecordingAfterPause && mState == State::Idle )
   {
     const RecordingRequest request = *std::exchange( mRecordingAfterPause, std::nullopt );

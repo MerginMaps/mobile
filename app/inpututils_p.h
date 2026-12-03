@@ -23,7 +23,7 @@ namespace InputUtilsPrivate
                     bool bold = true
                   );
 
-  // Formats a duration as minutes and seconds: "m:ss", or "mm:ss" with padMinutes
+  // "m:ss", or "mm:ss" with padMinutes
   QString formatDuration( qint64 milliseconds, bool padMinutes = false );
 
   // Calculates ratio between real DPR calculated by us with DPR calculated by QT that is later used in qml sizing

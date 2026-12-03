@@ -22,24 +22,19 @@ import "../../dialogs"
  *
  * Should be used only within feature form. See MMFormAudioViewer.
  *
- * The recording itself runs in the AudioRecorderController of the form page, because this editor is
- * a list delegate and gets destroyed when scrolled out of view. For the same reason the temporary files
- * are handled by the AudioRecorderController too (moved to the target folder on save, removed on cancel),
- * not by callbackOnFormSaved() / callbackOnFormCanceled().
+ * Recording and temporary files are handled by AudioRecorderController in the form page,
+ * as this editor gets destroyed when scrolled out of view.
  *
- * Paths are stored the same way as for photos, see the overview in MMFormPhotoEditor.
+ * Paths are stored the same way as for photos, see MMFormPhotoEditor.
  */
 
 MMFormAudioViewer {
   id: root
 
   property var _fieldValue: parent.fieldValue
-  property var _fieldConfig: parent.fieldConfig
   property string _fieldItemId: parent.fieldItemId
   property bool _fieldValueIsNull: parent.fieldValueIsNull
 
-  property string _fieldHomePath: parent.fieldHomePath
-  property var _fieldActiveProject: parent.fieldActiveProject
   property MM.AttributeController _fieldController: parent.fieldController
   property AudioRecorderController _fieldAudioRecorder: parent.fieldAudioRecorder
 
@@ -65,18 +60,18 @@ MMFormAudioViewer {
   readOnly: _fieldFormIsReadOnly || !_fieldIsEditable
   shouldShowValidation: !_fieldFormIsReadOnly
 
-  // a remembered audio file is copied for the next feature, the same way as photos
+  // copied for the next feature, same as photos
   hasCheckbox: _fieldRememberValueSupported
   checkboxChecked: _fieldRememberValueState
 
-  // the audio devices are not queried here, a missing microphone is reported when recording starts
+  // a missing microphone is reported when recording starts
   hasRecordCapability: !!root._fieldAudioRecorder
 
   hasActiveRecording: ( root._fieldAudioRecorder?.hasActiveRecording ?? false ) && root._fieldAudioRecorder.activeFieldItemId === root._fieldItemId
   isPaused: hasActiveRecording && root._fieldAudioRecorder.isPaused
   recordingDuration: hasActiveRecording ? root._fieldAudioRecorder.duration : 0
 
-  // no playback while any field records, the players must leave the audio session to the recorder
+  // players must leave the audio session to the recorder
   playbackEnabled: !( root._fieldAudioRecorder?.hasActiveRecording ?? false )
 
   on_FieldValueChanged: internal.setAudioSource()
@@ -88,8 +83,7 @@ MMFormAudioViewer {
   onResumeRecordingClicked: root._fieldAudioRecorder.resumeRecording()
   onStopRecordingClicked: root._fieldAudioRecorder.stopRecording()
   onRerecordClicked: {
-    // while another field records, the recorder tells the form page, which shows a warning
-    // a paused recording of another field does not block, it is finished when the new one starts
+    // a paused recording does not block, it is finished when the new one starts
     const anotherFieldRecords = ( root._fieldAudioRecorder?.hasActiveRecording ?? false ) && !root._fieldAudioRecorder.isPaused
     if ( anotherFieldRecords ) {
       internal.startRecording()
@@ -125,14 +119,13 @@ MMFormAudioViewer {
       const wasPending = internal.isPending
       const path = removeDialog.audioPath
 
-      // the value is reset first, so the player lets go of the file before it is removed
+      // reset first, so the player releases the file
       resetValueAndClose()
 
       if ( wasPending ) {
         root._fieldAudioRecorder.discardPendingAudio( root._fieldItemId )
       }
       else {
-        // the file is removed only when the feature is saved
         root._fieldAudioRecorder.scheduleFileRemoval( path )
       }
     }
@@ -149,11 +142,11 @@ MMFormAudioViewer {
   MMReplaceAudioDialog {
     id: replaceDialog
 
-    // a recording made in this form is dropped as soon as the new one is kept, a file from the project
-    // is removed when the feature is saved. The recorder takes care of it, this editor may not exist by then
+    // the recorder removes the old file, this editor may not exist by then
     onReplaceAudio: internal.startRecording( internal.isPending ? "" : internal.absolutePath )
   }
 
+  // re-recording keeps the same value, so refresh the source when a recording finishes
   Connections {
     target: root._fieldAudioRecorder
 
@@ -167,29 +160,8 @@ MMFormAudioViewer {
   QtObject {
     id: internal
 
-    /**
-     * 0 - Relative path disabled
-     * 1 - Relative path to project
-     * 2 - Relative path to defaultRoot defined in the config - Default path field in the widget configuration form
-     */
-    property int relativeStorageMode: root._fieldConfig["RelativeStorage"]
-
-    property string targetDir: __inputUtils.resolveTargetDir(
-                                 root._fieldHomePath,
-                                 root._fieldConfig,
-                                 root._fieldController.featureLayerPair,
-                                 root._fieldController.parentController?.featureLayerPair ?? __inputUtils.createFeatureLayerPair(),
-                                 root._fieldActiveProject
-                                 )
-
-    property string prefixToRelativePath: __inputUtils.resolvePrefixForRelativePath(
-                                            relativeStorageMode,
-                                            root._fieldHomePath,
-                                            targetDir
-                                            )
-
-    property string absolutePath // where the file is (or will be once saved) in the project
-    property bool isPending: false // recorded or chosen in this form, still in the temporary folder
+    property string absolutePath // in the project, once saved
+    property bool isPending: false // still in the temporary folder
 
     function setAudioSource() {
       if ( !root._fieldValue || root._fieldValueIsNull ) {
@@ -201,7 +173,7 @@ MMFormAudioViewer {
         return
       }
 
-      absolutePath = __inputUtils.getAbsolutePath( root._fieldValue, prefixToRelativePath )
+      absolutePath = root._fieldAudioRecorder ? root._fieldAudioRecorder.absoluteAudioPath( root._fieldItemId, root._fieldValue ) : ""
       root.fileName = __inputUtils.getFileName( root._fieldValue )
 
       const playbackPath = root._fieldAudioRecorder ? root._fieldAudioRecorder.playbackPath( root._fieldItemId, absolutePath ) : absolutePath
@@ -221,7 +193,7 @@ MMFormAudioViewer {
       }
     }
 
-    // fileToReplace: absolute path of the current file when re-recording, empty otherwise
+    // fileToReplace: current file when re-recording
     function startRecording( fileToReplace = "" ) {
       root.forceActiveFocus()
 
@@ -229,26 +201,23 @@ MMFormAudioViewer {
         return
       }
 
-      // only one recording at a time, otherwise the recorder emits recordingBusy()
       root._fieldAudioRecorder.startRecording( root._fieldItemId, root._fieldTitle, fileToReplace )
     }
 
     function chooseFromDevice() {
       root.forceActiveFocus()
 
-      // the file picker would stop a running recording on Android
-      if ( root._fieldAudioRecorder?.blockExternalActivity() ) {
+      // the file picker would stop the recording on Android
+      if ( root._fieldAudioRecorder?.recordingBlocksExternalActivity() ) {
         return
       }
       audioPicker.open()
     }
 
     function audioChosen( fileUrl ) {
-      // the form page shows why the import failed
-      if ( !root._fieldAudioRecorder.importAudio( root._fieldItemId, fileUrl ) ) {
-        return
-      }
+      root._fieldAudioRecorder.importAudio( root._fieldItemId, fileUrl )
 
+      // the value stays the same when the same file is picked again, but the temporary copy is new
       setAudioSource()
     }
 

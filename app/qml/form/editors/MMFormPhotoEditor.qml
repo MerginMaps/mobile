@@ -293,8 +293,8 @@ MMFormPhotoViewer {
     function capturePhoto() {
       forceActiveFocus()
 
-      // the camera would stop a running audio recording on Android
-      if ( root._fieldAudioRecorder?.blockExternalActivity() ) {
+      // the camera would stop audio recording on Android
+      if ( root._fieldAudioRecorder?.recordingBlocksExternalActivity() ) {
         return
       }
       updateTargetDir()
@@ -329,8 +329,8 @@ MMFormPhotoViewer {
     function chooseFromGallery() {
       forceActiveFocus()
 
-      // the gallery would stop a running audio recording on Android
-      if ( root._fieldAudioRecorder?.blockExternalActivity() ) {
+      // the gallery would stop audio recording on Android
+      if ( root._fieldAudioRecorder?.recordingBlocksExternalActivity() ) {
         return
       }
       updateTargetDir()
