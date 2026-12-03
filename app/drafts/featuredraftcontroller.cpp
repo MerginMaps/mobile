@@ -74,6 +74,7 @@ void FeatureDraftController::checkForDraft( const QString &projectId, QgsProject
 
   if ( !layer || !isDraftValid( draft, layer ) )
   {
+    CoreUtils::log( QStringLiteral( "Feature draft" ), QStringLiteral( "Discarding invalid draft" ) );
     clearDraft(); // also resets mCachedDraft and the pending state
     return;
   }
@@ -111,6 +112,7 @@ FeatureLayerPair FeatureDraftController::applyDraft()
 
   if ( !layer || !isDraftValid( mCachedDraft, layer ) )
   {
+    CoreUtils::log( QStringLiteral( "Feature draft" ), QStringLiteral( "Discarding invalid draft" ) );
     clearDraft(); // also resets mCachedDraft and the pending state
     return {};
   }
