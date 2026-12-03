@@ -374,7 +374,7 @@ QJsonObject UsageReportController::buildSnapshot( QVariantMap &sentData )
   // QJsonObject keeps its keys sorted, so the snapshot is serialized in alphabetical order on every level
   return QJsonObject
   {
-    { QStringLiteral( "device_id" ), telemetryId },
+    { QStringLiteral( "telemetry_id" ), telemetryId },
     { QStringLiteral( "timestamp" ), now.toString( Qt::ISODate ) },
     { QStringLiteral( "properties" ), QJsonObject::fromVariantMap( properties ) }
   };
