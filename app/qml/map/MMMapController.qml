@@ -1340,6 +1340,9 @@ Item {
     state = "record"
 
     if ( !geometry.isNull ) {
+      // record state turns on GPS follow (autolock), which would move the map away from the resumed geometry
+      root.centeredToGPS = false
+
       let mapGeometry = __inputUtils.transformGeometryToMapWithLayer( geometry, layer, mapCanvas.mapSettings )
       __inputUtils.setExtentToGeom( mapGeometry, mapCanvas.mapSettings )
     }
