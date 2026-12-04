@@ -42,7 +42,11 @@ InternalTrackingBackend::InternalTrackingBackend(
     {
       if ( mLastUpdate.addMSecs( mUpdateInterval ) <= QDateTime::currentDateTime() )
       {
-        QgsPoint p( position.longitude, position.latitude, position.elevation, QDateTime::currentDateTime().toSecsSinceEpoch() );
+        // tracked positions carry WGS84 ellipsoidal heights, like the tracked geometry's CRS says;
+        // PositionKit has already converted the height, so restore the ellipsoidal one (NaN when unknown)
+        const double ellipsoidHeight = position.elevation + position.elevation_diff;
+
+        QgsPoint p( position.longitude, position.latitude, ellipsoidHeight, QDateTime::currentDateTime().toSecsSinceEpoch() );
         notifyListeners( p );
       }
     } );
