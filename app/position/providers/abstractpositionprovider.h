@@ -36,6 +36,11 @@ class AbstractPositionProvider : public QObject
     };
     Q_ENUM( State )
 
+    /**
+     * \param type provider type ("internal", "external_bt", "external_ip", "external_trimble")
+     * \note If a new provider type is added, update InputUtils::externalConnectionType()
+     * and InputUtils::externalProviderBrand() as well, they map the type for the usage report.
+     */
     AbstractPositionProvider( const QString &id, const QString &type, const QString &name, PositionTransformer &positionTransformer, QObject *object = nullptr );
     ~AbstractPositionProvider() override = default;
 

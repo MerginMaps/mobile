@@ -103,6 +103,8 @@
 #include "mixedattributevalue.h"
 #include "photosketchingcontroller.h"
 #include "mapsketchingcontroller.h"
+#include "autosynccontroller.h"
+#include "usagereportcontroller.h"
 
 #include "projectsmodel.h"
 #include "projectsproxymodel.h"
@@ -527,6 +529,7 @@ int main( int argc, char *argv[] )
   vm->registerInputExpressionFunctions();
 
   SynchronizationManager syncManager( ma.get() );
+  UsageReportController usageReportController( as, &localProjectsManager, ma.get() );
 
   LayerTreeModelPixmapProvider *layerTreeModelPixmapProvider( new LayerTreeModelPixmapProvider );
   LayerTreeFlatModelPixmapProvider *layerTreeFlatModelPixmapProvider( new LayerTreeFlatModelPixmapProvider );
@@ -638,6 +641,45 @@ int main( int argc, char *argv[] )
     syncManager.syncProject( project, SyncOptions::Authorized, SyncOptions::Retry, requestOrigin );
   } );
 
+  // Temporary: immediate snapshot trigger from QML test button
+  QObject::connect( as, &AppSettings::immediateUsageSnapshotRequested, &usageReportController, &UsageReportController::forceSubmitSnapshot );
+
+  // Gather dynamic usage data via signal connections
+
+  // Created project
+  QObject::connect( &pw, &ProjectWizard::projectCreated, &lambdaContext, [&usageReportController]( const QString &, const QString & )
+  {
+    usageReportController.trackFeature( QStringLiteral( "created_project" ) );
+  } );
+
+  // External GPS provider
+  QObject::connect( pk, &PositionKit::positionProviderChanged, &lambdaContext, [&usageReportController]( AbstractPositionProvider * provider )
+  {
+    if ( !provider ) return;
+
+    usageReportController.trackExternalProvider( provider->id(), provider->type(), provider->name() );
+  } );
+
+  // The provider describes the current state, not an event, and the collected data is reset after each snapshot.
+  // Record it again so a provider that stays unchanged is still reported in the next period.
+  auto trackCurrentProvider = [&usageReportController, pk]()
+  {
+    if ( AbstractPositionProvider *provider = pk->positionProvider() )
+      usageReportController.trackExternalProvider( provider->id(), provider->type(), provider->name() );
+  };
+  QObject::connect( &usageReportController, &UsageReportController::snapshotSubmitted, &lambdaContext, trackCurrentProvider );
+  trackCurrentProvider();
+
+  // Project load time
+  QObject::connect( &activeProject, &ActiveProject::loadingStarted, &lambdaContext, [&usageReportController]()
+  {
+    usageReportController.startProjectLoadTimer();
+  } );
+  QObject::connect( &activeProject, &ActiveProject::loadingFinished, &usageReportController, &UsageReportController::finishProjectLoadTimer );
+
+  usageReportController.startPingTimer();
+  usageReportController.startSnapshotTimer();
+
   QObject::connect( &activeProject, &ActiveProject::projectReloaded, &lambdaContext, [merginApi = ma.get(), &activeProject]()
   {
     merginApi->reloadProjectRole( activeProject.projectFullName() );
@@ -710,7 +752,7 @@ int main( int argc, char *argv[] )
   if ( tests.testingRequested() )
   {
     tests.initTestDeclarative();
-    tests.init( ma.get(), &iu, vm.get(), pk, as );
+    tests.init( ma.get(), &iu, vm.get(), pk, as, &usageReportController );
     return tests.runTest();
   }
 #endif

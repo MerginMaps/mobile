@@ -11,6 +11,7 @@ import QtQuick
 import QtQuick.Controls
 
 import mm 1.0 as MM
+import MMInput
 
 import "../components"
 import "../inputs"
@@ -164,6 +165,9 @@ Item {
       }
 
       onSearchTextChanged: function( searchText ) {
+        // track only when a new search starts, not on every text change
+        if ( searchText.length > 0 && layerTreeFlatSortFilterModel.searchExpression === "" )
+          UsageReportController.trackFeature( "layers_search" )
         layerTreeFlatSortFilterModel.searchExpression = searchText
       }
 

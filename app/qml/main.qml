@@ -982,6 +982,16 @@ ApplicationWindow {
     }
   }
 
+  MMUsageReportDialog {
+    id: usageReportDialog
+
+    Component.onCompleted: {
+      // Temporary: always show for testing
+      //if ( !AppSettings.usageReportConsentAsked )
+      open()
+    }
+  }
+
   Connections {
     target: __syncManager
     enabled: stateManager.state === "map"

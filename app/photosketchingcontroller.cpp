@@ -176,6 +176,8 @@ void PhotoSketchingController::backupSketches()
     {
       CoreUtils::log( "Photo sketching", "Temporary image saved to: " + photoPath );
       emit tempPhotoSourceChanged( photoPath );
+      if ( pathCount > 0 )
+        emit sketched();
     }
     else
     {

@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import MMInput
 
 import "../components" as MMComponents
 
@@ -204,6 +205,9 @@ MMComponents.MMDrawer {
 
       onClicked: {
         __activeProject.filterController.processFilters(internal.filterValues)
+        // not when the filters were cleared
+        if ( __activeProject.filterController.filteringActivated )
+          UsageReportController.trackFeature( "filtering" )
         root.close()
       }
     }

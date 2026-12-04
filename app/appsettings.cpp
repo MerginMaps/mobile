@@ -14,6 +14,7 @@
 #include <QFileInfo>
 
 const QString AppSettings::POSITION_PROVIDERS_GROUP = QStringLiteral( "inputApp/positionProviders" );
+const QString AppSettings::USAGE_REPORT_GROUP = QStringLiteral( "inputApp/usageReport" );
 
 AppSettings::AppSettings( QObject *parent ): QObject( parent )
 {
@@ -36,6 +37,8 @@ AppSettings::AppSettings( QObject *parent ): QObject( parent )
   const HapticsType hapticsType = static_cast<HapticsType>( hapticsTypeInt );
   int startupBehaviorInt = settings.value( QStringLiteral( "startupBehavior" ), 0 ).toInt();
   const StartupBehavior startupBehavior = static_cast<StartupBehavior>( startupBehaviorInt );
+  mUsageReportEnabled = settings.value( QStringLiteral( "usageReport/enabled" ), false ).toBool();
+  mUsageReportConsentAsked = settings.value( QStringLiteral( "usageReport/consent_asked" ), false ).toBool();
 
   settings.endGroup();
 
@@ -391,4 +394,56 @@ void AppSettings::setWindowPosition( const QList<QVariant> &newWindowPosition )
   setValue( QStringLiteral( "windowPosition" ), QVariant::fromValue( newWindowPosition ) );
 
   emit windowPositionChanged();
+}
+
+bool AppSettings::usageReportEnabled() const
+{
+  return mUsageReportEnabled;
+}
+
+void AppSettings::setUsageReportEnabled( bool enabled )
+{
+  if ( mUsageReportEnabled == enabled )
+    return;
+
+  mUsageReportEnabled = enabled;
+
+  QSettings settings;
+  settings.beginGroup( USAGE_REPORT_GROUP );
+  if ( !mUsageReportEnabled )
+  {
+    // Opt-out: clear everything in the group (accumulated data and identity), keep the consent asked flag
+    settings.remove( QString() );
+    settings.setValue( QStringLiteral( "consent_asked" ), mUsageReportConsentAsked );
+  }
+  settings.setValue( QStringLiteral( "enabled" ), mUsageReportEnabled );
+  settings.endGroup();
+
+  emit usageReportEnabledChanged( mUsageReportEnabled );
+}
+
+bool AppSettings::usageReportConsentAsked() const
+{
+  return mUsageReportConsentAsked;
+}
+
+void AppSettings::setUsageReportConsentAsked( bool asked )
+{
+  if ( mUsageReportConsentAsked == asked )
+    return;
+
+  mUsageReportConsentAsked = asked;
+
+  QSettings settings;
+  settings.beginGroup( USAGE_REPORT_GROUP );
+  settings.setValue( QStringLiteral( "consent_asked" ), asked );
+  settings.endGroup();
+
+  emit usageReportConsentAskedChanged( mUsageReportConsentAsked );
+}
+
+// Temporary: request an immediate usage snapshot for testing
+void AppSettings::requestImmediateUsageSnapshot()
+{
+  emit immediateUsageSnapshotRequested();
 }
