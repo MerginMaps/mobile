@@ -32,7 +32,6 @@
 #include "qgscoordinatetransform.h"
 #include "qgsdistancearea.h"
 #include "qgslogger.h"
-#include "qgsvectorlayer.h"
 #include "qgsfeature.h"
 #include "qgsapplication.h"
 #include "qgsvaluerelationfieldformatter.h"
@@ -40,11 +39,10 @@
 #include "qgslayertree.h"
 #include "qgsprojectviewsettings.h"
 #include "qgsvectorlayerutils.h"
-#include "qgslinestring.h"
-#include "qgspolygon.h"
 #include "qgsmultipoint.h"
 #include "qgsmultilinestring.h"
 #include "qgsmultipolygon.h"
+#include <qgsmessagelog.h>
 
 #include "mmstyle.h"
 #include "featurelayerpair.h"
@@ -58,6 +56,9 @@
 #include <Qt>
 #include <QDir>
 #include <QFile>
+#include <QHash>
+#include <QLocale>
+#include <QTranslator>
 #include <QMessageBox>
 #include <QFileInfo>
 #include <QDesktopServices>
@@ -303,7 +304,7 @@ void InputUtils::setExtentToGeom( const QgsGeometry &geom, InputMapSettings *map
   const QgsRectangle bbox = geom.boundingBox();
   QgsRectangle currentExtent = mapSettings->mapSettings().visibleExtent();
 
-  if ( bbox.isEmpty() ) // Deal with an empty bouding box e.g : a point
+  if ( bbox.isEmpty() ) // Deal with an empty boudning box e.g : a point
   {
     const QgsVector offset = currentExtent.center() - bbox.center();
     currentExtent -= offset;
@@ -321,31 +322,88 @@ void InputUtils::setExtentToGeom( const QgsGeometry &geom, InputMapSettings *map
   mapSettings->setExtent( currentExtent );
 }
 
-QPointF InputUtils::relevantGeometryCenterToScreenCoordinates( const QgsGeometry &geom, InputMapSettings *mapSettings )
+QPointF InputUtils::whereToPanWhenIdentifying( const QgsGeometry &geom, const InputMapSettings *mapSettings, double bottomOffset, double topOffset, const QPointF &identifyLocation )
 {
+  if ( !mapSettings || geom.isNull() || !geom.constGet() )
+    return { std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN() };
+
+  QgsRectangle effectiveExtent( mapSettings->visibleExtent() );
+
+  // canvas size in logical pixels; bottomOffset/topOffset is in logical pixels too and
+  // screenToCoordinate() expects logical pixel coordinates
+  const double canvasWidth = mapSettings->outputSize().width() / mapSettings->devicePixelRatio();
+  const double canvasHeight = mapSettings->outputSize().height() / mapSettings->devicePixelRatio();
+  const QPointF bottomPoint( canvasWidth / 2.0, canvasHeight - bottomOffset );
+  const QPointF topPoint( canvasWidth / 2.0, topOffset );
+
+  const QgsPoint bottomPointMap = mapSettings->screenToCoordinate( bottomPoint );
+  const QgsPoint topPointMap = mapSettings->screenToCoordinate( topPoint );
+
+  effectiveExtent.setYMinimum( bottomPointMap.y() );
+  effectiveExtent.setYMaximum( topPointMap.y() );
+
+  // Now we calculate a safeEffectiveExtent, slightly smaller, so that we don't allow geometries too close to the screen borders
+  constexpr double EXTENT_BUFFER_SCALE = 0.82;
+  const QgsRectangle safeEffectiveExtent( effectiveExtent.scaled( EXTENT_BUFFER_SCALE ) );
+
   QPointF screenPoint;
   QgsPoint target;
-  if ( !mapSettings || geom.isNull() || !geom.constGet() )
-    return screenPoint;
-
-  const QgsRectangle currentExtent = mapSettings->mapSettings().visibleExtent();
-
-  // Cut the geometry extent to current extent
-  const QgsRectangle intersectedExtent = currentExtent.intersect( geom.boundingBox() );
-
-  if ( !intersectedExtent.isNull() )
+  if ( safeEffectiveExtent.contains( geom.boundingBox() ) )
   {
-    target = QgsPoint( intersectedExtent.center() );
+    // If the whole geometry is visible, don't move map
+    return { std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN() };
+  }
+  else if ( effectiveExtent.width() >= geom.boundingBox().width() &&
+            effectiveExtent.height() >= geom.boundingBox().height() )
+  {
+    // if the whole geometry would fit without changing scale, center it
+    target = QgsPoint( geom.boundingBox().center() );
   }
   else
   {
-    // The geometry is outside the current viewed extent
-    setExtentToGeom( geom, mapSettings );
-    target = QgsPoint( geom.boundingBox().center() );
+    // the geometry is big, let's pan to the point the user clicked on the map
+    target = QgsPoint( identifyLocation );
   }
 
   screenPoint = mapSettings->coordinateToScreen( target );
+  screenPoint.ry() += bottomOffset / 2;
+
   return screenPoint;
+}
+
+QgsRectangle InputUtils::drawerCompensatedExtent( const QgsGeometry &geom, InputMapSettings *mapSettings, double bottomOffset )
+{
+  const QgsRectangle bbox = geom.boundingBox();
+  QgsRectangle currentExtent = mapSettings->mapSettings().visibleExtent();
+
+  // canvas size in logical pixels; the bottom bottomOffset of the canvas is covered by another
+  // component (e.g. preview drawer), so we center the geometry in the remaining visible part
+  const double canvasWidth = mapSettings->outputSize().width() / mapSettings->devicePixelRatio();
+  const double canvasHeight = mapSettings->outputSize().height() / mapSettings->devicePixelRatio();
+  const double visibleHeight = std::max( canvasHeight - bottomOffset, 1.0 );
+
+  if ( bbox.isEmpty() ) // Deal with an empty bouding box e.g : a point
+  {
+    const QgsPointXY center( bbox.center().x(), bbox.center().y() - bottomOffset / 2.0 * mapSettings->mapUnitsPerPoint() );
+    const QgsVector offset = currentExtent.center() - center;
+    currentExtent -= offset;
+  }
+  else
+  {
+    QgsRectangle paddedBbox = bbox;
+
+    // Add an offset to encompass handles etc..
+    // This number is based on what feels comfortable for the user
+    constexpr double SCALE_FACTOR = 1.18;
+    paddedBbox.scale( SCALE_FACTOR );
+
+    const double mapUnitsPerPoint = std::max( paddedBbox.width() / canvasWidth, paddedBbox.height() / visibleHeight );
+    const double cx = bbox.center().x();
+    const double cy = bbox.center().y() - bottomOffset / 2.0 * mapUnitsPerPoint;
+    currentExtent = QgsRectangle( cx - canvasWidth * mapUnitsPerPoint / 2, cy - canvasHeight * mapUnitsPerPoint / 2,
+                                  cx + canvasWidth * mapUnitsPerPoint / 2, cy + canvasHeight * mapUnitsPerPoint / 2 );
+  }
+  return currentExtent;
 }
 
 double InputUtils::convertCoordinateString( const QString &rationalValue )
@@ -1018,6 +1076,8 @@ QString InputUtils::resolveTargetDir( const QString &homePath, const QVariantMap
   {
     QString result = evaluateExpression( pair, parentPair, activeProject, expression );
     sanitizePath( result );
+    if ( !result.isEmpty() && !QDir::isAbsolutePath( result ) )
+      result = QDir( homePath ).absoluteFilePath( result );
     return result;
   }
   else
@@ -1029,6 +1089,8 @@ QString InputUtils::resolveTargetDir( const QString &homePath, const QVariantMap
     }
     else
     {
+      if ( !QDir::isAbsolutePath( defaultRoot ) )
+        defaultRoot = QDir( homePath ).absoluteFilePath( defaultRoot );
       return defaultRoot;
     }
   }
@@ -2145,6 +2207,11 @@ QString InputUtils::getUniqueString( const QString &newString, const QStringList
   return uniqueString;
 }
 
+QgsRectangle InputUtils::extentFromMinMax( double xMin, double yMin, double xMax, double yMax )
+{
+  return QgsRectangle( xMin, yMin, xMax, yMax );
+}
+
 bool InputUtils::rescaleImage( const QString &path, QgsProject *activeProject )
 {
   int quality = activeProject->readNumEntry( QStringLiteral( "Mergin" ), QStringLiteral( "PhotoQuality" ), 0 );
@@ -2495,4 +2562,102 @@ bool InputUtils::isValidUrl( const QString &link )
 bool InputUtils::isValidEmail( const QString &email )
 {
   return CoreUtils::isValidEmail( email );
+}
+
+QString InputUtils::parentLocale( const QLocale &locale )
+{
+  static const QStringList ptPT = { "AO", "CH", "CV", "GQ", "GW", "LU", "MO", "MZ", "ST", "TL" };
+  static const QStringList es419 = { "AR", "BO", "BR", "BZ", "CL", "CO", "CR", "CU", "DO", "EC", "GT", "HN",
+                                     "MX", "NI", "PA", "PE", "PR", "PY", "SV", "US", "UY", "VE"
+                                   };
+
+  const QString territory = QLocale::territoryToCode( locale.territory() );
+  if ( locale.language() == QLocale::Portuguese && ptPT.contains( territory ) )
+  {
+    return QStringLiteral( "pt_PT" );
+  }
+  if ( locale.language() == QLocale::Spanish && es419.contains( territory ) )
+  {
+    return QStringLiteral( "es_419" );
+  }
+  return {};
+}
+
+QString InputUtils::translationFilePath( const QStringList &uiLanguages, const QString &directory )
+{
+  const QDir dir( directory );
+
+  // files are looked up by their exact name, QTranslator's own lookup would
+  // truncate the name until something exists (zh_Hant_TW -> zh, es_MX -> es)
+  auto existingFile = [&dir]( const QString & suffix ) -> QString
+  {
+    const QString path = dir.filePath( QStringLiteral( "input_" ) + suffix + QStringLiteral( ".qm" ) );
+    return QFile::exists( path ) ? path : QString();
+  };
+
+  // a file named after a locale is only usable if that locale is written in the requested script
+  auto existingFileInScript = [&existingFile]( const QString & suffix, QLocale::Script script ) -> QString
+  {
+    return QLocale( suffix ).script() == script ? existingFile( suffix ) : QString();
+  };
+
+  QHash<QLocale::Language, QLocale::Script> lastScript;
+
+  for ( const QString &tag : uiLanguages )
+  {
+    QLocale pref( tag );
+    if ( pref.language() == QLocale::C )
+    {
+      continue;
+    }
+
+    // Qt also lists script-less forms such as "zh-US" for "zh-Hant-US", which QLocale
+    // would read as Simplified; they inherit the script of the preceding tag of that language
+    const QStringList subtags = tag.split( '-' );
+    const bool hasScript = std::any_of( subtags.cbegin() + 1, subtags.cend(), []( const QString & subtag )
+    {
+      return subtag.size() == 4 && subtag.at( 0 ).isLetter();
+    } );
+
+    if ( hasScript )
+    {
+      lastScript.insert( pref.language(), pref.script() );
+    }
+    else if ( lastScript.contains( pref.language() ) )
+    {
+      pref = QLocale( pref.language(), lastScript.value( pref.language() ), pref.territory() );
+    }
+
+    const QString lang = QLocale::languageToCode( pref.language() );
+
+    // exact region, e.g. sk_SK (QLocale already maps unsupported regions, ja-US -> ja_JP)
+    QString path = existingFileInScript( lang + '_' + QLocale::territoryToCode( pref.territory() ), pref.script() );
+
+    // parent locale, e.g. pt_AO -> pt_PT
+    const QString parent = parentLocale( pref );
+    if ( path.isEmpty() && !parent.isEmpty() )
+    {
+      path = existingFile( parent );
+    }
+
+    // base language, e.g. en, de
+    if ( path.isEmpty() )
+    {
+      path = existingFileInScript( lang, pref.script() );
+    }
+
+    if ( !path.isEmpty() )
+    {
+      return path;
+    }
+  }
+
+  // none of the preferred languages is translated
+  return existingFile( QStringLiteral( "en" ) );
+}
+
+bool InputUtils::loadTranslation( QTranslator &translator )
+{
+  const QString path = translationFilePath( QLocale().uiLanguages() );
+  return !path.isEmpty() && translator.load( path );
 }

@@ -148,6 +148,8 @@ class TestMerginApi: public QObject
     void testAutosyncFailure();
     void testUpdateProjectMetadataRole();
     void testSelectiveSyncConfigFromFile();
+    void testProjectRoleUpdatedOnUpToDateSync();
+    void testMerginConfigFromFile();
     void testHasLocalChangesWithSelectiveSyncEnabled();
     void testHasLocalProjectChanges();
     void testOfflineCache();

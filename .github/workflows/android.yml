@@ -37,8 +37,8 @@ jobs:
 
     runs-on: macos-26
     env:
-      NDK_VERSION: 'r27' # '27.2.12479018'
-      NDK_VERSION_FULL: r27c
+      NDK_VERSION: 'r28' # '28.2.13676358'
+      NDK_VERSION_FULL: r28c
       JDK_VERSION: 17
       SDK_PLATFORM: android-36
       VCPKG_BINARY_SOURCES: 'clear;nuget,GitHub,readwrite'
@@ -124,8 +124,8 @@ jobs:
               -k "$TRIMBLE_SECRETS_DECRYPT_KEY" \
               -md md5
 
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2.25
         with:
           key: ccache-${{ env.TRIPLET }}
           max-size: 200M

@@ -203,7 +203,7 @@ void ProjectWizard::createProject( QString const &projectNameRaw, const FieldsMo
   connect( &project, &QgsProject::writeProject,
            this, &ProjectWizard::writeMapCanvasSetting );
 
-  project.setCrs( projectCrs );
+  project.setCrs( projectCrs, true ); // to include ellipsoid too
   project.writePath( projectGpkgPath );
   project.write( projectFilepath );
 

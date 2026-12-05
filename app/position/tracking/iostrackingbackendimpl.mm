@@ -9,6 +9,9 @@
 
 #import "iostrackingbackendimpl.h"
 
+// less accurate positions are ignored
+static const CLLocationAccuracy MAX_HORIZONTAL_ACCURACY_METERS = 20;
+
 @implementation IOSTrackingBackendImpl
 
 -( id )initWithObserver:( IOSTrackingBackend * )iosObserver
@@ -64,19 +67,41 @@
   mManager.distanceFilter = distanceFilter;
   mManager.delegate = self;
 
+  // iOS pauses updates when it thinks the user is stationary and never resumes them in the background
+  mManager.pausesLocationUpdatesAutomatically = NO;
+  mManager.activityType = CLActivityTypeFitness;
+
+  // must be set before the updates start, otherwise they stop once the app goes to the background
+  mManager.allowsBackgroundLocationUpdates = YES;
+
   [mManager startUpdatingLocation];
-  mManager.allowsBackgroundLocationUpdates = true;
 
   response = [response stringByAppendingString:@" Started updates"];
 
   return response;
 }
 
-- ( void )locationManager:( CLLocationManager * )manager didUpdateLocations:( NSArray * )locations
+- ( void )locationManager:( CLLocationManager * )manager didUpdateLocations:( NSArray<CLLocation *> * )locations
 {
-  CLLocation *location = [locations lastObject];
+  // iOS can deliver several locations at once (e.g. when updates were deferred in the background), oldest first
+  for ( CLLocation * location in locations )
+  {
+    // ignore invalid and inaccurate positions, e.g. coarse network positions while GPS is starting
+    if ( location.horizontalAccuracy < 0 || location.horizontalAccuracy > MAX_HORIZONTAL_ACCURACY_METERS )
+    {
+      continue;
+    }
 
-  mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.altitude );
+    // ignore positions without a height, e.g. network positions; a negative vertical accuracy means the altitude is invalid
+    if ( location.verticalAccuracy < 0 )
+    {
+      continue;
+    }
+
+    // tracked positions carry WGS84 ellipsoidal heights, like the tracked geometry's CRS says
+    // M is the time of the position itself, which can be older than now when iOS delivers a batch
+    mObserver->positionUpdate( location.coordinate.longitude, location.coordinate.latitude, location.ellipsoidalAltitude, location.timestamp.timeIntervalSince1970 );
+  }
 }
 
 - ( void )locationManager:( CLLocationManager * )manager didFailWithError:( NSError * )error

@@ -16,7 +16,6 @@
 #include <QObject>
 #include <QtGlobal>
 #include <QUuid>
-#include <QObject>
 #include <QString>
 #include <QUrl>
 #include <QtPositioning/QGeoCoordinate>
@@ -25,21 +24,19 @@
 #include <limits>
 
 #include "inputhelp.h"
-#include "merginapi.h"
 #include "androidutils.h"
 #include "featurelayerpair.h"
 #include "inputmapsettings.h"
 #include "qgis.h"
 #include "qgsexpressioncontextutils.h"
-#include "qgsmessagelog.h"
 #include "qgspoint.h"
 #include "qgspointxy.h"
-#include "qgsunittypes.h"
-#include "inputmapsettings.h"
-#include "featurelayerpair.h"
 #include "qgscoordinateformatter.h"
 #include "position/mapposition.h"
+#include "merginprojectmetadata.h"
 
+class QLocale;
+class QTranslator;
 class QgsFeature;
 class QgsVectorLayer;
 class QgsCoordinateReferenceSystem;
@@ -92,13 +89,30 @@ class InputUtils: public QObject
     Q_INVOKABLE void setExtentToGeom( const QgsGeometry &geom, InputMapSettings *mapSettings );
 
     /**
-     * Returns the center point of the \a geom currently displayed on screen
+     * Returns the screen point where the map should jump to when identifying features.
+     * If the map should not pan, a QPointF with NaNs is returned.
      *
-     * Fall back to \see setExtentToGeom in case we don't find any geometry relevant
+     * \param geom The geometry identified
+     * \param mapSettings Current map settings
+     * \param bottomOffset Pixel size (height) of drawer that may be covering the map canvas, eg preview panel
+     * \param topOffset Pixel size (height) of top safe area (status bar) that's covering the top of map
+     * \param identifyLocation The map coords of the location the user clicked for identification
      *
      * Nota Bene: Assume geometry and map canvas CRS are the same
      */
-    Q_INVOKABLE QPointF relevantGeometryCenterToScreenCoordinates( const QgsGeometry &geom, InputMapSettings *mapSettings );
+    Q_INVOKABLE static QPointF whereToPanWhenIdentifying( const QgsGeometry &geom, const InputMapSettings *mapSettings, double bottomOffset, double topOffset, const QPointF &identifyLocation );
+
+    /**
+     * Returns the extent that the map needs to zoom to so that the \a geom fits (with a safe buffer) the visible part
+     * of the map canvas when the canvas lower part is covered by a drawer of \a bottomOffset pixels high.
+     *
+     * \param geom The geometry identified
+     * \param mapSettings Current map settings
+     * \param bottomOffset Pixel size (height) of drawer that may be covering the map canvas, eg preview panel
+     *
+     * Nota Bene: Assume geometry and map canvas CRS are the same
+     */
+    Q_INVOKABLE static QgsRectangle drawerCompensatedExtent( const QgsGeometry &geom, InputMapSettings *mapSettings, double bottomOffset );
 
     // utility functions to extract information from map settings
     // (in theory this data should be directly available from .MapTransform
@@ -641,6 +655,30 @@ class InputUtils: public QObject
     Q_INVOKABLE static bool isValidEmail( const QString &email );
 
     /**
+     * Returns the CLDR parent locale name of \a locale for the regional variants we ship
+     * translations for, e.g. "pt_PT" for pt_AO or "es_419" for es_MX. Returns an empty
+     * string if there is no such parent.
+     */
+    static QString parentLocale( const QLocale &locale );
+
+    /**
+     * Returns the path of the translation file ("input_<locale>.qm" in \a directory) for the most
+     * preferred language in \a uiLanguages (ordered as returned by QLocale::uiLanguages()).
+     *
+     * \note Each preferred language is resolved completely (region, parent locale, base language)
+     * before moving on to the next one, and a fallback is only accepted if it is written in
+     * the same script (e.g. zh-Hant never gets Simplified Chinese "zh").
+     * Falls back to the English translation, returns an empty string if that does not exist either.
+     */
+    static QString translationFilePath( const QStringList &uiLanguages, const QString &directory = QStringLiteral( ":/" ) );
+
+    /**
+     * Loads the app translation for the system's preferred languages into \a translator.
+     * \see translationFilePath()
+     */
+    static bool loadTranslation( QTranslator &translator );
+
+    /**
      * Replaces invalid path related characters with underscores '_'
      * It can be used as standalone for any string to be sanitized
      */
@@ -680,6 +718,9 @@ class InputUtils: public QObject
      * \return unique variant of wanted string
      */
     static QString getUniqueString( const QString &newString, const QStringList &existingStrings );
+
+    //! Trivial constructor for QgsRectangle since the actual constructor is not invokable
+    Q_INVOKABLE static QgsRectangle extentFromMinMax( double xMin, double yMin, double xMax, double yMax );
 
   public slots:
     void onQgsLogMessageReceived( const QString &message, const QString &tag, Qgis::MessageLevel level );

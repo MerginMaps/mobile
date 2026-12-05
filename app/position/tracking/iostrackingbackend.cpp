@@ -9,7 +9,6 @@
 
 #include "iostrackingbackend.h"
 #include "coreutils.h"
-#include <QDateTime>
 
 IOSTrackingBackend::IOSTrackingBackend( UpdateFrequency frequency, QObject *parent )
   : AbstractTrackingBackend(
@@ -43,9 +42,9 @@ IOSTrackingBackend::~IOSTrackingBackend()
   releaseObjc();
 }
 
-void IOSTrackingBackend::positionUpdate( double longitude, double latitude, double altitude )
+void IOSTrackingBackend::positionUpdate( double longitude, double latitude, double altitude, double timestamp )
 {
-  QgsPoint position( longitude, latitude, altitude, QDateTime::currentDateTime().toSecsSinceEpoch() );
+  QgsPoint position( longitude, latitude, altitude, timestamp );
 
   notifyListeners( position );
 }

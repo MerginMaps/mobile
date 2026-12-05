@@ -235,6 +235,7 @@ if (ENABLE_TESTS)
       test/testimageutils.cpp
       test/testlayertree.cpp
       test/testlinks.cpp
+      test/testlocalprojectsmanager.cpp
       test/testmaptools.cpp
       test/testmerginapi.cpp
       test/testmodels.cpp
@@ -262,6 +263,7 @@ if (ENABLE_TESTS)
       test/testimageutils.h
       test/testlayertree.h
       test/testlinks.h
+      test/testlocalprojectsmanager.h
       test/testmaptools.h
       test/testmerginapi.h
       test/testmodels.h
@@ -418,6 +420,14 @@ if (MACOS)
                MACOSX_BUNDLE_SHORT_VERSION_STRING ${MM_VERSION_CODE}
                XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "@loader_path/Libraries"
                XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME TRUE
+               MACOSX_BUNDLE_ICON_FILE MerginMaps.icns
+  )
+
+  # app icon - static .icns (generated from the iOS app icon, stored in the repo)
+  set(MACOS_ICNS_FILE ${CMAKE_CURRENT_SOURCE_DIR}/macos/MerginMaps.icns)
+  target_sources(MerginMaps PRIVATE ${MACOS_ICNS_FILE})
+  set_source_files_properties(
+    ${MACOS_ICNS_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources
   )
 endif ()
 
@@ -655,8 +665,11 @@ endif ()
 
 if (IOS)
   target_link_libraries(
-    MerginMaps PUBLIC AppleFrameworks::CoreLocation AppleFrameworks::CoreHaptics
-                      AppleFrameworks::PhotosUI
+    MerginMaps
+    PUBLIC AppleFrameworks::CoreLocation
+           AppleFrameworks::CoreHaptics
+           AppleFrameworks::PhotosUI
+           AppleFrameworks::AVFoundation
   )
   # TODO is this needed? this change requires cmake 3.28+
   # qt_add_ios_ffmpeg_libraries(MerginMaps) # Qt Multimedia

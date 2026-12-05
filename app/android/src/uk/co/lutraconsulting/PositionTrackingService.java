@@ -25,6 +25,7 @@ import android.app.NotificationManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.location.LocationListener;
+import android.location.LocationRequest;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -51,6 +52,7 @@ public class PositionTrackingService extends Service implements LocationListener
 
     private static long MIN_DISTANCE_CHANGE_FOR_UPDATES = 1;
     private static long MIN_TIME_BW_UPDATES = 1000; //ms
+    private static final float MAX_HORIZONTAL_ACCURACY_METERS = 20; // less accurate positions are ignored
 
     protected LocationManager locationManager;
     private FileOutputStream positionUpdatesStream;
@@ -200,6 +202,8 @@ public class PositionTrackingService extends Service implements LocationListener
             sendStatusUpdateMessage( "ERROR #GPS_UNAVAILABLE: GPS is not available!" );
             stopSelf();
             stopForeground( true );
+
+            return START_NOT_STICKY; // do not bother recreating it
         }
         else {
             boolean fineLocationAccessGranted = checkSelfPermission( Manifest.permission.ACCESS_FINE_LOCATION ) == PackageManager.PERMISSION_GRANTED;
@@ -209,6 +213,8 @@ public class PositionTrackingService extends Service implements LocationListener
                 sendStatusUpdateMessage( "ERROR #PERMISSIONS: missing location permissions!" );
                 stopSelf();
                 stopForeground(true);
+
+                return START_NOT_STICKY; // do not bother recreating it
             }
             
             long timeInterval = MIN_TIME_BW_UPDATES;
@@ -222,12 +228,29 @@ public class PositionTrackingService extends Service implements LocationListener
                 distanceInterval = (long) intent.getDoubleExtra( "uk.co.lutraconsulting.tracking.distanceInterval", 1 );
             }
 
-            locationManager.requestLocationUpdates(
-                positionProvider,
-                timeInterval,
-                distanceInterval,
-                this
-            );
+            if ( Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ) {
+                // The legacy call without LocationRequest does not turn GPS on for the fused provider (#4588)
+                LocationRequest locationRequest = new LocationRequest.Builder( timeInterval )
+                    .setQuality( LocationRequest.QUALITY_HIGH_ACCURACY )
+                    .setMinUpdateIntervalMillis( timeInterval ) // defaults to 1/6 of the interval otherwise
+                    .setMinUpdateDistanceMeters( distanceInterval )
+                    .build();
+
+                locationManager.requestLocationUpdates(
+                    positionProvider,
+                    locationRequest,
+                    getMainExecutor(),
+                    this
+                );
+            }
+            else {
+                locationManager.requestLocationUpdates(
+                    positionProvider,
+                    timeInterval,
+                    distanceInterval,
+                    this
+                );
+            }
 
             sendStatusUpdateMessage( "Started to listen to position updates!" );
         }
@@ -240,8 +263,19 @@ public class PositionTrackingService extends Service implements LocationListener
     @Override
     public void onLocationChanged( Location location ) {
 
-        long currentTimeSeconds = System.currentTimeMillis() / 1000; // UTC time
-        String positionUpdate = String.format(Locale.US, "%f %f %f %d\n", location.getLongitude(), location.getLatitude(), location.getAltitude(), currentTimeSeconds);
+        // ignore inaccurate positions, e.g. coarse network positions while GPS is starting
+        if ( location.hasAccuracy() && location.getAccuracy() > MAX_HORIZONTAL_ACCURACY_METERS ) {
+            return;
+        }
+
+        // ignore positions without a height, e.g. network positions (getAltitude() returns 0 for them)
+        if ( !location.hasAltitude() ) {
+            return;
+        }
+
+        // time of the position itself (UTC), in seconds with millisecond precision
+        double timeSeconds = location.getTime() / 1000.0;
+        String positionUpdate = String.format(Locale.US, "%f %f %f %.3f\n", location.getLongitude(), location.getLatitude(), location.getAltitude(), timeSeconds);
 
         try {
             if ( positionUpdatesStream != null ) {
