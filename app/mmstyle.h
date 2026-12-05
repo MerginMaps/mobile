@@ -183,6 +183,7 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl splitGeometryIcon READ splitGeometryIcon CONSTANT )
     Q_PROPERTY( QUrl streamingIcon READ streamingIcon CONSTANT )
     Q_PROPERTY( QUrl redrawGeometryIcon READ redrawGeometryIcon CONSTANT )
+    Q_PROPERTY( QUrl signatureIcon READ signatureIcon CONSTANT )
     Q_PROPERTY( QUrl cloudIcon READ cloudIcon CONSTANT )
     Q_PROPERTY( QUrl measurementToolIcon READ measurementToolIcon CONSTANT )
     Q_PROPERTY( QUrl closeShapeIcon READ closeShapeIcon CONSTANT )
@@ -412,6 +413,7 @@ class MMStyle: public QObject
     static QUrl splitGeometryIcon() {return QUrl( "qrc:/SplitGeometry.svg" );}
     static QUrl streamingIcon() {return QUrl( "qrc:/Streaming.svg" );}
     static QUrl redrawGeometryIcon() {return QUrl( "qrc:/RedrawGeometry.svg" );}
+    static QUrl signatureIcon() {return QUrl( "qrc:/Signature.svg" );}
     static QUrl cloudIcon() {return QUrl( "qrc:/Cloud.svg" );}
     static QUrl linkIcon() {return QUrl( "qrc:/Link.svg" );}
     static QUrl closeAccountIcon() {return QUrl( "qrc:/CloseAccount.svg" );}

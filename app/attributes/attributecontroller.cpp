@@ -1792,13 +1792,23 @@ void AttributeController::saveSketches()
         const QString tempFilePath = QString( "%1/%2/%3" ).arg( QDir::temp().absolutePath(), QUrl::fromLocalFile( QgsProject::instance()->homePath() ).fileName(), src.section( "/", -1 ) );
         if ( QFile::exists( tempFilePath ) )
         {
-          if ( InputUtils::removeFile( src ) && InputUtils::renameFile( tempFilePath, src ) )
+          const bool isSignature = InputUtils::isSignatureField( item->field() );
+
+          // a new signature has no original file, it only exists in the temp folder
+          const bool originalRemoved = !QFile::exists( src ) || InputUtils::removeFile( src );
+          if ( originalRemoved && InputUtils::renameFile( tempFilePath, src ) )
           {
-            CoreUtils::log( "Photo Sketching", "Image sketches saved to: " + src );
+            if ( isSignature )
+              CoreUtils::log( "Sign feature", "Signature saved to: " + src );
+            else
+              CoreUtils::log( "Photo Sketching", "Image sketches saved to: " + src );
           }
           else
           {
-            CoreUtils::log( "Photo sketching", "Failed to save sketches to image at: " + src );
+            if ( isSignature )
+              CoreUtils::log( "Sign feature", "Failed to save signature to: " + src );
+            else
+              CoreUtils::log( "Photo sketching", "Failed to save sketches to image at: " + src );
           }
         }
       }

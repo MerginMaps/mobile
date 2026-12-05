@@ -108,6 +108,57 @@ void TestSketching::testUndoSketch()
   QCOMPARE( spy2.count(), 1 );
 }
 
+void TestSketching::testUndoDoesNotRestoreSketch()
+{
+  mController->newSketch();
+  mController->addPoint( {500, 500} );
+  mController->addPoint( {800, 500} );
+  mController->addPoint( {800, 800} );
+
+  mController->undo();
+  QCOMPARE( mController->mPaths.size(), 0 );
+  QVERIFY( !mController->mCanUndo );
+
+  // the next point starts a new line, even without newSketch()
+  mController->addPoint( {200, 200} );
+  QCOMPARE( mController->mPaths.size(), 1 );
+  QCOMPARE( mController->mPaths.last().mPoints.count(), 1 );
+
+  mController->newSketch();
+  mController->addPoint( {300, 300} );
+  mController->addPoint( {400, 400} );
+  mController->undo();
+  QCOMPARE( mController->mPaths.size(), 1 );
+  QCOMPARE( mController->mPaths.last().mPoints.count(), 1 );
+
+  mController->undo();
+  QCOMPARE( mController->mPaths.size(), 0 );
+  QVERIFY( !mController->mCanUndo );
+}
+
+void TestSketching::testDots()
+{
+  // a tap, then a regular line
+  mController->newSketch();
+  mController->addPoint( {500, 500} );
+  mController->newSketch();
+  mController->addPoint( {600, 600} );
+  mController->addPoint( {700, 700} );
+
+  // the tap is kept
+  QCOMPARE( mController->mPaths.size(), 2 );
+  QCOMPARE( mController->mPaths.first().mPoints.count(), 1 );
+
+  // the dot is drawn as a tiny line
+  QCOMPARE( mController->getPath( 0 ).mPoints.count(), 2 );
+  QCOMPARE( mController->getPath( 1 ).mPoints.count(), 2 );
+
+  mController->undo();
+  mController->undo();
+  QCOMPARE( mController->mPaths.size(), 0 );
+  QVERIFY( !mController->mCanUndo );
+}
+
 void TestSketching::testChangeColor()
 {
   const QSignalSpy spy( mController.get(), &PhotoSketchingController::activeColorChanged );
@@ -145,10 +196,11 @@ void TestSketching::testSaveSketches()
   mController->backupSketches();
   QCOMPARE( mController->mActivePaths.count(), 0 );
   QCOMPARE( mController->mPaths.count(), 1 );
-  QVERIFY( QFile( QStringLiteral( "%1/%2/photo.jpg" ).arg( QDir::tempPath(), mController->mProjectName ) ).exists() );
+  const QString tempPath = PhotoSketchingController::tempSketchPath( mController->mProjectName, QStringLiteral( "photo.jpg" ) );
+  QVERIFY( QFile( tempPath ).exists() );
   QCOMPARE( spy.count(), 1 );
   const auto &signalArgs = spy.last();
-  QCOMPARE( signalArgs.first().toString(), QStringLiteral( "%1/%2/photo.jpg" ).arg( QDir::tempPath(), mController->mProjectName ) );
+  QCOMPARE( signalArgs.first().toString(), tempPath );
 }
 
 void TestSketching::testLoadBackupSketch()

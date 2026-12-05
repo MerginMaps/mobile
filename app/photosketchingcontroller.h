@@ -91,6 +91,11 @@ class PhotoSketchingController: public QObject
      */
     Q_INVOKABLE void prepareController();
 
+    /**
+     * Returns the temp folder path of a sketch backup of an image in the given project.
+     */
+    Q_INVOKABLE static QString tempSketchPath( const QString &projectHomePath, const QString &fileName );
+
     static int sketchWidth();
 
   signals:
@@ -108,6 +113,11 @@ class PhotoSketchingController: public QObject
     void sketchesSavingError();
 
   private:
+    /**
+     * A single point is not drawn, so a dot is drawn as a tiny line.
+     */
+    static QVector<QPointF> drawablePoints( const QVector<QPointF> &points );
+
     double mPhotoScale = 1.0;
     QString mPhotoSource;
     QString mOriginalPhotoSource;

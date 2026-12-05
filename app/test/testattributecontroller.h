@@ -51,6 +51,7 @@ class TestAttributeController: public QObject
      * the sketches play nicely with renaming expressions and metadata gets copied too.
      */
     void testPhotoSketchingSave();
+    void testSignatureSave();
 
     /**
      * Test that prefillRelationReferenceField sets the rawValue of the FK field in the child controller

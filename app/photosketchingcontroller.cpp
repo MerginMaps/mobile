@@ -48,12 +48,6 @@ bool ColorPath::operator==( const ColorPath &other ) const
 void PhotoSketchingController::newSketch()
 {
   mCurrentLine = ColorPath( mPenColor, {} );
-  // drawing with stylus adds these shadow sketches with just one point, which break the undo user experience
-  if ( !mActivePaths.isEmpty() && mActivePaths.last().mPoints.size() == 1 )
-  {
-    mPaths.removeLast();
-    mActivePaths.removeLast();
-  }
 }
 
 void PhotoSketchingController::addPoint( const QPointF &newPoint )
@@ -96,6 +90,9 @@ void PhotoSketchingController::undo()
     emit lastPathRemoved();
   }
 
+  // the next point starts a new line
+  mCurrentLine = ColorPath( mPenColor, {} );
+
   if ( !mActivePaths.empty() && !mCanUndo )
   {
     mCanUndo = true;
@@ -122,8 +119,7 @@ void PhotoSketchingController::clear()
 
 void PhotoSketchingController::backupSketches()
 {
-  const QString photoFileName = QUrl( mPhotoSource ).fileName();
-  const QString photoPath = QString( "%1/%2/%3" ).arg( QDir::tempPath(), mProjectName, photoFileName );
+  const QString photoPath = tempSketchPath( mProjectName, QUrl( mPhotoSource ).fileName() );
   if ( !QFile::exists( photoPath ) )
   {
     // create new temp file
@@ -148,7 +144,7 @@ void PhotoSketchingController::backupSketches()
   for ( int i = 0; i < pathCount; ++i )
   {
     const QColor color = mActivePaths.at( i ).mColor;
-    const QVector<QPointF> points = mActivePaths.at( i ).mPoints;
+    const QVector<QPointF> points = drawablePoints( mActivePaths.at( i ).mPoints );
 
     if ( points.isEmpty() )
       continue;
@@ -192,8 +188,7 @@ void PhotoSketchingController::backupSketches()
 
 void PhotoSketchingController::removeBackupSketches()
 {
-  const QString photoFileName = QUrl( mPhotoSource ).fileName();
-  const QString photoPath = QString( "%1/%2/%3" ).arg( QDir::tempPath(), mProjectName, photoFileName );
+  const QString photoPath = tempSketchPath( mProjectName, QUrl( mPhotoSource ).fileName() );
   if ( QFile::exists( photoPath ) )
   {
     InputUtils::removeFile( photoPath );
@@ -242,15 +237,14 @@ ColorPath PhotoSketchingController::getPath( const int row ) const
   {
     shapePoints.append( point / mPhotoScale );
   }
-  colorPath.mPoints = shapePoints;
+  colorPath.mPoints = drawablePoints( shapePoints );
 
   return colorPath;
 }
 
 QUrl PhotoSketchingController::getCurrentPhotoPath() const
 {
-  const QString photoFileName = QUrl( mPhotoSource ).fileName();
-  const QString photoPath = QString( "%1/%2/%3" ).arg( QDir::tempPath(), mProjectName, photoFileName );
+  const QString photoPath = tempSketchPath( mProjectName, QUrl( mPhotoSource ).fileName() );
   if ( QFile::exists( photoPath ) )
   {
     return { photoPath };
@@ -261,15 +255,29 @@ QUrl PhotoSketchingController::getCurrentPhotoPath() const
 
 void PhotoSketchingController::prepareController()
 {
-  mProjectName = QUrl::fromLocalFile( mProjectName ).fileName();
   mOriginalPhotoSource = QUrl( mPhotoSource ).toLocalFile();
   const QString photoFileName = QUrl( mPhotoSource ).fileName();
-  const QString savePath = QString( "%1/%2/%3" ).arg( QDir::tempPath(), mProjectName, photoFileName );
+  const QString savePath = tempSketchPath( mProjectName, photoFileName );
   if ( !photoFileName.isEmpty() && QFile::exists( savePath ) )
   {
     mPhotoSource = QUrl::fromLocalFile( savePath ).toString();
     emit tempPhotoSourceChanged( savePath );
   }
+}
+
+QString PhotoSketchingController::tempSketchPath( const QString &projectHomePath, const QString &fileName )
+{
+  const QString projectName = QUrl::fromLocalFile( projectHomePath ).fileName();
+  return QString( "%1/%2/%3" ).arg( QDir::tempPath(), projectName, fileName );
+}
+
+QVector<QPointF> PhotoSketchingController::drawablePoints( const QVector<QPointF> &points )
+{
+  if ( points.size() == 1 )
+  {
+    return { points.first(), points.first() + QPointF( 0.1, 0 ) };
+  }
+  return points;
 }
 
 int PhotoSketchingController::sketchWidth()

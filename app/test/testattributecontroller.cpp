@@ -27,6 +27,7 @@
 #include "attributeformmodel.h"
 #include "imageutils.h"
 #include "inpututils.h"
+#include "photosketchingcontroller.h"
 #include "qgsvariantutils.h"
 
 void TestAttributeController::init()
@@ -1193,6 +1194,45 @@ void TestAttributeController::testPhotoRenamingCollisionWithDotInName()
   QVERIFY( !QFile::exists( projectDir + QStringLiteral( "/image_my (1).notes.jpg" ) ) );
   QVERIFY( QFile::exists( projectDir + QStringLiteral( "/image_my.notes (1).jpg" ) ) );
   QCOMPARE( f.attribute( 3 ), QStringLiteral( "image_my.notes (1).jpg" ) );
+}
+
+void TestAttributeController::testSignatureSave()
+{
+  const QString projectName = QStringLiteral( "testSignatureSave" );
+  const QString projectDir = QDir::tempPath() + "/MM_test_projects/" + projectName;
+
+  QDir tempDir( projectDir );
+  QVERIFY( tempDir.removeRecursively() );
+
+  QVERIFY( InputUtils::cpDir( TestUtils::testDataDir() + "/test_photo_rename", projectDir ) );
+  QVERIFY( QgsProject::instance()->read( projectDir + QStringLiteral( "/test_photo_rename.qgz" ) ) );
+
+  QgsMapLayer *layer = QgsProject::instance()->mapLayersByName( QStringLiteral( "Survey" ) ).at( 0 );
+  QgsVectorLayer *surveyLayer = static_cast<QgsVectorLayer *>( layer );
+  QVERIFY( surveyLayer && surveyLayer->isValid() );
+
+  // the "photo" field becomes a signature field, without photo naming so the file keeps its name
+  surveyLayer->setFieldAlias( 3, QStringLiteral( "Signature" ) );
+  QVERIFY( InputUtils::isSignatureField( surveyLayer->fields().at( 3 ) ) );
+  QgsProject::instance()->removeEntry( QStringLiteral( "Mergin" ), QStringLiteral( "PhotoNaming/%1/%2" ).arg( surveyLayer->id(), surveyLayer->fields().at( 3 ).name() ) );
+
+  // a new signature only exists in the temp folder until the form is saved
+  const QString fileName = QStringLiteral( "signature-tester-20260102_030405000.png" );
+  const QString tempPath = PhotoSketchingController::tempSketchPath( projectDir, fileName );
+  QVERIFY( ImageUtils::createBlankImage( tempPath, 100, 50 ) );
+  QVERIFY( !QFile::exists( projectDir + "/" + fileName ) );
+
+  QgsFeature feat( surveyLayer->fields() );
+  AttributeController controller;
+  controller.setFeatureLayerPair( FeatureLayerPair( feat, surveyLayer ) );
+
+  const QVector<QUuid> items = controller.tabItem( 0 )->formItems();
+  controller.setFormValue( items.at( 3 ), fileName );
+  controller.save();
+
+  QCOMPARE( controller.featureLayerPair().feature().attribute( 3 ).toString(), fileName );
+  QVERIFY( QFile::exists( projectDir + "/" + fileName ) );
+  QVERIFY( !QFile::exists( tempPath ) );
 }
 
 void TestAttributeController::testHtmlAndTextWidgets()
