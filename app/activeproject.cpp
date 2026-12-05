@@ -90,6 +90,12 @@ ActiveProject::ActiveProject( AppSettings &appSettings
 
   mFilterController = std::make_unique<FilterController>();
   connect( this, &ActiveProject::projectReloaded, mFilterController.get(), &FilterController::loadFilterConfig );
+
+  mFeatureDraftController = std::make_unique<FeatureDraftController>();
+  connect( this, &ActiveProject::loadingFinished, this, [this]()
+  {
+    mFeatureDraftController->checkForDraft( mLocalProject.id(), mQgsProject );
+  } );
 }
 
 ActiveProject::~ActiveProject() = default;
@@ -352,6 +358,9 @@ bool ActiveProject::reloadProject( QString projectDir )
       extent = mMapSettings->extent();
 
     bool result = forceLoad( mQgsProject->fileName(), true );
+
+    // forced reload skips loadingFinished, so check the draft here, its layer was replaced
+    mFeatureDraftController->checkForDraft( mLocalProject.id(), mQgsProject );
 
     // restore extent
     if ( mMapSettings && !extent.isNull() )
@@ -706,4 +715,9 @@ bool ActiveProject::photoSketchingEnabled() const
 FilterController *ActiveProject::filterController() const
 {
   return mFilterController.get();
+}
+
+FeatureDraftController *ActiveProject::featureDraftController() const
+{
+  return mFeatureDraftController.get();
 }

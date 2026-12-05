@@ -25,6 +25,8 @@
 
 #include <QUndoStack>
 #include <QUndoCommand>
+#include <QTimer>
+#include <QDateTime>
 
 RecordingMapTool::RecordingMapTool( QObject *parent )
   : AbstractMapTool{parent}
@@ -35,6 +37,11 @@ RecordingMapTool::RecordingMapTool( QObject *parent )
   connect( this, &RecordingMapTool::activeVertexChanged, this, &RecordingMapTool::updateVisibleItems );
   connect( this, &RecordingMapTool::activeVertexChanged, this, &RecordingMapTool::updateActiveVertexGeometry );
   connect( this, &RecordingMapTool::stateChanged, this, &RecordingMapTool::updateVisibleItems );
+
+  mDraftSaveTimer.setSingleShot( true );
+  mDraftSaveTimer.setInterval( 1000 );
+  connect( &mDraftSaveTimer, &QTimer::timeout, this, &RecordingMapTool::saveDraft );
+  connect( this, &RecordingMapTool::recordedGeometryChanged, &mDraftSaveTimer, QOverload<>::of( &QTimer::start ) );
 }
 
 RecordingMapTool::~RecordingMapTool() = default;
@@ -1083,6 +1090,9 @@ void RecordingMapTool::releaseVertex( const QgsPoint &point )
 
 FeatureLayerPair RecordingMapTool::getFeatureLayerPair()
 {
+  mDraftSaveTimer.stop();
+  saveDraft();
+
   bool featureIsValid = FID_IS_NEW( mActiveFeature.id() ) || mActiveFeature.isValid();
 
   if ( mActiveLayer && featureIsValid )
@@ -1115,6 +1125,65 @@ void RecordingMapTool::discardChanges()
     }
 
     mActiveLayer->triggerRepaint();
+  }
+
+  clearDraft();
+}
+
+void RecordingMapTool::resumeCapture( const QgsGeometry &geometry )
+{
+  if ( !mActiveLayer )
+    return;
+
+  // register a blank feature first, same as addPoint() does for vertex 1,
+  // so it gets a real id before we apply the resumed geometry to it
+  mActiveFeature = QgsFeature();
+  mActiveFeature.setFields( mActiveLayer->fields(), true );
+  mLastRecordedPoint = QgsPoint();
+
+  mActiveLayer->beginEditCommand( QStringLiteral( "Add new feature" ) );
+  mActiveLayer->addFeature( mActiveFeature );
+  mActiveLayer->endEditCommand();
+
+  mRecordedGeometry = geometry;
+  emit recordedGeometryChanged( mRecordedGeometry );
+}
+
+void RecordingMapTool::saveDraft()
+{
+  if ( !mDraftController || !mActiveLayer || !mActiveFeature.isValid() )
+    return;
+
+  const bool isExistingFeature = InputUtils::isFeatureIdValid( mActiveFeature.id() );
+
+  FeatureDraft draft;
+  draft.layerId = mActiveLayer->id();
+  draft.stage = mDraftStage;
+  draft.timestamp = QDateTime::currentDateTimeUtc();
+  draft.geometry = mRecordedGeometry;
+
+  const QgsFields fields = mActiveFeature.fields();
+  for ( int fieldIndex = 0; fieldIndex < fields.count() && fieldIndex < mActiveFeature.attributeCount(); ++fieldIndex )
+  {
+    draft.attributes.append( { fields.at( fieldIndex ).name(), fields.at( fieldIndex ).typeName(), mActiveFeature.attribute( fieldIndex ) } );
+  }
+
+  if ( isExistingFeature )
+  {
+    // editing the geometry of an already-existing feature
+    draft.featureId = mActiveFeature.id();
+  }
+
+  mDraftController->saveDraft( draft );
+}
+
+void RecordingMapTool::clearDraft()
+{
+  mDraftSaveTimer.stop();
+
+  if ( mDraftController )
+  {
+    mDraftController->clearDraft();
   }
 }
 
@@ -1415,6 +1484,34 @@ bool Vertex::isValid() const
 }
 
 // Getters / setters
+FeatureDraftController *RecordingMapTool::draftController() const
+{
+  return mDraftController;
+}
+
+void RecordingMapTool::setDraftController( FeatureDraftController *draftController )
+{
+  if ( mDraftController == draftController )
+    return;
+
+  mDraftController = draftController;
+  emit draftControllerChanged();
+}
+
+FeatureDraftStage::DraftStage RecordingMapTool::draftStage() const
+{
+  return mDraftStage;
+}
+
+void RecordingMapTool::setDraftStage( FeatureDraftStage::DraftStage draftStage )
+{
+  if ( mDraftStage == draftStage )
+    return;
+
+  mDraftStage = draftStage;
+  emit draftStageChanged();
+}
+
 bool RecordingMapTool::centeredToGPS() const
 {
   return mCenteredToGPS;
