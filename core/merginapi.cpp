@@ -338,16 +338,24 @@ void MerginApi::pushInfoReplyFinished()
   }
   else
   {
-    const QByteArray data = r->readAll();
-    QString serverMsg = extractServerErrorMsg( data );
+    QString serverMsg;
+    QString serverErrorCode;
+
     if ( r->error() == QNetworkReply::OperationCanceledError )
+    {
       serverMsg = sSyncCanceledMessage;
+    }
+    else
+    {
+      const QByteArray data = r->readAll();
+      serverMsg = extractServerErrorMsg( data );
+      serverErrorCode = extractServerErrorCode( data );
+    }
 
     QString message = QStringLiteral( "Network API error: %1(): %2" ).arg( QStringLiteral( "projectInfo" ), r->errorString() );
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "FAILED - %1" ).arg( message ) );
 
-    int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
-    const QString serverErrorCode = extractServerErrorCode( data );
+    const int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
     emit networkErrorOccurred( serverMsg, QStringLiteral( "Mergin API error: pushInfo" ), httpCode, projectFullName, serverErrorCode );
 
     transaction.replyPushProjectInfo->deleteLater();
@@ -1186,16 +1194,22 @@ void MerginApi::cancelPush( const QString &projectFullName )
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "Aborting upload file" ) );
     transaction.replyPushFile->abort();  // will trigger pushFileReplyFinished slot and emit sync finished
 
-    // also need to cancel the transaction
-    sendPushCancelRequest( projectFullName, transactionUUID );
+    // server using v1 push needs to get cancel the transaction request
+    if ( mPushVersion == MerginServerType::syncTransactionVersion::v1 )
+    {
+      sendPushCancelRequest( projectFullName, transactionUUID );
+    }
   }
   else if ( transaction.replyPushFinish )
   {
-    QString transactionUUID = transaction.transactionUUID;  // copy transaction uuid as the transaction object will be gone after abort
-    CoreUtils::log( "push " + projectFullName, QStringLiteral( "Aborting upload finish" ) );
-    transaction.replyPushFinish->abort();  // will trigger pushFinishReplyFinished slot and emit sync finished
+    if ( mPushVersion == MerginServerType::syncTransactionVersion::v1 )
+    {
+      const QString transactionUUID = transaction.transactionUUID;  // copy transaction uuid as the transaction object will be gone after abort
+      CoreUtils::log( "push " + projectFullName, QStringLiteral( "Aborting upload finish" ) );
+      transaction.replyPushFinish->abort();  // will trigger pushFinishReplyFinished slot and emit sync finished
 
-    sendPushCancelRequest( projectFullName, transactionUUID );
+      sendPushCancelRequest( projectFullName, transactionUUID );
+    }
   }
   else
   {
@@ -2994,7 +3008,8 @@ void MerginApi::pushStartReplyFinished()
       // remove project if it was first time sync - migration
       if ( transaction.isInitialPush )
       {
-        QString projectNamespace, projectName;
+        QString projectNamespace;
+        QString projectName;
         extractProjectName( projectFullName, projectNamespace, projectName );
 
         detachProjectFromMergin( projectNamespace, projectName, false );
@@ -3123,15 +3138,19 @@ void MerginApi::pushV2FileReplyFinished()
 
   if ( r->error() != QNetworkReply::NoError )
   {
-    QString serverMsg = extractServerErrorMsg( r->readAll() );
+    QString serverMsg;
     if ( r->error() == QNetworkReply::OperationCanceledError )
     {
       serverMsg = sSyncCanceledMessage;
     }
+    else
+    {
+      serverMsg = extractServerErrorMsg( r->readAll() );
+    }
 
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "FAILED - %1. %2" ).arg( r->errorString(), serverMsg ) );
 
-    int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
+    const int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
     emit networkErrorOccurred( serverMsg, QStringLiteral( "Mergin API error: pushFile" ), httpCode, projectFullName );
 
     transaction.replyPushFile->deleteLater();
@@ -3307,17 +3326,23 @@ void MerginApi::pushFileReplyFinished()
   }
   else
   {
-    const QByteArray data = r->readAll();
-    QString serverMsg = extractServerErrorMsg( data );
+    QString serverMsg;
+    QString serverErrorCode;
+
     if ( r->error() == QNetworkReply::OperationCanceledError )
     {
       serverMsg = sSyncCanceledMessage;
     }
+    else
+    {
+      const QByteArray data = r->readAll();
+      serverMsg = extractServerErrorMsg( data );
+      serverErrorCode = extractServerErrorCode( data );
+    }
 
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "FAILED - %1. %2" ).arg( r->errorString(), serverMsg ) );
 
-    int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
-    const QString serverErrorCode = extractServerErrorCode( data );
+    const int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
     emit networkErrorOccurred( serverMsg, QStringLiteral( "Mergin API error: pushFile" ), httpCode, projectFullName, serverErrorCode );
 
     transaction.replyPushFile->deleteLater();
@@ -3771,17 +3796,30 @@ void MerginApi::pushFinishReplyFinished()
   }
   else
   {
-    const QByteArray data = r->readAll();
-    QString serverMsg = extractServerErrorMsg( data );
-    const QString serverErrorDesc = extractServerErrorDescription( data ).isEmpty() ? QStringLiteral( "no description" ) : extractServerErrorDescription( data );
+    QString serverMsg;
+    QString serverErrorCode;
+    QString serverErrorDesc = QStringLiteral( "no description" );
+
     if ( r->error() == QNetworkReply::OperationCanceledError )
+    {
       serverMsg = sSyncCanceledMessage;
+    }
+    else
+    {
+      const QByteArray data = r->readAll();
+      serverMsg = extractServerErrorMsg( data );
+      serverErrorCode = extractServerErrorCode( data );
+      const QString desc = extractServerErrorDescription( data );
+      if ( !desc.isEmpty() )
+      {
+        serverErrorDesc = desc;
+      }
+    }
 
     const QString message = QStringLiteral( "Network API error: %1(): %2. %3, %4" ).arg( QStringLiteral( "pushFinish" ), r->errorString(), serverMsg, serverErrorDesc );
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "FAILED - %1" ).arg( message ) );
 
     const int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
-    const QString serverErrorCode = extractServerErrorCode( data );
     const SynchronizationError::ErrorType error = SynchronizationError::errorType( httpCode, serverMsg, serverErrorCode );
     if ( SynchronizationError::isPermanent( error ) )
     {
@@ -3797,7 +3835,9 @@ void MerginApi::pushFinishReplyFinished()
       }
       const QString diffPath = transaction.projectDir + "/.mergin/" + merginFile.diffName;
       if ( !QFile::remove( diffPath ) )
+      {
         CoreUtils::log( "push " + projectFullName, "Failed to remove diff: " + diffPath );
+      }
     }
 
     transaction.replyPushFinish->deleteLater();
