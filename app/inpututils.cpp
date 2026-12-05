@@ -837,6 +837,11 @@ bool InputUtils::renameFile( const QString &srcPath, const QString &dstPath )
   return QFile::rename( srcPath, dstPath );
 }
 
+QString InputUtils::formatDuration( qint64 milliseconds, bool padMinutes )
+{
+  return InputUtilsPrivate::formatDuration( milliseconds, padMinutes );
+}
+
 QString InputUtils::htmlLink(
   const QString &text,
   const QColor &color,
@@ -1172,6 +1177,11 @@ const QUrl InputUtils::getThemeIcon( const QString &name )
   return QUrl( path );
 }
 
+bool InputUtils::isAudioExternalResource( const QVariantMap &config )
+{
+  return config.value( QStringLiteral( "DocumentViewer" ) ).toInt() == AUDIO_DOCUMENT_VIEWER;
+}
+
 const QUrl InputUtils::getFormEditorType( const QString &widgetNameIn, const QVariantMap &config, const QgsField &field, const QgsRelation &relation, const QString &editorTitle, bool isMultiEdit )
 {
   QString widgetName = widgetNameIn.toLower();
@@ -1225,6 +1235,8 @@ const QUrl InputUtils::getFormEditorType( const QString &widgetNameIn, const QVa
   {
     if ( isMultiEdit )
       return QUrl( path.arg( QLatin1String( "MMFormNotAvailable" ) ) );
+    else if ( isAudioExternalResource( config ) )
+      return QUrl( path.arg( QLatin1String( "MMFormAudioEditor" ) ) );
     else
       return QUrl( path.arg( QLatin1String( "MMFormPhotoEditor" ) ) );
   }

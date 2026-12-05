@@ -23,6 +23,9 @@ namespace InputUtilsPrivate
                     bool bold = true
                   );
 
+  // "m:ss", or "mm:ss" with padMinutes
+  QString formatDuration( qint64 milliseconds, bool padMinutes = false );
+
   // Calculates ratio between real DPR calculated by us with DPR calculated by QT that is later used in qml sizing
   qreal calculateDpRatio();
 

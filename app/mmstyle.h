@@ -109,6 +109,12 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl zoomToProjectIcon READ zoomToProjectIcon CONSTANT )
     Q_PROPERTY( QUrl settingsIcon READ settingsIcon CONSTANT )
     Q_PROPERTY( QUrl addImageIcon READ addImageIcon CONSTANT )
+    Q_PROPERTY( QUrl microphoneIcon READ microphoneIcon CONSTANT )
+    Q_PROPERTY( QUrl microphoneSmallIcon READ microphoneSmallIcon CONSTANT )
+    Q_PROPERTY( QUrl reRecordIcon READ reRecordIcon CONSTANT )
+    Q_PROPERTY( QUrl audioFileIcon READ audioFileIcon CONSTANT )
+    Q_PROPERTY( QUrl playIcon READ playIcon CONSTANT )
+    Q_PROPERTY( QUrl pauseIcon READ pauseIcon CONSTANT )
     Q_PROPERTY( QUrl archaeologyIcon READ archaeologyIcon CONSTANT )
     Q_PROPERTY( QUrl arrowDownIcon READ arrowDownIcon CONSTANT )
     Q_PROPERTY( QUrl arrowLinkRightIcon READ arrowLinkRightIcon CONSTANT )
@@ -165,6 +171,7 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl stakeOutIcon READ stakeOutIcon CONSTANT )
     Q_PROPERTY( QUrl stateAndLocalIcon READ stateAndLocalIcon CONSTANT )
     Q_PROPERTY( QUrl stopIcon READ stopIcon CONSTANT )
+    Q_PROPERTY( QUrl stopFilledIcon READ stopFilledIcon CONSTANT )
     Q_PROPERTY( QUrl subscriptionsIcon READ subscriptionsIcon CONSTANT )
     Q_PROPERTY( QUrl syncIcon READ syncIcon CONSTANT )
     Q_PROPERTY( QUrl syncGreenIcon READ syncGreenIcon CONSTANT )
@@ -425,6 +432,12 @@ class MMStyle: public QObject
     static QUrl settingsIcon() {return QUrl( "qrc:/Settings.svg" );}
     static QUrl zoomToProjectIcon() {return QUrl( "qrc:/ZoomToProject.svg" );}
     static QUrl addImageIcon() {return QUrl( "qrc:/AddImage.svg" );}
+    static QUrl microphoneIcon() {return QUrl( "qrc:/Microphone.svg" );}
+    static QUrl microphoneSmallIcon() {return QUrl( "qrc:/MicrophoneSmall.svg" );}
+    static QUrl reRecordIcon() {return QUrl( "qrc:/ReRecord.svg" );}
+    static QUrl audioFileIcon() {return QUrl( "qrc:/AudioFile.svg" );}
+    static QUrl playIcon() {return QUrl( "qrc:/Play.svg" );}
+    static QUrl pauseIcon() {return QUrl( "qrc:/Pause.svg" );}
     static QUrl archaeologyIcon() {return QUrl( "qrc:/Archaeology.svg" );}
     static QUrl arrowDownIcon() {return QUrl( "qrc:/ArrowDown.svg" );}
     static QUrl arrowLinkRightIcon() {return QUrl( "qrc:/ArrowLinkRight.svg" );}
@@ -484,6 +497,7 @@ class MMStyle: public QObject
     static QUrl stakeOutIcon() {return QUrl( "qrc:/StakeOut.svg" );}
     static QUrl stateAndLocalIcon() {return QUrl( "qrc:/StateAndLocal.svg" );}
     static QUrl stopIcon() {return QUrl( "qrc:/Stop.svg" );}
+    static QUrl stopFilledIcon() {return QUrl( "qrc:/StopFilled.svg" );}
     static QUrl subscriptionsIcon() {return QUrl( "qrc:/Subscriptions.svg" );}
     static QUrl syncIcon() {return QUrl( "qrc:/Sync.svg" );}
     static QUrl syncGreenIcon() {return QUrl( "qrc:/SyncGreen.svg" );}

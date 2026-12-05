@@ -22,6 +22,8 @@ class InputUtils: public QObject
     Q_INVOKABLE static QString imageGalleryLocation() { return ""; }
     Q_INVOKABLE static QString getAbsolutePath( const QString &path, const QString &prefixPath ) { return ""; }
 
+    Q_INVOKABLE static QString formatDuration( qint64 milliseconds, bool padMinutes = false ) { return InputUtilsPrivate::formatDuration( milliseconds, padMinutes ); }
+
     Q_INVOKABLE QString htmlLink( const QString &text,
                                   const QColor &color,
                                   const QString &url = "internal-signal",

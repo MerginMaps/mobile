@@ -199,6 +199,9 @@ class InputUtils: public QObject
                                          bool bold = true
                                        );
 
+    //! Formats milliseconds as "m:ss", or "mm:ss" with padMinutes
+    Q_INVOKABLE static QString formatDuration( qint64 milliseconds, bool padMinutes = false );
+
     /**
      * Converts bytes to human readable size (e.g. 1GB, 500MB)
      */
@@ -431,6 +434,12 @@ class InputUtils: public QObject
       * \param field qgsfield instance of this field
       */
     Q_INVOKABLE static const QUrl getFormEditorType( const QString &widgetNameIn, const QVariantMap &config = QVariantMap(), const QgsField &field = QgsField(), const QgsRelation &relation = QgsRelation(), const QString &editorTitle = QString(), bool isMultiEdit = false );
+
+    // QgsExternalResourceWidget::DocumentViewerContent::Audio, we do not link qgis_gui
+    static constexpr int AUDIO_DOCUMENT_VIEWER = 3;
+
+    //! Returns true if the attachment widget uses the Audio document viewer
+    static bool isAudioExternalResource( const QVariantMap &config );
 
     /**
      * \copydoc QgsCoordinateFormatter::format()

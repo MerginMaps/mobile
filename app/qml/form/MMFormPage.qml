@@ -15,6 +15,7 @@ import QtQuick.Dialogs
 
 import mm 1.0 as MM
 import qgs 1.0 as QGS
+import MMInput
 
 import "../components" as MMComponents
 import "./components" as MMFormComponents
@@ -84,12 +85,7 @@ Page {
 
   Keys.onReleased: function( event ) {
     if ( event.key === Qt.Key_Back || event.key === Qt.Key_Escape ) {
-      if ( root.controller.hasAnyChanges )  {
-        saveChangesDialog.open()
-      }
-      else {
-        root.rollbackAndClose()
-      }
+      root.requestClose()
       event.accepted = true;
     }
   }
@@ -103,34 +99,56 @@ Page {
 
   header: MMComponents.MMPageHeader {
 
-    onBackClicked: {
-      if ( root.controller.hasAnyChanges )  {
-        saveChangesDialog.open()
-      }
-      else {
-        root.rollbackAndClose()
-      }
-    }
+    onBackClicked: root.requestClose()
 
 
     title: {
+      // the recording indicator takes its place
+      if ( audioRecorder.hasActiveRecording ) return ""
       if ( root.state === "add" ) return qsTr( "New feature" )
       else if ( root.state === "edit" ) return qsTr( "Edit feature" )
       else if ( root.state === "multiEdit" ) return qsTr( "Edit selected features" )
       return __inputUtils.featureTitle( root.controller.featureLayerPair, __activeProject.qgsProject )
     }
 
-    rightItemContent: MMComponents.MMRoundButton {
+    rightItemContent: Row {
 
       anchors.verticalCenter: parent.verticalCenter
 
-      visible: root.state === "add" || root.state === "edit" || root.state === "multiEdit"
+      spacing: __style.margin8
 
-      iconSource: __style.checkmarkIcon
-      iconColor: controller.hasValidationErrors ? __style.grapeColor : __style.forestColor
-      bgndColor: controller.hasValidationErrors ? __style.negativeColor : __style.grassColor
+      MMFormComponents.MMFormRecordingIndicator {
+        id: recordingIndicator
 
-      onClicked: root.save()
+        anchors.verticalCenter: parent.verticalCenter
+
+        visible: audioRecorder.hasActiveRecording
+        duration: audioRecorder.duration
+        isPaused: audioRecorder.isPaused
+
+        onClicked: internal.showRecordingField()
+        onPauseResumeClicked: {
+          if ( audioRecorder.isPaused ) {
+            audioRecorder.resumeRecording()
+          }
+          else {
+            audioRecorder.pauseRecording()
+          }
+        }
+      }
+
+      MMComponents.MMRoundButton {
+
+        anchors.verticalCenter: parent.verticalCenter
+
+        visible: root.state === "add" || root.state === "edit" || root.state === "multiEdit"
+
+        iconSource: __style.checkmarkIcon
+        iconColor: controller.hasValidationErrors ? __style.grapeColor : __style.forestColor
+        bgndColor: controller.hasValidationErrors ? __style.negativeColor : __style.grassColor
+
+        onClicked: root.save()
+      }
     }
   }
 
@@ -174,8 +192,10 @@ Page {
           id: pageDelegate
 
           property int tabIndex: model.TabIndex // from the repeater
+          property alias listView: formListView
 
           MMComponents.MMListView {
+            id: formListView
 
             anchors {
               fill: parent
@@ -244,7 +264,7 @@ Page {
         text: qsTr( "Edit geometry" )
         iconSource: __style.editIcon
         visible: root.layerIsSpatial && __activeProject.projectRole !== "reader"
-        onClicked: root.editGeometryRequested( root.controller.featureLayerPair )
+        onClicked: internal.editGeometry()
       }
     }
 
@@ -324,6 +344,7 @@ Page {
         property var fieldAssociatedRelation: model.Relation
         property MM.AttributeController fieldController: root.controller
         property string fieldHomePath: root.project ? root.project.homePath : "" // for photo editor
+        property AudioRecorderController fieldAudioRecorder: audioRecorder // for audio editor
 
         property bool fieldRememberValueSupported: root.controller.rememberAttributesController.rememberValuesAllowed && root.state === "add" && model.EditorWidget !== "Hidden" && Type === MM.FormItem.Field
         property bool fieldRememberValueState: model.RememberValue ? true : false
@@ -356,16 +377,17 @@ Page {
 
           if ( parentHasValidId ) {
             // parent feature in this case already have valid id, so we can open new form
+            internal.stopRecordingBeforeLeaving()
             root.createLinkedFeature( root.controller, relation )
           }
           else {
             // parent feature does not have a valid ID yet, we need to save it and acquire ID
-            root.controller.acquireId()
-            root.createLinkedFeature( root.controller, relation )
+            internal.saveParentAndCreateLinkedFeature( relation )
           }
         }
 
         function onOpenLinkedFeature( linkedFeature ) {
+          internal.stopRecordingBeforeLeaving()
           root.openLinkedFeature( linkedFeature )
         }
       }
@@ -412,6 +434,7 @@ Page {
     id: deleteDialog
 
     onDeleteFeature: {
+      internal.discardRecordings()
       root.controller.deleteFeature()
       root.canceled()
     }
@@ -419,6 +442,65 @@ Page {
 
   MMFormEditFailedDialog {
     id: editingFailedDialog
+  }
+
+  MMMicrophonePermissionDialog {
+    id: microphonePermissionDialog
+  }
+
+  // here and not in the audio editor, which gets destroyed when scrolled out of view
+  AudioRecorderController {
+    id: audioRecorder
+
+    attributeController: root.controller
+    project: root.project
+
+    // continue a pending save from here and not from hasActiveRecordingChanged, a failed recording must not save
+    onRecordingFinished: function( fieldItemId ) {
+      internal.continueAfterRecording()
+    }
+
+    onRecordingFailed: function( fieldItemId, message ) {
+      internal.clearPendingActions()
+      __notificationModel.addError( message )
+    }
+
+    onImportFailed: function( fieldItemId, message ) {
+      __notificationModel.addError( message )
+    }
+
+    onRecordingInterrupted: function( fieldItemId, message ) {
+      __notificationModel.addWarning( message )
+    }
+
+    onRecordingBusy: function( fieldItemId ) {
+      if ( audioRecorder.activeFieldTitle ) {
+        __notificationModel.addWarning( qsTr( "Stop recording “%1” first" ).arg( audioRecorder.activeFieldTitle ) )
+      }
+      else {
+        __notificationModel.addWarning( qsTr( "Stop the current recording first" ) )
+      }
+      recordingIndicator.nudge()
+    }
+
+    onStillRecordingReminder: function( duration ) {
+      __notificationModel.addWarning(
+            qsTr( "Still recording “%1” (%2 min). Tap to stop." ).arg( audioRecorder.activeFieldTitle ).arg( Math.round( duration / 60000 ) ),
+            MM.NotificationType.StopAudioRecordingAction,
+            internal.reminderVisibleSecs )
+      recordingIndicator.nudge()
+    }
+
+    onMicrophonePermissionDenied: microphonePermissionDialog.open()
+  }
+
+  // "still recording" reminder tapped
+  Connections {
+    target: __notificationModel
+
+    function onStopAudioRecordingActionClicked() {
+      audioRecorder.stopRecording()
+    }
   }
 
   Connections {
@@ -446,6 +528,13 @@ Page {
   }
 
   function save() {
+    // save once the recording is finalised
+    if ( audioRecorder.hasActiveRecording ) {
+      internal.saveWhenRecordingStops = true
+      audioRecorder.stopRecording()
+      return
+    }
+
     if ( controller.hasValidationErrors )
     {
       __notificationModel.addError( qsTr( 'Feature could not be saved, please check all required fields' ) )
@@ -455,10 +544,30 @@ Page {
     }
 
     parent.focus = true
+
+    // move recordings to the project, do not save without them
+    if ( !audioRecorder.movePendingAudio() ) {
+      editingFailedDialog.open()
+      return
+    }
+
     controller.save()
   }
 
+  function requestClose() {
+    // a running recording counts as an unsaved change
+    if ( audioRecorder.hasActiveRecording || root.controller.hasAnyChanges ) {
+      saveChangesDialog.open()
+    }
+    else {
+      root.rollbackAndClose()
+    }
+  }
+
   function rollbackAndClose() {
+    // a running recording is discarded with the other changes
+    internal.discardRecordings()
+
     // remove feature if we are in "add" mode and it already has valid ID
     // it was saved to prefill relation reference field in child layer
     let featureId = root.controller.featureLayerPair.feature.id
@@ -492,5 +601,93 @@ Page {
     id: internal
 
     property real formSpacing: 20 * __dp
+
+    // easy to miss while filling the form
+    readonly property int reminderVisibleSecs: 15
+
+    property bool saveWhenRecordingStops: false
+    property bool editGeometryWhenRecordingStops: false
+    property var linkedFeatureRelationWhenRecordingStops: null
+
+    // continues the action that waited for the recording
+    function continueAfterRecording() {
+      if ( saveWhenRecordingStops ) {
+        clearPendingActions()
+        root.save()
+      }
+      else if ( editGeometryWhenRecordingStops ) {
+        clearPendingActions()
+        root.editGeometryRequested( root.controller.featureLayerPair )
+      }
+      else if ( linkedFeatureRelationWhenRecordingStops ) {
+        const relation = linkedFeatureRelationWhenRecordingStops
+        clearPendingActions()
+        saveParentAndCreateLinkedFeature( relation )
+      }
+    }
+
+    function clearPendingActions() {
+      saveWhenRecordingStops = false
+      editGeometryWhenRecordingStops = false
+      linkedFeatureRelationWhenRecordingStops = null
+    }
+
+    function discardRecordings() {
+      clearPendingActions()
+      audioRecorder.discardRecording()
+      audioRecorder.discardAllPendingAudio()
+    }
+
+    // the recording has to be finished first, so it is saved with the parent
+    function saveParentAndCreateLinkedFeature( relation ) {
+      if ( audioRecorder.hasActiveRecording ) {
+        linkedFeatureRelationWhenRecordingStops = relation
+        stopRecordingBeforeLeaving()
+        return
+      }
+
+      if ( !audioRecorder.movePendingAudio() ) {
+        editingFailedDialog.open()
+        return
+      }
+
+      root.controller.acquireId()
+      root.createLinkedFeature( root.controller, relation )
+    }
+
+    // stop the recording first, so its file is in the feature we get back after editing
+    function editGeometry() {
+      if ( audioRecorder.hasActiveRecording ) {
+        editGeometryWhenRecordingStops = true
+        stopRecordingBeforeLeaving()
+        return
+      }
+
+      root.editGeometryRequested( root.controller.featureLayerPair )
+    }
+
+    function showRecordingField() {
+      const location = audioRecorder.activeFieldLocation()
+
+      for ( let i = 0; i < swipeViewRepeater.count; i++ ) {
+        const page = swipeViewRepeater.itemAt( i )
+
+        if ( page.tabIndex === location.tab ) {
+          tabBar.currentIndex = i
+          page.listView.positionViewAtIndex( location.row, ListView.Center )
+          return
+        }
+      }
+
+      // field is not in the form, e.g. hidden by its visibility expression
+      if ( audioRecorder.hasActiveRecording ) {
+        __notificationModel.addWarning( qsTr( "The field being recorded is hidden at the moment" ) )
+      }
+    }
+
+    // the header indicator is the only sign of a recording, so do not keep recording behind another form
+    function stopRecordingBeforeLeaving() {
+      audioRecorder.interruptRecording( qsTr( "Recording stopped because you left the form" ) )
+    }
   }
 }

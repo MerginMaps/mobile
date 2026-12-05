@@ -6,6 +6,7 @@
         <file>ArrowDown.svg</file>
         <file>ArrowLinkRight.svg</file>
         <file>ArrowUp.svg</file>
+        <file>AudioFile.svg</file>
         <file>Back.svg</file>
         <file>Bluetooth.svg</file>
         <file>Briefcase.svg</file>
@@ -52,6 +53,8 @@
         <file>FollowGPS-nocoloroverlay.svg</file>
         <file>MapThemes.svg</file>
         <file>Mastodon.svg</file>
+        <file>Microphone.svg</file>
+        <file>MicrophoneSmall.svg</file>
         <file>Minus.svg</file>
         <file>More.svg</file>
         <file>MoreVertical.svg</file>
@@ -62,7 +65,9 @@
         <file>Network.svg</file>
         <file>Other.svg</file>
         <file>Others.svg</file>
+        <file>Pause.svg</file>
         <file>Personal.svg</file>
+        <file>Play.svg</file>
         <file>Plus.svg</file>
         <file>PositionTracking.svg</file>
         <file>Projects.svg</file>
@@ -72,6 +77,7 @@
         <file>Reddit.svg</file>
         <file>Redo.svg</file>
         <file>RedrawGeometry.svg</file>
+        <file>ReRecord.svg</file>
         <file>Search.svg</file>
         <file>Settings.svg</file>
         <file>Show.svg</file>
@@ -81,6 +87,7 @@
         <file>SplitGeometry.svg</file>
         <file>StateAndLocal.svg</file>
         <file>Stop.svg</file>
+        <file>StopFilled.svg</file>
         <file>Streaming.svg</file>
         <file>Subscriptions.svg</file>
         <file>SignOut.svg</file>

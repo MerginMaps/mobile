@@ -156,6 +156,12 @@ void NotificationModel::onNotificationClicked( uint id )
           emit showSyncFailedDialogClicked();
           break;
         }
+        case NotificationType::ActionType::StopAudioRecordingAction:
+        {
+          remove( id );
+          emit stopAudioRecordingActionClicked();
+          break;
+        }
         default: break;
       }
     }

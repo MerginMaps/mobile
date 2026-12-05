@@ -43,7 +43,8 @@ class NotificationType
       NoAction,
       ShowProjectIssuesAction,
       ShowSwitchWorkspaceAction,
-      ShowSyncFailedDialog
+      ShowSyncFailedDialog,
+      StopAudioRecordingAction
     };
     Q_ENUM( ActionType )
 
@@ -112,6 +113,7 @@ class NotificationModel : public QAbstractListModel
     void showProjectIssuesActionClicked();
     void showSwitchWorkspaceActionClicked();
     void showSyncFailedDialogClicked();
+    void stopAudioRecordingActionClicked();
 
   private:
     void add( const QString &message, uint interval, NotificationType::MessageType type = NotificationType::Information, NotificationType::IconType icon = NotificationType::NoneIcon, NotificationType::ActionType action = NotificationType::ActionType::NoAction );
