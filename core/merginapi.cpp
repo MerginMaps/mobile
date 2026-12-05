@@ -3796,9 +3796,10 @@ void MerginApi::pushFinishReplyFinished()
   }
   else
   {
-    const QByteArray data = r->readAll();
-    QString serverMsg = extractServerErrorMsg( data );
-    const QString serverErrorDesc = extractServerErrorDescription( data ).isEmpty() ? QStringLiteral( "no description" ) : extractServerErrorDescription( data );
+    QString serverMsg;
+    QString serverErrorCode;
+    QString serverErrorDesc = QStringLiteral( "no description" );
+
     if ( r->error() == QNetworkReply::OperationCanceledError )
     {
       serverMsg = sSyncCanceledMessage;
@@ -3808,13 +3809,17 @@ void MerginApi::pushFinishReplyFinished()
       const QByteArray data = r->readAll();
       serverMsg = extractServerErrorMsg( data );
       serverErrorCode = extractServerErrorCode( data );
+      const QString desc = extractServerErrorDescription( data );
+      if ( !desc.isEmpty() )
+      {
+        serverErrorDesc = desc;
+      }
     }
 
     const QString message = QStringLiteral( "Network API error: %1(): %2. %3, %4" ).arg( QStringLiteral( "pushFinish" ), r->errorString(), serverMsg, serverErrorDesc );
     CoreUtils::log( "push " + projectFullName, QStringLiteral( "FAILED - %1" ).arg( message ) );
 
     const int httpCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt();
-    const QString serverErrorCode = extractServerErrorCode( data );
     const SynchronizationError::ErrorType error = SynchronizationError::errorType( httpCode, serverMsg, serverErrorCode );
     if ( SynchronizationError::isPermanent( error ) )
     {
