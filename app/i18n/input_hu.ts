@@ -2,28 +2,28 @@
 <context>
     <name>ActiveProject</name>
     <message>
-        <location filename="../activeproject.cpp" line="292"/>
+        <location filename="../activeproject.cpp" line="304"/>
         <source>General</source>
         <translation>Általános</translation>
     </message>
     <message>
-        <location filename="../activeproject.cpp" line="292"/>
+        <location filename="../activeproject.cpp" line="304"/>
         <source>Project has invalid CRS assigned. Map and tools have undefined behaviour!</source>
         <translation>A projekthez érvénytelen vetület lett hozzárendelve. A térképnek és az eszközöknek meghatározatlan viselkedése lesz!</translation>
     </message>
     <message>
-        <location filename="../activeproject.cpp" line="304"/>
-        <location filename="../activeproject.cpp" line="313"/>
+        <location filename="../activeproject.cpp" line="328"/>
+        <location filename="../activeproject.cpp" line="337"/>
         <source>Layer</source>
         <translation>Réteg</translation>
     </message>
     <message>
-        <location filename="../activeproject.cpp" line="304"/>
+        <location filename="../activeproject.cpp" line="328"/>
         <source>Unable to load source </source>
         <translation>Nem lehet betölteni a forrást </translation>
     </message>
     <message>
-        <location filename="../activeproject.cpp" line="313"/>
+        <location filename="../activeproject.cpp" line="337"/>
         <source>Layer has invalid CRS assigned. Recording tools have undefined behaviour.</source>
         <translation>A projekthez érvénytelen vetület lett hozzárendelve. A rögzítés eszközöknek meghatározatlan viselkedése lesz.</translation>
     </message>
@@ -294,17 +294,17 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>InputProjUtils</name>
     <message>
-        <location filename="../inputprojutils.cpp" line="77"/>
+        <location filename="../inputprojutils.cpp" line="78"/>
         <source>Missing required PROJ datum shift grid: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Hiányzik a szükséges PROJ nullaponteltolási rács: %1. Újonnan letöltött projekt esetén, kérjük, indítsa újra az MerginMaps alkalmazást.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="98"/>
+        <location filename="../inputprojutils.cpp" line="99"/>
         <source>Error creating custom PROJ operation. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Hiba az egyéni PROJ művelet létrehozásakor. Újonnan letöltött projekt esetén, kérjük indítsa újra a Mergin Maps alkalmazást.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="108"/>
+        <location filename="../inputprojutils.cpp" line="109"/>
         <source>Missing required PROJ datum shift grids: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Hiányzik a szükséges PROJ nullaponteltolási rács: %1. Újonnan letöltött projekt esetén, kérjük, indítsa újra az Mergin Maps alkalmazást.</translation>
     </message>
@@ -312,48 +312,48 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="238"/>
+        <location filename="../inpututils.cpp" line="239"/>
         <source>just now</source>
         <translation>éppen most</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="243"/>
+        <location filename="../inpututils.cpp" line="244"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>%n perccel ezelőtt</numerusform><numerusform>%n perccel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="248"/>
+        <location filename="../inpututils.cpp" line="249"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>%n órával ezelőtt</numerusform><numerusform>%n órával ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="252"/>
-        <location filename="../inpututils.cpp" line="257"/>
+        <location filename="../inpututils.cpp" line="253"/>
+        <location filename="../inpututils.cpp" line="258"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>%n nappal ezelőtt</numerusform><numerusform>%n nappal ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="262"/>
+        <location filename="../inpututils.cpp" line="263"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>%n héttel ezelőtt</numerusform><numerusform>%n héttel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="267"/>
+        <location filename="../inpututils.cpp" line="268"/>
         <source>%n month(s) ago</source>
         <translation><numerusform>%n hónappal ezelőtt</numerusform><numerusform>%n hónappal ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="272"/>
+        <location filename="../inpututils.cpp" line="273"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>%n évvel ezelőtt</numerusform><numerusform>%n évvel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2253"/>
+        <location filename="../inpututils.cpp" line="2357"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform>Minden részhez legalább %n pontot kell hozzáadni.</numerusform><numerusform>Minden részhez legalább %n pontot kell hozzáadni.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2257"/>
+        <location filename="../inpututils.cpp" line="2361"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform>Legalább %1 pontot kell hozzáadni.</numerusform><numerusform>Legalább %1 pontot kell hozzáadni.</numerusform></translation>
     </message>
@@ -375,19 +375,44 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>LocalProjectsManager</name>
     <message>
-        <location filename="../../core/localprojectsmanager.cpp" line="210"/>
+        <location filename="../../core/localprojectsmanager.cpp" line="213"/>
         <source>Download failed, remove and retry</source>
         <translation>A letöltés nem sikerült, távolítsa el, és próbálja újra</translation>
     </message>
     <message>
-        <location filename="../../core/localprojectsmanager.cpp" line="230"/>
+        <location filename="../../core/localprojectsmanager.cpp" line="233"/>
         <source>Found multiple QGIS project files</source>
         <translation>Több QGIS projektfájl is található</translation>
     </message>
     <message>
-        <location filename="../../core/localprojectsmanager.cpp" line="235"/>
+        <location filename="../../core/localprojectsmanager.cpp" line="238"/>
         <source>Failed to find a QGIS project file</source>
         <translation>Nem sikerült megtalálni a QGIS projektfájlt</translation>
+    </message>
+    <message>
+        <location filename="../../core/localprojectsmanager.cpp" line="268"/>
+        <source>The project name cannot be empty</source>
+        <translation>A projekt neve nem lehet üres</translation>
+    </message>
+    <message>
+        <location filename="../../core/localprojectsmanager.cpp" line="273"/>
+        <source>This project name is not allowed</source>
+        <translation>Ez a projektnév nem megengedett</translation>
+    </message>
+    <message>
+        <location filename="../../core/localprojectsmanager.cpp" line="278"/>
+        <source>The project name contains invalid characters</source>
+        <translation>A projekt neve érvénytelen karaktert tartalmaz</translation>
+    </message>
+    <message>
+        <location filename="../../core/localprojectsmanager.cpp" line="291"/>
+        <source>The project name is already taken</source>
+        <translation>Ez a projektnév már létezik</translation>
+    </message>
+    <message>
+        <location filename="../../core/localprojectsmanager.cpp" line="297"/>
+        <source>Project not found</source>
+        <translation>A projekt nem található</translation>
     </message>
 </context>
 <context>
@@ -639,6 +664,33 @@ Nem lesz hozzáadva a projekthez.</translation>
     </message>
 </context>
 <context>
+    <name>MMCompass</name>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="38"/>
+        <source>N</source>
+        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <translation>É</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="40"/>
+        <source>E</source>
+        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <translation>K</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="42"/>
+        <source>S</source>
+        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <translation>D</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="44"/>
+        <source>W</source>
+        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <translation>Ny</translation>
+    </message>
+</context>
+<context>
     <name>MMCreateWorkspacePage</name>
     <message>
         <location filename="../qml/account/MMCreateWorkspacePage.qml" line="56"/>
@@ -815,17 +867,17 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMFeaturesListPage</name>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="58"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="64"/>
         <source>Active filters applied</source>
         <translation>Aktív szűrők alkalmazva</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="59"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="65"/>
         <source>Reset</source>
         <translation>Visszaállítás</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="115"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="121"/>
         <source>Add feature</source>
         <translation>Elem hozzáadása</translation>
     </message>
@@ -949,22 +1001,22 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMFiltersDrawer</name>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="52"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="53"/>
         <source>Filters</source>
         <translation>Szűrők</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="58"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="59"/>
         <source>Reset</source>
         <translation>Visszaállítás</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="93"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="94"/>
         <source>No filtering</source>
         <translation>Nincs szűrés</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="203"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="204"/>
         <source>Apply filters</source>
         <translation>Szűrők alkalmazása</translation>
     </message>
@@ -1017,6 +1069,11 @@ Nem lesz hozzáadva a projekthez.</translation>
         <source>Some features may be hidden by active filters</source>
         <translation>Néhány elemet az aktív szűrők elrejthetnek.</translation>
     </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormGalleryEditor.qml" line="143"/>
+        <source>No images</source>
+        <translation>Nincs kép</translation>
+    </message>
 </context>
 <context>
     <name>MMFormNotAvailable</name>
@@ -1055,7 +1112,7 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>Geometria szerkesztése</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMFormPage.qml" line="450"/>
+        <location filename="../qml/form/MMFormPage.qml" line="451"/>
         <source>Feature could not be saved, please check all required fields</source>
         <translation>Nem sikerült elmenteni az elemet, ellenőrizze a kitöltendő mezőket</translation>
     </message>
@@ -1068,34 +1125,42 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>A fénykép hiányzik.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="118"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
         <source>Open Image</source>
         <translation>Kép megnyitása</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="122"/>
         <source>Image files (*.gif *.png *.jpg)</source>
         <translation>Kép fájlok (*.gif *.png *.jpg)</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="184"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="187"/>
         <source>Photo sketches could not be saved, please contact support.</source>
         <translation>A fotóvázlatok mentése nem sikerült, kérjük, vegye fel a kapcsolatot az ügyfélszolgálattal.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="296"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="323"/>
         <source>Could not create directory %1.</source>
         <translation>%1 mappát nem sikerült létrehozni.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="363"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="391"/>
         <source>Failed to process the image, photo directory resolving failed</source>
         <translation>Nem sikerült feldolgozni a képet, a fotókönyvtár feloldása nem sikerült</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="378"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="406"/>
         <source>Failed to process the image</source>
         <translation>Nem sikerült feldolgozni a képet</translation>
+    </message>
+</context>
+<context>
+    <name>MMFormPhotoViewer</name>
+    <message>
+        <location filename="../qml/form/editors/MMFormPhotoViewer.qml" line="166"/>
+        <source>No image</source>
+        <translation>Nincs kép</translation>
     </message>
 </context>
 <context>
@@ -1106,12 +1171,17 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>Néhány elemet az aktív szűrők elrejthetnek.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="177"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="119"/>
+        <source>No features</source>
+        <translation>Nincsenek elemek</translation>
+    </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="194"/>
         <source> more</source>
         <translation> több</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="220"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="237"/>
         <source>Add feature</source>
         <translation>Elem hozzáadása</translation>
     </message>
@@ -1171,7 +1241,7 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMFormValueMapEditor</name>
     <message>
-        <location filename="../qml/form/editors/MMFormValueMapEditor.qml" line="89"/>
+        <location filename="../qml/form/editors/MMFormValueMapEditor.qml" line="96"/>
         <source>Clear</source>
         <translation>Törlés</translation>
     </message>
@@ -1429,32 +1499,42 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMLayerDetailPage</name>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="84"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="77"/>
+        <source>Layer unavailable</source>
+        <translation>A réteg nem elérhető</translation>
+    </message>
+    <message>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="78"/>
+        <source>This layer couldn&apos;t be loaded. Check your connection or contact your administrator.</source>
+        <translation>Ez a réteg nem tölthető be. Ellenőrizze a kapcsolatot, vagy forduljon a rendszergazdához.</translation>
+    </message>
+    <message>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="109"/>
         <source>Settings</source>
         <translation>Beállítások</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="85"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="110"/>
         <source>Visible on map</source>
         <translation>Látható a térképen</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="109"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="134"/>
         <source>Legend</source>
         <translation>Jelmagyarázat</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="162"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="187"/>
         <source>Attribution</source>
         <translation>Attribútum</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="246"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="271"/>
         <source>Features</source>
         <translation>Elemek</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMLayerDetailPage.qml" line="261"/>
+        <location filename="../qml/layers/MMLayerDetailPage.qml" line="286"/>
         <source>Layer info</source>
         <translation>Réteg információ</translation>
     </message>
@@ -1585,123 +1665,129 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMMapController</name>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="126"/>
+        <location filename="../qml/map/MMMapController.qml" line="141"/>
         <source>Mark the geometry on the map and click record</source>
         <translation>Válassza ki a geometriát a térképen, és bökjön a rögzítésre</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="155"/>
+        <location filename="../qml/map/MMMapController.qml" line="170"/>
         <source>Create line to split the selected feature</source>
         <translation>Vonal létrehozása a kiválasztott elem felosztásához</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="172"/>
+        <location filename="../qml/map/MMMapController.qml" line="187"/>
         <source>Add points to measure distance, close the shape to measure area</source>
         <translation>Adjon hozzá pontokat a távolság méréséhez, zárja össze az alakzatot a terület méréséhez</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="179"/>
+        <location filename="../qml/map/MMMapController.qml" line="194"/>
         <source>Tap on features to add or remove from the selection</source>
         <translation>A kiválasztáshoz történő hozzáadáshoz vagy eltávolításához bökjön az elemekre</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="185"/>
+        <location filename="../qml/map/MMMapController.qml" line="200"/>
         <source>Select a colour and start sketching on the map. Use two fingers to move or zoom the map.</source>
         <translation>Válasszon ki egy színt, és a térképen kezdje el a vázlatok rajzolását. Két ujjal mozgathatja vagy nagyíthatja ki a térképet.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="631"/>
+        <location filename="../qml/map/MMMapController.qml" line="669"/>
         <source>streaming</source>
         <translation>folyamatos rögzítés</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="707"/>
+        <location filename="../qml/map/MMMapController.qml" line="745"/>
         <source>Connecting to %1</source>
         <translation>Csatlakozás: %1</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="721"/>
+        <location filename="../qml/map/MMMapController.qml" line="759"/>
         <source>Connected, no position</source>
         <translation>Csatlakozva, nincs pozíció</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="725"/>
+        <location filename="../qml/map/MMMapController.qml" line="763"/>
         <source>Unknown accuracy</source>
         <translation>Ismeretlen pontosság</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="890"/>
+        <location filename="../qml/map/MMMapController.qml" line="967"/>
+        <location filename="../qml/map/MMMapController.qml" line="1344"/>
         <source>GPS currently unavailable</source>
         <translation>A GPS jelenleg nem elérhető</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="914"/>
+        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <source>Device direction currently unavailable</source>
+        <translation>Az eszköz irány jelenleg nem érhető el</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="1007"/>
         <source>Choose Active Layer</source>
         <translation>Aktív réteg kiválasztása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="945"/>
+        <location filename="../qml/map/MMMapController.qml" line="1038"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>A projektben nem található semmilyen szerkeszthető réteg.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="946"/>
+        <location filename="../qml/map/MMMapController.qml" line="1039"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Nézze meg, hogy lehet engedélyezni a digitalizálást a projektjében.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1065"/>
         <source>More options</source>
         <translation>További lehetőségek</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>Split geometry</source>
         <translation>Geometria felosztása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="989"/>
+        <location filename="../qml/map/MMMapController.qml" line="1082"/>
         <source>Add part</source>
         <translation>Rész hozzáadása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1001"/>
+        <location filename="../qml/map/MMMapController.qml" line="1094"/>
         <source>Redraw geometry</source>
         <translation>Geometria újrarajzolása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1013"/>
+        <location filename="../qml/map/MMMapController.qml" line="1106"/>
         <source>Streaming mode</source>
         <translation>Folyamatos rögzítés</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1019"/>
+        <location filename="../qml/map/MMMapController.qml" line="1112"/>
         <source>Active</source>
         <translation>Aktív</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1234"/>
+        <location filename="../qml/map/MMMapController.qml" line="1471"/>
         <source>Splitting done successfully</source>
         <translation>A felosztás sikeresen megtörtént</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1337"/>
+        <location filename="../qml/map/MMMapController.qml" line="1574"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Válasszon ki egy pontot a geometria szerkesztésének megkezdéséhez</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1350"/>
+        <location filename="../qml/map/MMMapController.qml" line="1587"/>
         <source>Record new geometry for the feature</source>
         <translation>Új geometria létrehozása az elemhez</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1371"/>
+        <location filename="../qml/map/MMMapController.qml" line="1608"/>
         <source>Add new part to the geometry</source>
         <translation>Új rész hozzáadása a geometriához</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="130"/>
-        <location filename="../qml/map/MMMapController.qml" line="1468"/>
+        <location filename="../qml/map/MMMapController.qml" line="145"/>
+        <location filename="../qml/map/MMMapController.qml" line="1737"/>
         <source>GPS currently unavailable.</source>
         <translation>A GPS jelenleg nem elérhető.</translation>
     </message>
@@ -2027,22 +2113,22 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMPreviewDrawer</name>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="156"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="158"/>
         <source>Edit</source>
         <translation>Szerkesztés</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="162"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="164"/>
         <source>Open form</source>
         <translation>Űrlap megnyitása</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="168"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="170"/>
         <source>Select more</source>
         <translation>Több kiválasztása</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="174"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="176"/>
         <source>Stake out</source>
         <translation>Áthelyezés</translation>
     </message>
@@ -2068,30 +2154,30 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMProjectController</name>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="203"/>
-        <location filename="../qml/project/MMProjectController.qml" line="376"/>
+        <location filename="../qml/project/MMProjectController.qml" line="204"/>
+        <location filename="../qml/project/MMProjectController.qml" line="377"/>
         <source>Home</source>
         <translation>Kezdőlap</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="206"/>
-        <location filename="../qml/project/MMProjectController.qml" line="385"/>
+        <location filename="../qml/project/MMProjectController.qml" line="207"/>
+        <location filename="../qml/project/MMProjectController.qml" line="386"/>
         <source>Projects</source>
         <translation>Projektek</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="208"/>
-        <location filename="../qml/project/MMProjectController.qml" line="394"/>
+        <location filename="../qml/project/MMProjectController.qml" line="209"/>
+        <location filename="../qml/project/MMProjectController.qml" line="395"/>
         <source>Explore</source>
         <translation>Felfedezés</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="260"/>
+        <location filename="../qml/project/MMProjectController.qml" line="261"/>
         <source>Unsupported server, please contact your server administrator.</source>
         <translation>Nem támogatott szerver, kérjük, lépjen kapcsolatba a szerver rendszergazdájával.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="467"/>
+        <location filename="../qml/project/MMProjectController.qml" line="468"/>
         <source>Download a project and start collecting.</source>
         <translation>Projekt letöltése és adatgyűjtés indítása.</translation>
     </message>
@@ -2099,49 +2185,54 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MMProjectDelegate</name>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="141"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="142"/>
         <source>Synchronising project changes</source>
         <translation>Projekt változások szinkronizálása</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="189"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="190"/>
         <source>Please don&apos;t close the app.</source>
         <translation>Kérjük, ne zárja be az alkalmazást.</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="212"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="213"/>
         <source>Stop</source>
         <translation>Állj</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="243"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="244"/>
         <source>More options</source>
         <translation>További lehetőségek</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="287"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="288"/>
         <source>Download</source>
         <translation>Letöltés</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="292"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="293"/>
         <source>Synchronise project</source>
         <translation>Projekt szinkronizálása</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="297"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="298"/>
         <source>Local changes</source>
         <translation>Helyi változások</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="302"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="303"/>
         <source>Remove from device</source>
         <translation>Eltávolítás az eszközről</translation>
     </message>
     <message>
-        <location filename="../qml/project/components/MMProjectDelegate.qml" line="307"/>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="308"/>
         <source>Upload</source>
         <translation>Feltöltés</translation>
+    </message>
+    <message>
+        <location filename="../qml/project/components/MMProjectDelegate.qml" line="313"/>
+        <source>Rename project</source>
+        <translation>Projekt átnevezése</translation>
     </message>
 </context>
 <context>
@@ -2226,32 +2317,32 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>Nem sikerült szinkronizálni a projektet. Kérjük, győződjön meg arról, hogy be van jelentkezve, és rendelkezik megfelelő jogosultságokkal.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="214"/>
+        <location filename="../qml/project/MMProjectList.qml" line="219"/>
         <source>Create project</source>
         <translation>Projekt létrehozása</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="239"/>
+        <location filename="../qml/project/MMProjectList.qml" line="244"/>
         <source>Let&apos;s get started</source>
         <translation>Kezdjük is el</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="240"/>
+        <location filename="../qml/project/MMProjectList.qml" line="245"/>
         <source>First step is to create your brand new project.</source>
         <translation>Az első lépés egy vadonatúj projekt létrehozása.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="248"/>
+        <location filename="../qml/project/MMProjectList.qml" line="253"/>
         <source>Unable to get the list of projects.</source>
         <translation>A projektek listája nem érhető el.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="248"/>
+        <location filename="../qml/project/MMProjectList.qml" line="253"/>
         <source>No projects found</source>
         <translation>Nem található projekt</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectList.qml" line="277"/>
+        <location filename="../qml/project/MMProjectList.qml" line="282"/>
         <source>Retry</source>
         <translation>Újra</translation>
     </message>
@@ -2468,28 +2559,28 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>A geometria úgy lett módosítva, hogy ne fedjen át másik elemet.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="198"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="200"/>
         <source>Undo</source>
         <translation>Visszavonás</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="208"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="210"/>
         <source>Remove</source>
         <translation>Eltávolítás</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="225"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="227"/>
         <source>Release</source>
         <translation>Kiadás</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="241"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="243"/>
         <source>Add</source>
         <translation>Hozzáadás</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="260"/>
-        <location filename="../qml/map/MMRecordingTools.qml" line="290"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="262"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="292"/>
         <source>Record</source>
         <translation>Rögzítés</translation>
     </message>
@@ -2545,6 +2636,29 @@ Nem lesz hozzáadva a projekthez.</translation>
         <location filename="../qml/dialogs/MMRemoveProjectDialog.qml" line="27"/>
         <source>Cancel</source>
         <translation>Mégse</translation>
+    </message>
+</context>
+<context>
+    <name>MMRenameProjectDialog</name>
+    <message>
+        <location filename="../qml/project/components/MMRenameProjectDialog.qml" line="24"/>
+        <source>Rename project</source>
+        <translation>Projekt átnevezése</translation>
+    </message>
+    <message>
+        <location filename="../qml/project/components/MMRenameProjectDialog.qml" line="44"/>
+        <source>Enter the new name</source>
+        <translation>Új név megadása</translation>
+    </message>
+    <message>
+        <location filename="../qml/project/components/MMRenameProjectDialog.qml" line="48"/>
+        <source>The project name cannot be empty</source>
+        <translation>A projekt neve nem lehet üres</translation>
+    </message>
+    <message>
+        <location filename="../qml/project/components/MMRenameProjectDialog.qml" line="56"/>
+        <source>Confirm</source>
+        <translation>Megerősítés</translation>
     </message>
 </context>
 <context>
@@ -2795,31 +2909,51 @@ Nem lesz hozzáadva a projekthez.</translation>
     </message>
     <message>
         <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <source>Map rotation (preview)</source>
+        <translation>Térkép forgatása (előnézet)</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
+        <translation>Forgassa el a térképet két ujjal, és kövesse az eszköz irányát. Ez a funkció még fejlesztés alatt áll, ezért ez még változhat</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <source>Send anonymous usage data</source>
+        <translation>Névtelen használati adatok küldése</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
+        <translation>Segítsen az alkalmazás fejlesztésében. Nem gyűjtenek személyes adatokat. %1További információ%2</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
         <source>About</source>
         <translation>Névjegy</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="284"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
         <source>Changelog</source>
         <translation>Változásnapló</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="294"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
         <source>Help</source>
         <translation>Segítség</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="304"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
         <source>Privacy policy</source>
         <translation>Adatvédelmi szabályzat</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="314"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
         <source>Terms of service</source>
         <translation>Általános Szerződési Feltételek</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="324"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
         <source>Diagnostic log</source>
         <translation>Diagnosztikai napló</translation>
     </message>
@@ -3099,6 +3233,34 @@ Nem lesz hozzáadva a projekthez.</translation>
     </message>
 </context>
 <context>
+    <name>MMUsageReportDialog</name>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="25"/>
+        <source>Help us improve Mergin Maps</source>
+        <translation>Segítsen a Mergin Maps fejlesztésében.</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="26"/>
+        <source>Share anonymous usage data so we can focus on the features that matter most to you. No personal or project data is ever collected.</source>
+        <translation>Ossza meg a névtelen használati adatokat, hogy az Ön számára legfontosabb funkciókra összpontosíthassunk. Soha nem gyűjtenek személyes vagy projektadatokat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="27"/>
+        <source>Yes, count me in</source>
+        <translation>Igen, számíthat rám</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="28"/>
+        <source>No, thanks</source>
+        <translation>Nem, köszönöm</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="32"/>
+        <source>You can change this anytime in Settings.</source>
+        <translation>Ezt bármikor módosíthatja a Beállításokban.</translation>
+    </message>
+</context>
+<context>
     <name>MMWelcomeToNewDesignDialog</name>
     <message>
         <location filename="../qml/dialogs/MMWelcomeToNewDesignDialog.qml" line="20"/>
@@ -3207,116 +3369,116 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>MerginApi</name>
     <message>
-        <location filename="../../core/merginapi.cpp" line="255"/>
+        <location filename="../../core/merginapi.cpp" line="313"/>
         <source>Please remove some projects as the app currently
 only allows up to %1 downloaded projects.</source>
         <translation>Kérjük, távolítson el néhány projektet, mivel az alkalmazás jelenleg
 legfeljebb %1 letöltött projektet engedélyez.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="926"/>
+        <location filename="../../core/merginapi.cpp" line="984"/>
         <source>There is a problem with the server&apos;s SSO configuration. Contact the administrator.</source>
         <translation>Probléma van a szerver egyszeri (SSO) bejelentkezési konfigurációjával. Lépjen kapcsolatba a rendszergazdával.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="934"/>
-        <location filename="../../core/merginapi.cpp" line="994"/>
+        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1052"/>
         <source>Error getting the SSO configuration from the server</source>
         <translation>Hiba történt az egyszeri (SSO) bejelentkezési konfiguráció lekérésekor a szerverről</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="978"/>
-        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1036"/>
+        <location filename="../../core/merginapi.cpp" line="1050"/>
         <source>SSO is not supported for the specified domain</source>
         <translation>A megadott domain tartományban nincs támogatva az egyszeri (SSO) bejelentkezés</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1007"/>
-        <location filename="../../core/merginapi.cpp" line="1526"/>
+        <location filename="../../core/merginapi.cpp" line="1065"/>
+        <location filename="../../core/merginapi.cpp" line="1634"/>
         <source>Please enter a valid email</source>
         <translation>Kérjük, egy létező e-mail címet adjon meg</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1014"/>
-        <location filename="../../core/merginapi.cpp" line="1538"/>
+        <location filename="../../core/merginapi.cpp" line="1072"/>
+        <location filename="../../core/merginapi.cpp" line="1646"/>
         <source>%1%3 Password must be at least 8 characters long and include:&lt;ul type=&quot;disc&quot;&gt;%3 Lowercase characters (a-z)%4%3 Uppercase characters (A-Z)%4%3 At least one digit (0–9) or special character%4%2%4%2</source>
         <translation>%1%3 A jelszónak legalább 8 karakter hosszúnak kell lennie, és tartalmaznia kell a következőket:&lt;ul type=&quot;disc&quot;&gt;%3 kisbetűs karakter (a-z)%4%3 NAGYbetűs karakter (A-Z)%4%3 Legalább egy számjegy (0–9) vagy speciális karakter%4%2%4%2</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1028"/>
+        <location filename="../../core/merginapi.cpp" line="1086"/>
         <source>Please accept Terms and Privacy Policy</source>
         <translation>Kérjük, fogadja el a Felhasználási Feltételeket és az Adatvédelmi szabályzatot</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1060"/>
+        <location filename="../../core/merginapi.cpp" line="1118"/>
         <source>Marketing source cannot be empty</source>
         <translation>A marketingforrás nem lehet üres</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1068"/>
+        <location filename="../../core/merginapi.cpp" line="1126"/>
         <source>Industry cannot be empty</source>
         <translation>Az iparág nem lehet üres</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1393"/>
+        <location filename="../../core/merginapi.cpp" line="1501"/>
         <source>You don&apos;t have permission to create new projects in this workspace.</source>
         <translation>Nincs jogosultsága új projekt létrehozására ezen a munkaterületen.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1398"/>
+        <location filename="../../core/merginapi.cpp" line="1506"/>
         <source>Couldn&apos;t create the project. Please try again later or contact support if the problem persists.</source>
         <translation>Nem sikerült létrehozni a projektet. Próbálja újra később, vagy ha a probléma továbbra is fennáll, vegye fel a kapcsolatot az ügyfélszolgálattal.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1506"/>
+        <location filename="../../core/merginapi.cpp" line="1614"/>
         <source>Registration successful</source>
         <translation>Sikeres regisztráció</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1528"/>
-        <location filename="../../core/merginapi.cpp" line="1534"/>
-        <location filename="../../core/merginapi.cpp" line="1546"/>
+        <location filename="../../core/merginapi.cpp" line="1636"/>
+        <location filename="../../core/merginapi.cpp" line="1642"/>
+        <location filename="../../core/merginapi.cpp" line="1654"/>
         <source>Registration failed</source>
         <translation>A regisztráció nem sikerült</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1532"/>
+        <location filename="../../core/merginapi.cpp" line="1640"/>
         <source>This email address is already registered</source>
         <translation>Ezzel az e-mail címmel már regisztráltak egy fiókot</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1557"/>
+        <location filename="../../core/merginapi.cpp" line="1665"/>
         <source>New registrations are not allowed on the selected server. Please check with your administrator.</source>
         <translation>Az új regisztrációk nem engedélyezettek a kiválasztott szerveren. Kérjük, forduljon az adminisztrátorhoz segítségért.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1589"/>
+        <location filename="../../core/merginapi.cpp" line="1697"/>
         <source>Workspace created</source>
         <translation>Munkaterület létrehozva</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1957"/>
+        <location filename="../../core/merginapi.cpp" line="2065"/>
         <source>Project detached from the server</source>
         <translation>A projekt le van választva a szerverről</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4265"/>
+        <location filename="../../core/merginapi.cpp" line="4397"/>
         <source>Workspace name contains invalid characters</source>
         <translation>A munkaterület neve érvénytelen karaktert tartalmaz</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4332"/>
+        <location filename="../../core/merginapi.cpp" line="4464"/>
         <source>Workspace %1 already exists</source>
         <translation>%1 munkaterület már létezik</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4438"/>
+        <location filename="../../core/merginapi.cpp" line="4570"/>
         <source>You can now close this page and return to Mergin Maps</source>
         <translation>Most már bezárhatja ezt az oldalt, és visszatérhet a Mergin Maps alkalmazáshoz</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4464"/>
-        <location filename="../../core/merginapi.cpp" line="4491"/>
+        <location filename="../../core/merginapi.cpp" line="4596"/>
+        <location filename="../../core/merginapi.cpp" line="4623"/>
         <source>SSO authorization failed</source>
         <translation>Az egyszeri (SSO) bejelentkezés hitelesítése sikertelen</translation>
     </message>
@@ -3452,7 +3614,7 @@ legfeljebb %1 letöltött projektet engedélyez.</translation>
         <translation>A nyomkövető réteg nem található vagy hibás</translation>
     </message>
     <message>
-        <location filename="../position/tracking/positiontrackingmanager.cpp" line="342"/>
+        <location filename="../position/tracking/positiontrackingmanager.cpp" line="350"/>
         <source>Failed to start tracking, please contact support</source>
         <translation>Nem sikerült a nyomkövetést elindítani. Kérjük, forduljon az ügyfélszolgálathoz</translation>
     </message>
@@ -3473,18 +3635,18 @@ legfeljebb %1 letöltött projektet engedélyez.</translation>
 <context>
     <name>ProjectsModel</name>
     <message>
-        <location filename="../projectsmodel.cpp" line="102"/>
+        <location filename="../projectsmodel.cpp" line="104"/>
         <source>Pending changes to synchronise</source>
         <translation>Függőben lévő változások a szinkronzáláshoz</translation>
     </message>
     <message>
-        <location filename="../projectsmodel.cpp" line="107"/>
+        <location filename="../projectsmodel.cpp" line="109"/>
         <source>Local project, not uploaded</source>
         <translation>Helyi projekt, nincs feltöltve</translation>
     </message>
     <message>
-        <location filename="../projectsmodel.cpp" line="115"/>
-        <location filename="../projectsmodel.cpp" line="119"/>
+        <location filename="../projectsmodel.cpp" line="117"/>
+        <location filename="../projectsmodel.cpp" line="121"/>
         <source>Updated %1</source>
         <translation>%1 frissítve</translation>
     </message>
@@ -3492,62 +3654,62 @@ legfeljebb %1 letöltött projektet engedélyez.</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../position/geoposition.cpp" line="138"/>
+        <location filename="../position/geoposition.cpp" line="135"/>
         <source>No data</source>
         <translation>Nincs adat</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="141"/>
+        <location filename="../position/geoposition.cpp" line="138"/>
         <source>No fix</source>
         <translation>Nincs pozíció</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="144"/>
+        <location filename="../position/geoposition.cpp" line="141"/>
         <source>GPS fix, no correction data</source>
         <translation>GPS (nincs korrekció)</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="147"/>
+        <location filename="../position/geoposition.cpp" line="144"/>
         <source>DGPS fix</source>
         <translation>DGPS fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="150"/>
+        <location filename="../position/geoposition.cpp" line="147"/>
         <source>PPS fix</source>
         <translation>PPS fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="153"/>
+        <location filename="../position/geoposition.cpp" line="150"/>
         <source>RTK fix</source>
         <translation>RTK fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="156"/>
+        <location filename="../position/geoposition.cpp" line="153"/>
         <source>RTK float</source>
         <translation>RTK float</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="159"/>
+        <location filename="../position/geoposition.cpp" line="156"/>
         <source>Estimated fix (dead reckoning)</source>
         <translation>Becsült helyzet (DR)</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="162"/>
+        <location filename="../position/geoposition.cpp" line="159"/>
         <source>Unknown fix</source>
         <translation>Ismeretlen állapot</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="610"/>
+        <location filename="../main.cpp" line="609"/>
         <source>Report submitted. Please contact the support</source>
         <translation>Jelentés elküldve. Kérjük, vegye fel a kapcsolatot az ügyfélszolgálattal.</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="615"/>
+        <location filename="../main.cpp" line="614"/>
         <source>Failed to submit report. Please check your internet connection.</source>
         <translation>Nem sikerült elküldeni a jelentést. Kérjük, ellenőrizze az internet kapcsolatát.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="47"/>
+        <location filename="../../core/merginapi.cpp" line="49"/>
         <source>Synchronisation canceled</source>
         <translation>Szinkronizálás megszakítva</translation>
     </message>
@@ -3630,138 +3792,138 @@ legfeljebb %1 letöltött projektet engedélyez.</translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../qml/main.qml" line="305"/>
+        <location filename="../qml/main.qml" line="307"/>
         <source>Sync</source>
         <translation>Szinkronizálás</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="315"/>
+        <location filename="../qml/main.qml" line="317"/>
         <source>Add</source>
         <translation>Hozzáadás</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="324"/>
+        <location filename="../qml/main.qml" line="326"/>
         <source>No editable layers found.</source>
         <translation>Nem található szerkeszthető réteg.</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="330"/>
+        <location filename="../qml/main.qml" line="332"/>
         <source>Layers</source>
         <translation>Rétegek</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="339"/>
+        <location filename="../qml/main.qml" line="341"/>
         <source>Projects</source>
         <translation>Projektek</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="347"/>
+        <location filename="../qml/main.qml" line="349"/>
         <source>Zoom to project</source>
         <translation>Nagyítás a projektre</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="356"/>
+        <location filename="../qml/main.qml" line="358"/>
         <source>Map themes</source>
         <translation>Térkép témák</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="365"/>
+        <location filename="../qml/main.qml" line="367"/>
         <source>Filters</source>
         <translation>Szűrők</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="377"/>
+        <location filename="../qml/main.qml" line="379"/>
         <source>Position tracking</source>
         <translation>Pozíció követése</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="388"/>
+        <location filename="../qml/main.qml" line="390"/>
         <source>Measure</source>
         <translation>Mérés</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="394"/>
+        <location filename="../qml/main.qml" line="396"/>
         <source>Local changes</source>
         <translation>Helyi változások</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="403"/>
+        <location filename="../qml/main.qml" line="405"/>
         <source>Settings</source>
         <translation>Beállítások</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="620"/>
-        <location filename="../qml/main.qml" line="628"/>
+        <location filename="../qml/main.qml" line="622"/>
+        <location filename="../qml/main.qml" line="630"/>
         <source>not tracking</source>
         <translation>nincs követés</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="728"/>
+        <location filename="../qml/main.qml" line="730"/>
         <source>Delete %n feature(s)</source>
         <translation><numerusform>%n elem törlése</numerusform><numerusform>%n elem törlése</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="729"/>
+        <location filename="../qml/main.qml" line="731"/>
         <source>Delete %n selected feature(s)?</source>
         <translation><numerusform>Valóban törölni kíván %n elemet?</numerusform><numerusform>Valóban törölni kíván %n elemet?</numerusform></translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="731"/>
+        <location filename="../qml/main.qml" line="733"/>
         <source>Yes, I want to delete</source>
         <translation>Igen, törlöm</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="732"/>
+        <location filename="../qml/main.qml" line="734"/>
         <source>No, thanks</source>
         <translation>Nem, köszönöm</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="952"/>
+        <location filename="../qml/main.qml" line="954"/>
         <source>Select feature</source>
         <translation>Elem kiválasztása</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1036"/>
+        <location filename="../qml/main.qml" line="1046"/>
         <source>Somebody else is syncing, we will try again later</source>
         <translation>Valaki más is szinkronizál, később újra megpróbáljuk</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1068"/>
+        <location filename="../qml/main.qml" line="1078"/>
         <source>Failed to communicate with server. Try improving your network connection.</source>
         <translation>Nem sikerült kommunikálni a szerverrel. Próbálja meg javítani a hálózati kapcsolatot.</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1058"/>
+        <location filename="../qml/main.qml" line="1068"/>
         <source>Up to date</source>
         <translation>Naprakész</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1179"/>
+        <location filename="../qml/main.qml" line="1189"/>
         <source>There were issues loading the project. %1View details%2</source>
         <translation>Probléma történt a projekt betöltése során. %1Nézze meg a részleteket%2</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="855"/>
+        <location filename="../qml/main.qml" line="857"/>
         <source>Stake out is disabled because location is unavailable!</source>
         <translation>Az áthelyezés le van tiltva, mert a helymeghatározás nem elérhető!</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1005"/>
+        <location filename="../qml/main.qml" line="1015"/>
         <source>Successfully synchronised</source>
         <translation>Sikeresen szinkronizálva</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1043"/>
+        <location filename="../qml/main.qml" line="1053"/>
         <source>There was an issue during synchronisation, we will try again. Click to learn more</source>
         <translation>Hiba történt a szinkronizálás során, újra megpróbáljuk. Kattintson a további információért</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1200"/>
+        <location filename="../qml/main.qml" line="1210"/>
         <source>Could not read the project file:</source>
         <translation>Nem sikerült beolvasni a projektfájlt:</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1233"/>
+        <location filename="../qml/main.qml" line="1243"/>
         <source>Press back again to quit the app</source>
         <translation>Nyomja meg újra a vissza gombot az alkalmazásból való kilépéshez</translation>
     </message>
