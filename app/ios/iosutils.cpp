@@ -76,6 +76,14 @@ QString IosUtils::getDeviceModel()
   return "";
 }
 
+QString IosUtils::systemLanguage()
+{
+#ifdef Q_OS_IOS
+  return systemLanguageImpl();
+#endif
+  return QString();
+}
+
 bool IosUtils::openFile( const QString &filePath )
 {
 #ifdef Q_OS_IOS

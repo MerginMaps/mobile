@@ -8,6 +8,7 @@
  ***************************************************************************/
 
 import QtQuick
+import QtQuick.Controls
 import MMInput
 
 import "../components" as MMComponents
@@ -15,7 +16,10 @@ import "../components" as MMComponents
 MMComponents.MMDrawerDialog {
   id: root
 
-  interactive: true
+  // The user has to choose one of the buttons, the dialog can't be dismissed
+  closePolicy: Popup.NoAutoClose
+  interactive: false
+  drawerHeader.hasCloseButton: false
 
   imageSource: __style.positiveMMSymbolImage
   title: qsTr( "Help us improve Mergin Maps" )
@@ -27,7 +31,7 @@ MMComponents.MMDrawerDialog {
     width: parent.width
     text: qsTr( "You can change this anytime in Settings." )
     font: __style.p6
-    color: __style.mediumGreyColor
+    color: __style.nightColor
     horizontalAlignment: Text.AlignHCenter
   }
 
@@ -41,10 +45,5 @@ MMComponents.MMDrawerDialog {
     AppSettings.usageReportEnabled = false
     AppSettings.usageReportConsentAsked = true
     close()
-  }
-
-  onClosed: {
-    if ( !AppSettings.usageReportConsentAsked )
-      AppSettings.usageReportConsentAsked = true
   }
 }

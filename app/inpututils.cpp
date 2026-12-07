@@ -2497,6 +2497,16 @@ QString InputUtils::getDeviceModel()
   return QStringLiteral( "N/A" );
 }
 
+QString InputUtils::systemLanguage()
+{
+#ifdef Q_OS_IOS
+  const QString language = IosUtils::systemLanguage();
+  if ( !language.isEmpty() )
+    return language;
+#endif
+  return QLocale::system().name();
+}
+
 bool InputUtils::openLink( const QString &homePath, const QString &link )
 {
   if ( link.startsWith( LOCAL_FILE_PREFIX ) )

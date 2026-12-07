@@ -458,9 +458,3 @@ void AppSettings::setUsageReportConsentAsked( bool asked )
 
   emit usageReportConsentAskedChanged( mUsageReportConsentAsked );
 }
-
-// Temporary: request an immediate usage snapshot for testing
-void AppSettings::requestImmediateUsageSnapshot()
-{
-  emit immediateUsageSnapshotRequested();
-}

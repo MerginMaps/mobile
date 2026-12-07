@@ -53,9 +53,6 @@ class UsageReportController : public QObject
     void startProjectLoadTimer();
     void finishProjectLoadTimer();
 
-    // Temporary: bypass interval check for testing
-    void forceSubmitSnapshot();
-
     void startPingTimer();
     void startSnapshotTimer();
 
@@ -71,7 +68,6 @@ class UsageReportController : public QObject
   private:
     void setData( const QString &key, const QVariant &value );
     void trySubmitSnapshot();
-    void submitSnapshot( bool force ); // Temporary: remove force param when removing forceSubmitSnapshot
 
     /**
      * Returns the snapshot body to send, creates the telemetry id if it does not exist yet.

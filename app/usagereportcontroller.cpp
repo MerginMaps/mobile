@@ -18,6 +18,7 @@
 #include "merginprojectmetadata.h"
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QJSEngine>
 #include <QQmlEngine>
 #include <QJsonObject>
@@ -223,19 +224,7 @@ QVariantMap UsageReportController::emptyUsageDataMap() const
   return data;
 }
 
-// Temporary: bypass interval check for testing
-void UsageReportController::forceSubmitSnapshot()
-{
-  submitSnapshot( true );
-}
-
-// Temporary: indirection to support forceSubmitSnapshot — collapse back to trySubmitSnapshot() when removing
 void UsageReportController::trySubmitSnapshot()
-{
-  submitSnapshot( false );
-}
-
-void UsageReportController::submitSnapshot( bool force )
 {
   if ( !isEnabled() || mSnapshotInFlight )
     return;
@@ -244,23 +233,20 @@ void UsageReportController::submitSnapshot( bool force )
   const QDateTime lastReported = settings.value( usageReportKey( QStringLiteral( "last_reported_at" ) ) ).toDateTime();
   const QDateTime now = QDateTime::currentDateTimeUtc();
 
-  if ( !force )
+  // The first period starts when the user opts in, there is no data to report before that
+  QDateTime periodStart = lastReported;
+  if ( !periodStart.isValid() )
   {
-    // The first period starts when the user opts in, there is no data to report before that
-    QDateTime periodStart = lastReported;
+    periodStart = settings.value( usageReportKey( QStringLiteral( "period_started_at" ) ) ).toDateTime();
     if ( !periodStart.isValid() )
     {
-      periodStart = settings.value( usageReportKey( QStringLiteral( "period_started_at" ) ) ).toDateTime();
-      if ( !periodStart.isValid() )
-      {
-        settings.setValue( usageReportKey( QStringLiteral( "period_started_at" ) ), now );
-        return;
-      }
-    }
-
-    if ( periodStart.secsTo( now ) < USAGE_REPORT_INTERVAL_SECS )
+      settings.setValue( usageReportKey( QStringLiteral( "period_started_at" ) ), now );
       return;
+    }
   }
+
+  if ( periodStart.secsTo( now ) < USAGE_REPORT_INTERVAL_SECS )
+    return;
 
   // plan and industry are fetched only for the snapshot, the snapshot is sent in onWorkspaceServiceDetailsFinished()
   mSnapshotInFlight = true;
@@ -305,8 +291,9 @@ QJsonObject UsageReportController::buildSnapshot( QVariantMap &sentData )
 
   // Collect static data
   QVariantMap properties;
-  properties.insert( QStringLiteral( "app_language" ), QLocale().name() );
-  properties.insert( QStringLiteral( "system_language" ), QLocale::system().name() );
+  // language of the translation the app shows, e.g. "sk" for input_sk.qm, "en" when no preferred language is translated
+  properties.insert( QStringLiteral( "app_language" ), QFileInfo( InputUtils::translationFilePath( QLocale().uiLanguages() ) ).baseName().section( '_', 1 ) );
+  properties.insert( QStringLiteral( "system_language" ), InputUtils::systemLanguage() );
   properties.insert( QStringLiteral( "device_manufacturer" ), InputUtils::getManufacturer() );
   properties.insert( QStringLiteral( "device_model" ), InputUtils::getDeviceModel() );
   properties.insert( QStringLiteral( "app_version" ), CoreUtils::appVersion() );

@@ -639,9 +639,6 @@ int main( int argc, char *argv[] )
     syncManager.syncProject( project, SyncOptions::Authorized, SyncOptions::Retry, requestOrigin );
   } );
 
-  // Temporary: immediate snapshot trigger from QML test button
-  QObject::connect( as, &AppSettings::immediateUsageSnapshotRequested, &usageReportController, &UsageReportController::forceSubmitSnapshot );
-
   // Gather dynamic usage data via signal connections
 
   // Created project

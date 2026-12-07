@@ -944,18 +944,6 @@ Item {
           }
         }
 
-        // Temporary: test button to send analytics snapshot immediately
-        MMMapButton {
-          id: sendAnalyticsButton
-
-          iconSource: __style.uploadIcon
-
-          onClicked: {
-            AppSettings.requestImmediateUsageSnapshot()
-            __notificationModel.addInfo( qsTr( "Usage snapshot requested" ) )
-          }
-        }
-
         MMMapButton {
           id: gpsButton
 

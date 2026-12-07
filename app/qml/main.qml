@@ -985,10 +985,10 @@ ApplicationWindow {
   MMUsageReportDialog {
     id: usageReportDialog
 
+    // Shown on every start until the user taps one of the buttons, closing the app without an answer asks again
     Component.onCompleted: {
-      // Temporary: always show for testing
-      //if ( !AppSettings.usageReportConsentAsked )
-      open()
+      if ( !AppSettings.usageReportConsentAsked )
+        open()
     }
   }
 

@@ -67,7 +67,9 @@ Drawer {
 
     Keys.onReleased: function( event ) {
       if ( event.key === Qt.Key_Back || event.key === Qt.Key_Escape ) {
-        root.close()
+        // still accept the key when the drawer must not close, so it does not reach the page behind it
+        if ( root.closePolicy & Popup.CloseOnEscape )
+          root.close()
         event.accepted = true
       }
     }

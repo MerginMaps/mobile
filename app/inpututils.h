@@ -220,6 +220,9 @@ class InputUtils: public QObject
 
     Q_INVOKABLE static QString getDeviceModel();
 
+    //! Returns the device language with the region, e.g. "en_SK", even when the app uses a different language
+    static QString systemLanguage();
+
     /**
      * Method copies all entries from given source path to destination path. If cannot copy a file for the first time,
      * removes it and tries again (overwrite a file). If failes again, skips the file, sets result to false and continue.
