@@ -45,6 +45,7 @@ MMPrivateComponents.MMBaseInput {
 
   signal editorValueChanged( var newValue, var isNull )
   signal rememberValueBoxClicked( bool state )
+  signal optionsRequested( string value )
 
   title: _fieldShouldShowTitle ? _fieldTitle : ""
 
@@ -113,18 +114,13 @@ MMPrivateComponents.MMBaseInput {
       }
     }
 
-    // Long press copies the whole value. TapHandler, as it cancels the long press once the finger moves
-    // (e.g. scrolling the form), TextArea's pressAndHold does not
+    // Long press on a field the user can't edit asks for its options (e.g. copy value). TapHandler, as it cancels
+    // the long press once the finger moves (e.g. scrolling the form), TextArea's pressAndHold does not
     TapHandler {
       enabled: textArea.readOnly
 
       onLongPressed: {
-        if ( textArea.text.trim() === "" ) return
-
-        textArea.selectAll()
-        textArea.copy()
-        textArea.deselect()
-        __notificationModel.addSuccess( qsTr( "Copied to clipboard" ) )
+        if ( textArea.text.trim() !== "" ) root.optionsRequested( textArea.text )
       }
     }
 

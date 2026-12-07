@@ -368,6 +368,11 @@ Page {
         function onOpenLinkedFeature( linkedFeature ) {
           root.openLinkedFeature( linkedFeature )
         }
+
+        function onOptionsRequested( value ) {
+          fieldOptionsDrawerLoader.value = value
+          fieldOptionsDrawerLoader.active = true
+        }
       }
 
       Connections {
@@ -419,6 +424,21 @@ Page {
 
   MMFormEditFailedDialog {
     id: editingFailedDialog
+  }
+
+  Loader {
+    id: fieldOptionsDrawerLoader
+
+    property string value
+
+    active: false
+
+    sourceComponent: MMFormComponents.MMFormFieldOptionsDrawer {
+      value: fieldOptionsDrawerLoader.value
+
+      onClosed: fieldOptionsDrawerLoader.active = false
+      Component.onCompleted: open()
+    }
   }
 
   Connections {
