@@ -13,6 +13,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 
 import mm 1.0 as MM
+import MMInput
 
 import "../components"
 import "../inputs"
@@ -599,7 +600,13 @@ Item {
         }
       }
 
-      onWorkspaceClicked: ( workspaceId ) => { __merginApi.userInfo.setActiveWorkspace( workspaceId ); stackView.popOnePageOrClose() }
+      onWorkspaceClicked: ( workspaceId ) => {
+        // count only a switch to another workspace, not picking the current one again
+        if ( workspaceId !== __merginApi.userInfo.activeWorkspaceId )
+          UsageReportController.incrementCounter( "workspace_switches" )
+        __merginApi.userInfo.setActiveWorkspace( workspaceId )
+        stackView.popOnePageOrClose()
+      }
 
       onInvitationClicked: ( uuid, accepted ) => { __merginApi.processInvitation( uuid, accepted ) }
 

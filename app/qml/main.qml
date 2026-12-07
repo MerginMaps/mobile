@@ -982,6 +982,16 @@ ApplicationWindow {
     }
   }
 
+  MMUsageReportDialog {
+    id: usageReportDialog
+
+    // Shown on every start until the user taps one of the buttons, closing the app without an answer asks again
+    Component.onCompleted: {
+      if ( !AppSettings.usageReportConsentAsked )
+        open()
+    }
+  }
+
   Connections {
     target: __syncManager
     enabled: stateManager.state === "map"

@@ -25,6 +25,13 @@ Item {
   signal clicked
   signal valueWasChanged ( var newValue )
 
+  // declared before the row so that it is below the description, which handles clicks on links itself
+  MouseArea {
+    anchors.fill: parent
+
+    onClicked: root.clicked()
+  }
+
   Row {
     id: mainRow
 
@@ -46,13 +53,20 @@ Item {
       }
 
       Text {
+        id: descriptionText
+
         width: parent.width
 
         text: root.description
+        textFormat: Text.RichText // the description can contain a link
         wrapMode: Text.WordWrap
         font: __style.p6
         color: __style.nightColor
         lineHeight: 1.6
+
+        onLinkActivated: function( link ) {
+          Qt.openUrlExternally( link )
+        }
       }
     }
 
@@ -65,12 +79,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: -8 * __dp
         checked: root.checked
+        checkable: false // the state is driven by root.checked
+
+        onClicked: root.clicked()
       }
     }
-  }
-
-  MouseArea {
-    anchors.fill: parent
-    onClicked: root.clicked()
   }
 }

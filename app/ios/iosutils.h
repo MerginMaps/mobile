@@ -45,6 +45,12 @@ class IosUtils: public QObject
     static Q_INVOKABLE QString getManufacturer();
     static Q_INVOKABLE QString getDeviceModel();
 
+    /**
+     * Returns the device language with the region, e.g. "en_SK", empty when it can't be read.
+     * Unlike QLocale::system(), it is not changed by the per-app language set in the iOS settings.
+     */
+    static QString systemLanguage();
+
 #ifdef Q_OS_IOS
     static Q_INVOKABLE void vibrate();
 
@@ -80,6 +86,7 @@ class IosUtils: public QObject
 
     static QString getManufacturerImpl();
     static QString getDeviceModelImpl();
+    static QString systemLanguageImpl();
     static bool openFileImpl( const QString &filePath );
 };
 

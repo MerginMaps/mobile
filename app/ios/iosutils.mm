@@ -63,6 +63,27 @@ QString IosUtils::getDeviceModelImpl()
 
 @end
 
+QString IosUtils::systemLanguageImpl()
+{
+  // NSLocale (and so QLocale::system()) reports the per-app language when the user set one in the iOS settings.
+  // The per-app language is stored in the app's own preferences, the global preferences keep the device language.
+  id value = CFBridgingRelease( CFPreferencesCopyValue( CFSTR( "AppleLanguages" ), kCFPreferencesAnyApplication,
+                                kCFPreferencesCurrentUser, kCFPreferencesAnyHost ) );
+  if ( ![value isKindOfClass:[NSArray class]] || [value count] == 0 )
+    return QString();
+
+  NSString *languageCode = [[NSLocale localeWithLocaleIdentifier:[value firstObject]] languageCode];
+  if ( languageCode.length == 0 )
+    return QString();
+
+  // The region is set separately from the language, the per-app language does not change it
+  NSString *regionCode = [[NSLocale currentLocale] countryCode];
+  if ( regionCode.length == 0 )
+    return QString::fromNSString( languageCode );
+
+  return QStringLiteral( "%1_%2" ).arg( QString::fromNSString( languageCode ), QString::fromNSString( regionCode ) );
+}
+
 bool IosUtils::openFileImpl( const QString &filePath )
 {
   static FileOpener *viewer = nil;

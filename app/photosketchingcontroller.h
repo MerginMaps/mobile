@@ -107,6 +107,9 @@ class PhotoSketchingController: public QObject
 
     void sketchesSavingError();
 
+    //! Emitted when new drawings were saved into the temporary image
+    void sketched();
+
   private:
     double mPhotoScale = 1.0;
     QString mPhotoSource;

@@ -220,6 +220,9 @@ class InputUtils: public QObject
 
     Q_INVOKABLE static QString getDeviceModel();
 
+    //! Returns the device language with the region, e.g. "en_SK", even when the app uses a different language
+    static QString systemLanguage();
+
     /**
      * Method copies all entries from given source path to destination path. If cannot copy a file for the first time,
      * removes it and tries again (overwrite a file). If failes again, skips the file, sets result to false and continue.
@@ -718,6 +721,18 @@ class InputUtils: public QObject
 
     //! Trivial constructor for QgsRectangle since the actual constructor is not invokable
     Q_INVOKABLE static QgsRectangle extentFromMinMax( double xMin, double yMin, double xMax, double yMax );
+
+    /**
+     * Returns brand of the external GNSS receiver, never the provider name itself (it can be set by the user).
+     * Returns "other" for unrecognised bluetooth devices and "unknown" when the brand can not be derived.
+     */
+    static QString externalProviderBrand( const QString &providerType, const QString &providerName );
+
+    /**
+     * Returns connection type of the provider ("mock", "bluetooth", "network", "trimble")
+     * or an empty string for the internal provider.
+     */
+    static QString externalConnectionType( const QString &providerId, const QString &providerType );
 
   public slots:
     void onQgsLogMessageReceived( const QString &message, const QString &tag, Qgis::MessageLevel level );
