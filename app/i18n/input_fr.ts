@@ -294,17 +294,17 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>InputProjUtils</name>
     <message>
-        <location filename="../inputprojutils.cpp" line="77"/>
+        <location filename="../inputprojutils.cpp" line="78"/>
         <source>Missing required PROJ datum shift grid: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Grille de décalage de datum PROJ requise manquante : %1. Pour les projets récemment téléchargés, veuillez redémarrer Mergin Maps.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="98"/>
+        <location filename="../inputprojutils.cpp" line="99"/>
         <source>Error creating custom PROJ operation. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Erreur lors de la création d&apos;une opération PROJ personnalisée. Pour les projets récemment téléchargés, veuillez redémarrer Mergin Maps.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="108"/>
+        <location filename="../inputprojutils.cpp" line="109"/>
         <source>Missing required PROJ datum shift grids: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Grilles de décalage de datum PROJ requises manquantes : %1. Pour les projets récemment téléchargés, veuillez redémarrer Mergin Maps.</translation>
     </message>
@@ -312,48 +312,48 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="238"/>
+        <location filename="../inpututils.cpp" line="239"/>
         <source>just now</source>
         <translation>à l&apos;instant</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="243"/>
+        <location filename="../inpututils.cpp" line="244"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>il y a %n minute(s)</numerusform><numerusform>il y a %n minute(s)</numerusform><numerusform>il y a %n minute(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="248"/>
+        <location filename="../inpututils.cpp" line="249"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>il y a %n heure(s)</numerusform><numerusform>il y a %n heure(s)</numerusform><numerusform>il y a %n heure(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="252"/>
-        <location filename="../inpututils.cpp" line="257"/>
+        <location filename="../inpututils.cpp" line="253"/>
+        <location filename="../inpututils.cpp" line="258"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>il y a %n jour(s)</numerusform><numerusform>il y a %n jour(s)</numerusform><numerusform>il y a %n jour(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="262"/>
+        <location filename="../inpututils.cpp" line="263"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>il y a %n semaine(s)</numerusform><numerusform>il y a %n semaine(s)</numerusform><numerusform>il y a %n semaine(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="267"/>
+        <location filename="../inpututils.cpp" line="268"/>
         <source>%n month(s) ago</source>
         <translation><numerusform>il y a %n mois</numerusform><numerusform>il y a %n mois</numerusform><numerusform>il y a %n mois</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="272"/>
+        <location filename="../inpututils.cpp" line="273"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>il y a %n année(s)</numerusform><numerusform>il y a %n année(s)</numerusform><numerusform>il y a %n année(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2257"/>
+        <location filename="../inpututils.cpp" line="2357"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform>Vous devez ajouter au minimum %n point(s) à chaque partie.</numerusform><numerusform>Vous devez ajouter au minimum %n point(s) à chaque partie.</numerusform><numerusform>Vous devez ajouter au minimum %n point(s) à chaque partie.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2261"/>
+        <location filename="../inpututils.cpp" line="2361"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform>Vous devez ajouter au minimum %n point(s).</numerusform><numerusform>Vous devez ajouter au minimum %n point(s).</numerusform><numerusform>Vous devez ajouter au minimum %n point(s).</numerusform></translation>
     </message>
@@ -664,6 +664,33 @@ Ne sera pas ajouté au projet.</translation>
     </message>
 </context>
 <context>
+    <name>MMCompass</name>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="38"/>
+        <source>N</source>
+        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <translation>N</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="40"/>
+        <source>E</source>
+        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <translation>E</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="42"/>
+        <source>S</source>
+        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="44"/>
+        <source>W</source>
+        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <translation>O</translation>
+    </message>
+</context>
+<context>
     <name>MMCreateWorkspacePage</name>
     <message>
         <location filename="../qml/account/MMCreateWorkspacePage.qml" line="56"/>
@@ -840,17 +867,17 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MMFeaturesListPage</name>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="58"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="64"/>
         <source>Active filters applied</source>
         <translation>Filtres actifs</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="59"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="65"/>
         <source>Reset</source>
         <translation>Réinitialiser</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="115"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="121"/>
         <source>Add feature</source>
         <translation>Ajouter un élément</translation>
     </message>
@@ -974,22 +1001,22 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MMFiltersDrawer</name>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="52"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="53"/>
         <source>Filters</source>
         <translation>Filtres</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="58"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="59"/>
         <source>Reset</source>
         <translation>Réinitialiser</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="93"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="94"/>
         <source>No filtering</source>
         <translation>Aucun filtre</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="203"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="204"/>
         <source>Apply filters</source>
         <translation>Filtrer</translation>
     </message>
@@ -1042,6 +1069,11 @@ Ne sera pas ajouté au projet.</translation>
         <source>Some features may be hidden by active filters</source>
         <translation>Certaines entités peuvent être masquées par les filtres actifs</translation>
     </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormGalleryEditor.qml" line="143"/>
+        <source>No images</source>
+        <translation>Pas d&apos;images</translation>
+    </message>
 </context>
 <context>
     <name>MMFormNotAvailable</name>
@@ -1093,34 +1125,42 @@ Ne sera pas ajouté au projet.</translation>
         <translation>La photo est manquante.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="118"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
         <source>Open Image</source>
         <translation>Ouvrir l&apos;image</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="122"/>
         <source>Image files (*.gif *.png *.jpg)</source>
         <translation>Fichiers d&apos;image (*.gif *.png *.jpg)</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="184"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="187"/>
         <source>Photo sketches could not be saved, please contact support.</source>
         <translation>Les annotations de la photo n&apos;ont pas été sauvegardées, merci de contacter le support.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="296"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="323"/>
         <source>Could not create directory %1.</source>
         <translation>Impossible de créer le répertoire %1.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="363"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="391"/>
         <source>Failed to process the image, photo directory resolving failed</source>
         <translation>Échec du traitement de l&apos;image, la recherche du répertoire de la photo n&apos;a pas aboutie</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="378"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="406"/>
         <source>Failed to process the image</source>
         <translation>Échec du traitement de l&apos;image.</translation>
+    </message>
+</context>
+<context>
+    <name>MMFormPhotoViewer</name>
+    <message>
+        <location filename="../qml/form/editors/MMFormPhotoViewer.qml" line="166"/>
+        <source>No image</source>
+        <translation>Pas d&apos;image</translation>
     </message>
 </context>
 <context>
@@ -1131,12 +1171,17 @@ Ne sera pas ajouté au projet.</translation>
         <translation>Certaines entités peuvent être masquées par les filtres actifs</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="177"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="119"/>
+        <source>No features</source>
+        <translation>Aucune fonctionnalité</translation>
+    </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="194"/>
         <source> more</source>
         <translation>Plus</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="220"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="237"/>
         <source>Add feature</source>
         <translation>Ajouter un élément</translation>
     </message>
@@ -1620,123 +1665,129 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MMMapController</name>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="126"/>
+        <location filename="../qml/map/MMMapController.qml" line="141"/>
         <source>Mark the geometry on the map and click record</source>
         <translation>Marquez la géométrie sur la carte et cliquez sur Enregistrer.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="155"/>
+        <location filename="../qml/map/MMMapController.qml" line="170"/>
         <source>Create line to split the selected feature</source>
         <translation>Créer une ligne pour diviser l&apos;élément sélectionné</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="172"/>
+        <location filename="../qml/map/MMMapController.qml" line="187"/>
         <source>Add points to measure distance, close the shape to measure area</source>
         <translation>Ajouter des points pour mesurer une distance, fermer le polygone pour mesurer une surface</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="179"/>
+        <location filename="../qml/map/MMMapController.qml" line="194"/>
         <source>Tap on features to add or remove from the selection</source>
         <translation>Appuyez sur les entités pour les ajouter ou les retirer de la sélection</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="185"/>
+        <location filename="../qml/map/MMMapController.qml" line="200"/>
         <source>Select a colour and start sketching on the map. Use two fingers to move or zoom the map.</source>
         <translation>Sélectionne une couleur et dessine sur la carte. Utiliser deux doigts pour se déplacer ou zoomé la carte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="631"/>
+        <location filename="../qml/map/MMMapController.qml" line="669"/>
         <source>streaming</source>
         <translation>streaming</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="707"/>
+        <location filename="../qml/map/MMMapController.qml" line="745"/>
         <source>Connecting to %1</source>
         <translation>Connexion à %1</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="721"/>
+        <location filename="../qml/map/MMMapController.qml" line="759"/>
         <source>Connected, no position</source>
         <translation>Connecté, aucune position</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="725"/>
+        <location filename="../qml/map/MMMapController.qml" line="763"/>
         <source>Unknown accuracy</source>
         <translation>Précision inconnue</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="890"/>
+        <location filename="../qml/map/MMMapController.qml" line="967"/>
+        <location filename="../qml/map/MMMapController.qml" line="1344"/>
         <source>GPS currently unavailable</source>
         <translation>GPS actuellement indisponible</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="914"/>
+        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <source>Device direction currently unavailable</source>
+        <translation>La rotation de l&apos;appareil n&apos;est pas disponible pour le moment</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="1007"/>
         <source>Choose Active Layer</source>
         <translation>Choisir la couche active</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="945"/>
+        <location filename="../qml/map/MMMapController.qml" line="1038"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>Aucune couche éditable n&apos;a été trouvée dans le projet.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="946"/>
+        <location filename="../qml/map/MMMapController.qml" line="1039"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Découvrez comment activer la digitalisation dans votre projet.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1065"/>
         <source>More options</source>
         <translation>Plus d&apos;options</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>Split geometry</source>
         <translation>Fractionner la géométrie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="989"/>
+        <location filename="../qml/map/MMMapController.qml" line="1082"/>
         <source>Add part</source>
         <translation>Ajouter une partie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1001"/>
+        <location filename="../qml/map/MMMapController.qml" line="1094"/>
         <source>Redraw geometry</source>
         <translation>Redessiner la géométrie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1013"/>
+        <location filename="../qml/map/MMMapController.qml" line="1106"/>
         <source>Streaming mode</source>
         <translation>Mode streaming</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1019"/>
+        <location filename="../qml/map/MMMapController.qml" line="1112"/>
         <source>Active</source>
         <translation>Active</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1234"/>
+        <location filename="../qml/map/MMMapController.qml" line="1471"/>
         <source>Splitting done successfully</source>
         <translation>Le fractionnement a été effectué avec succès</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1337"/>
+        <location filename="../qml/map/MMMapController.qml" line="1574"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Sélectionner un point pour commencer à modifier la géométrie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1350"/>
+        <location filename="../qml/map/MMMapController.qml" line="1587"/>
         <source>Record new geometry for the feature</source>
         <translation>Enregistrer une nouvelle géométrie pour l&apos;élément</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1371"/>
+        <location filename="../qml/map/MMMapController.qml" line="1608"/>
         <source>Add new part to the geometry</source>
         <translation>Ajouter une nouvelle partie à la géométrie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="130"/>
-        <location filename="../qml/map/MMMapController.qml" line="1468"/>
+        <location filename="../qml/map/MMMapController.qml" line="145"/>
+        <location filename="../qml/map/MMMapController.qml" line="1737"/>
         <source>GPS currently unavailable.</source>
         <translation>GPS actuellement indisponible.</translation>
     </message>
@@ -2062,22 +2113,22 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MMPreviewDrawer</name>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="156"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="158"/>
         <source>Edit</source>
         <translation>Modifier</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="162"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="164"/>
         <source>Open form</source>
         <translation>Ouvrir le formulaire</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="168"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="170"/>
         <source>Select more</source>
         <translation>Sélectionner d&apos;avantage</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="174"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="176"/>
         <source>Stake out</source>
         <translation>Piquetage</translation>
     </message>
@@ -2103,30 +2154,30 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MMProjectController</name>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="203"/>
-        <location filename="../qml/project/MMProjectController.qml" line="376"/>
+        <location filename="../qml/project/MMProjectController.qml" line="204"/>
+        <location filename="../qml/project/MMProjectController.qml" line="377"/>
         <source>Home</source>
         <translation>Accueil</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="206"/>
-        <location filename="../qml/project/MMProjectController.qml" line="385"/>
+        <location filename="../qml/project/MMProjectController.qml" line="207"/>
+        <location filename="../qml/project/MMProjectController.qml" line="386"/>
         <source>Projects</source>
         <translation>Projets</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="208"/>
-        <location filename="../qml/project/MMProjectController.qml" line="394"/>
+        <location filename="../qml/project/MMProjectController.qml" line="209"/>
+        <location filename="../qml/project/MMProjectController.qml" line="395"/>
         <source>Explore</source>
         <translation>Explorer</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="260"/>
+        <location filename="../qml/project/MMProjectController.qml" line="261"/>
         <source>Unsupported server, please contact your server administrator.</source>
         <translation>Serveur non pris en charge, veuillez contacter votre administrateur de serveur.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="467"/>
+        <location filename="../qml/project/MMProjectController.qml" line="468"/>
         <source>Download a project and start collecting.</source>
         <translation>Télécharger un projet et commencer la collecte de données</translation>
     </message>
@@ -2508,28 +2559,28 @@ Ne sera pas ajouté au projet.</translation>
         <translation>La géométrie a été ajustée pour éviter la superposition avec d&apos;autres entités.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="198"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="200"/>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="208"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="210"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="225"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="227"/>
         <source>Release</source>
         <translation>Version</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="241"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="243"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="260"/>
-        <location filename="../qml/map/MMRecordingTools.qml" line="290"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="262"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="292"/>
         <source>Record</source>
         <translation>Enregistrer</translation>
     </message>
@@ -2858,31 +2909,51 @@ Ne sera pas ajouté au projet.</translation>
     </message>
     <message>
         <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <source>Map rotation (preview)</source>
+        <translation>Rotation de la carte (aperçu)</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
+        <translation>Faites pivoter la carte avec deux doigts et suivez la direction sur votre appareil. Cette fonctionnalité est en version bêta et est susceptible de changer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <source>Send anonymous usage data</source>
+        <translation>Envoyer anonymement les données d&apos;utilisation</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
+        <translation>Aidez-nous à améliorer l&apos;application. Aucun donnée personnelle n&apos;est collectée. %1En savoir plus%2</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
         <source>About</source>
         <translation>À propos&lt;br&gt;</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="284"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
         <source>Changelog</source>
         <translation>Journal de modifications</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="294"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="304"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
         <source>Privacy policy</source>
         <translation>Politique de confidentialité</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="314"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
         <source>Terms of service</source>
         <translation>Conditions d&apos;utilisation</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="324"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
         <source>Diagnostic log</source>
         <translation>Journal de diagnostic</translation>
     </message>
@@ -3162,6 +3233,34 @@ Ne sera pas ajouté au projet.</translation>
     </message>
 </context>
 <context>
+    <name>MMUsageReportDialog</name>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="25"/>
+        <source>Help us improve Mergin Maps</source>
+        <translation>Aidez-nous à améliorer Mergin Maps</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="26"/>
+        <source>Share anonymous usage data so we can focus on the features that matter most to you. No personal or project data is ever collected.</source>
+        <translation>Partagez des données d&apos;utilisation anonymes afin que nous puissions nous concentrer sur les fonctionnalités qui comptent le plus pour vous. Aucune donnée personnelle ni relative à vos projets n&apos;est jamais collectée.</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="27"/>
+        <source>Yes, count me in</source>
+        <translation>Oui, je suis partant</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="28"/>
+        <source>No, thanks</source>
+        <translation>Non, merci </translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="32"/>
+        <source>You can change this anytime in Settings.</source>
+        <translation>Vous pouvez changer ceci n&apos;importe quand dans les Paramètres</translation>
+    </message>
+</context>
+<context>
     <name>MMWelcomeToNewDesignDialog</name>
     <message>
         <location filename="../qml/dialogs/MMWelcomeToNewDesignDialog.qml" line="20"/>
@@ -3270,115 +3369,115 @@ Ne sera pas ajouté au projet.</translation>
 <context>
     <name>MerginApi</name>
     <message>
-        <location filename="../../core/merginapi.cpp" line="255"/>
+        <location filename="../../core/merginapi.cpp" line="313"/>
         <source>Please remove some projects as the app currently
 only allows up to %1 downloaded projects.</source>
         <translation>Veuillez supprimer certains de vos projets car l&apos;application n&apos;autorise actuellement que %1 projets téléchargés.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="926"/>
+        <location filename="../../core/merginapi.cpp" line="984"/>
         <source>There is a problem with the server&apos;s SSO configuration. Contact the administrator.</source>
         <translation>Il y a un problème avec la configuration du serveur de connexion SSO. Contacter l&apos;administrateur</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="934"/>
-        <location filename="../../core/merginapi.cpp" line="994"/>
+        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1052"/>
         <source>Error getting the SSO configuration from the server</source>
         <translation>Erreur lors de l&apos;obtention de la configuration de connexion SSO du serveur</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="978"/>
-        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1036"/>
+        <location filename="../../core/merginapi.cpp" line="1050"/>
         <source>SSO is not supported for the specified domain</source>
         <translation>La connexion SSO n&apos;est pas supportée pour ce domaine spécifique</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1007"/>
-        <location filename="../../core/merginapi.cpp" line="1526"/>
+        <location filename="../../core/merginapi.cpp" line="1065"/>
+        <location filename="../../core/merginapi.cpp" line="1634"/>
         <source>Please enter a valid email</source>
         <translation>Veuillez saisir une adresse e-mail valide</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1014"/>
-        <location filename="../../core/merginapi.cpp" line="1538"/>
+        <location filename="../../core/merginapi.cpp" line="1072"/>
+        <location filename="../../core/merginapi.cpp" line="1646"/>
         <source>%1%3 Password must be at least 8 characters long and include:&lt;ul type=&quot;disc&quot;&gt;%3 Lowercase characters (a-z)%4%3 Uppercase characters (A-Z)%4%3 At least one digit (0–9) or special character%4%2%4%2</source>
         <translation>Le mot de passe doit avoir au minimum 8 caractères et contenir des minuscules, des majuscules et a minima un chiffre ou un caractère spécial.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1028"/>
+        <location filename="../../core/merginapi.cpp" line="1086"/>
         <source>Please accept Terms and Privacy Policy</source>
         <translation>Veuillez accepter les termes et la politique de confidentialité</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1060"/>
+        <location filename="../../core/merginapi.cpp" line="1118"/>
         <source>Marketing source cannot be empty</source>
         <translation>Le champ marketing ne peut être vide</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1068"/>
+        <location filename="../../core/merginapi.cpp" line="1126"/>
         <source>Industry cannot be empty</source>
         <translation>Le champ industrie ne peut être vide</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1393"/>
+        <location filename="../../core/merginapi.cpp" line="1501"/>
         <source>You don&apos;t have permission to create new projects in this workspace.</source>
         <translation>Vous ne disposez pas des droits nécessaires pour créer de nouveaux projets dans cet espace de travail.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1398"/>
+        <location filename="../../core/merginapi.cpp" line="1506"/>
         <source>Couldn&apos;t create the project. Please try again later or contact support if the problem persists.</source>
         <translation>Le projet n&apos;a pas pu être créé. Veuillez réessayer plus tard ou contacter le support si le problème persiste.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1506"/>
+        <location filename="../../core/merginapi.cpp" line="1614"/>
         <source>Registration successful</source>
         <translation>Inscription réussie</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1528"/>
-        <location filename="../../core/merginapi.cpp" line="1534"/>
-        <location filename="../../core/merginapi.cpp" line="1546"/>
+        <location filename="../../core/merginapi.cpp" line="1636"/>
+        <location filename="../../core/merginapi.cpp" line="1642"/>
+        <location filename="../../core/merginapi.cpp" line="1654"/>
         <source>Registration failed</source>
         <translation>L&apos;enregistrement a échoué</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1532"/>
+        <location filename="../../core/merginapi.cpp" line="1640"/>
         <source>This email address is already registered</source>
         <translation>Cette adresse mail est déjà enregistrée</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1557"/>
+        <location filename="../../core/merginapi.cpp" line="1665"/>
         <source>New registrations are not allowed on the selected server. Please check with your administrator.</source>
         <translation>Les nouveaux enregistrements sur le serveur sélectionné ne sont pas autorisés. Veuillez vérifier auprès de votre administrateur.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1589"/>
+        <location filename="../../core/merginapi.cpp" line="1697"/>
         <source>Workspace created</source>
         <translation>Espace de travail créé</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1957"/>
+        <location filename="../../core/merginapi.cpp" line="2065"/>
         <source>Project detached from the server</source>
         <translation>Projet séparé du serveur</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4289"/>
+        <location filename="../../core/merginapi.cpp" line="4397"/>
         <source>Workspace name contains invalid characters</source>
         <translation>L&apos;espace de travail contient des caractères invalides</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4356"/>
+        <location filename="../../core/merginapi.cpp" line="4464"/>
         <source>Workspace %1 already exists</source>
         <translation>L&apos;espace de travail %1 est déjà existant</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4462"/>
+        <location filename="../../core/merginapi.cpp" line="4570"/>
         <source>You can now close this page and return to Mergin Maps</source>
         <translation>Vous pouvez fermer cette page et revenir sur Mergin Maps</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4488"/>
-        <location filename="../../core/merginapi.cpp" line="4515"/>
+        <location filename="../../core/merginapi.cpp" line="4596"/>
+        <location filename="../../core/merginapi.cpp" line="4623"/>
         <source>SSO authorization failed</source>
         <translation>L&apos;autorisation de connexion SSO a échoué</translation>
     </message>
@@ -3514,7 +3613,7 @@ only allows up to %1 downloaded projects.</source>
         <translation>Couche de suivi non trouvée ou invalide</translation>
     </message>
     <message>
-        <location filename="../position/tracking/positiontrackingmanager.cpp" line="342"/>
+        <location filename="../position/tracking/positiontrackingmanager.cpp" line="350"/>
         <source>Failed to start tracking, please contact support</source>
         <translation>Échec de l&apos;enregistrement du suivi, veuillez contacter le service support</translation>
     </message>
@@ -3554,62 +3653,62 @@ only allows up to %1 downloaded projects.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../position/geoposition.cpp" line="138"/>
+        <location filename="../position/geoposition.cpp" line="135"/>
         <source>No data</source>
         <translation>Pas de données</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="141"/>
+        <location filename="../position/geoposition.cpp" line="138"/>
         <source>No fix</source>
         <translation>Pas de fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="144"/>
+        <location filename="../position/geoposition.cpp" line="141"/>
         <source>GPS fix, no correction data</source>
         <translation>GPS fix, pas de correction appliquée</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="147"/>
+        <location filename="../position/geoposition.cpp" line="144"/>
         <source>DGPS fix</source>
         <translation>DGPS fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="150"/>
+        <location filename="../position/geoposition.cpp" line="147"/>
         <source>PPS fix</source>
         <translation>PPS fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="153"/>
+        <location filename="../position/geoposition.cpp" line="150"/>
         <source>RTK fix</source>
         <translation>RTK fix</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="156"/>
+        <location filename="../position/geoposition.cpp" line="153"/>
         <source>RTK float</source>
         <translation>RTK float</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="159"/>
+        <location filename="../position/geoposition.cpp" line="156"/>
         <source>Estimated fix (dead reckoning)</source>
         <translation>Position approximative (calcul d&apos;estime)</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="162"/>
+        <location filename="../position/geoposition.cpp" line="159"/>
         <source>Unknown fix</source>
         <translation>Fix inconnu</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="647"/>
+        <location filename="../main.cpp" line="609"/>
         <source>Report submitted. Please contact the support</source>
         <translation>Rapport soumis. Merci de contacter le support</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="652"/>
+        <location filename="../main.cpp" line="614"/>
         <source>Failed to submit report. Please check your internet connection.</source>
         <translation>Impossible de transmettre le rapport. Merci de vérifier votre connexion à Internet</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="47"/>
+        <location filename="../../core/merginapi.cpp" line="49"/>
         <source>Synchronisation canceled</source>
         <translation>Synchronisation annulée</translation>
     </message>
@@ -3692,138 +3791,138 @@ only allows up to %1 downloaded projects.</source>
 <context>
     <name>main</name>
     <message>
-        <location filename="../qml/main.qml" line="305"/>
+        <location filename="../qml/main.qml" line="307"/>
         <source>Sync</source>
         <translation>Synchroniser</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="315"/>
+        <location filename="../qml/main.qml" line="317"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="324"/>
+        <location filename="../qml/main.qml" line="326"/>
         <source>No editable layers found.</source>
         <translation>Aucune couche éditable n&apos;a pu être trouvée.</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="330"/>
+        <location filename="../qml/main.qml" line="332"/>
         <source>Layers</source>
         <translation>Couches</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="339"/>
+        <location filename="../qml/main.qml" line="341"/>
         <source>Projects</source>
         <translation>Projets</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="347"/>
+        <location filename="../qml/main.qml" line="349"/>
         <source>Zoom to project</source>
         <translation>Se localiser</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="356"/>
+        <location filename="../qml/main.qml" line="358"/>
         <source>Map themes</source>
         <translation>Thèmes</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="365"/>
+        <location filename="../qml/main.qml" line="367"/>
         <source>Filters</source>
         <translation>Filtres</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="377"/>
+        <location filename="../qml/main.qml" line="379"/>
         <source>Position tracking</source>
         <translation>Enregistrement de la position</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="388"/>
+        <location filename="../qml/main.qml" line="390"/>
         <source>Measure</source>
         <translation>Mesure</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="394"/>
+        <location filename="../qml/main.qml" line="396"/>
         <source>Local changes</source>
         <translation>Changements locaux</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="403"/>
+        <location filename="../qml/main.qml" line="405"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="620"/>
-        <location filename="../qml/main.qml" line="628"/>
+        <location filename="../qml/main.qml" line="622"/>
+        <location filename="../qml/main.qml" line="630"/>
         <source>not tracking</source>
         <translation>Pas d&apos;enregistrement de la position</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="728"/>
+        <location filename="../qml/main.qml" line="730"/>
         <source>Delete %n feature(s)</source>
         <translation><numerusform>Supprimer %n entité(s)</numerusform><numerusform>Supprimer %n entité(s)</numerusform><numerusform>Supprimer %n entité(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="729"/>
+        <location filename="../qml/main.qml" line="731"/>
         <source>Delete %n selected feature(s)?</source>
         <translation><numerusform>Supprimer %n entité(s) sélectionnée(s) ?</numerusform><numerusform>Supprimer %n entité(s) sélectionnée(s) ?</numerusform><numerusform>Supprimer %n entité(s) sélectionnée(s) ?</numerusform></translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="731"/>
+        <location filename="../qml/main.qml" line="733"/>
         <source>Yes, I want to delete</source>
         <translation>Oui, je veux supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="732"/>
+        <location filename="../qml/main.qml" line="734"/>
         <source>No, thanks</source>
         <translation>Non merci</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="952"/>
+        <location filename="../qml/main.qml" line="954"/>
         <source>Select feature</source>
         <translation>Sélectionner une entité</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1036"/>
+        <location filename="../qml/main.qml" line="1046"/>
         <source>Somebody else is syncing, we will try again later</source>
         <translation>Quelqu&apos;un d&apos;autre est une train de synchroniser, veuillez réessayer plus tard</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1068"/>
+        <location filename="../qml/main.qml" line="1078"/>
         <source>Failed to communicate with server. Try improving your network connection.</source>
         <translation>La connexion avec le serveur a échoué. Essayez avec un meilleur réseau</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1058"/>
+        <location filename="../qml/main.qml" line="1068"/>
         <source>Up to date</source>
         <translation>À jour</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1179"/>
+        <location filename="../qml/main.qml" line="1189"/>
         <source>There were issues loading the project. %1View details%2</source>
         <translation>Il y a eu des problèmes au chargement du projet. %1 Voir les détails %2</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="855"/>
+        <location filename="../qml/main.qml" line="857"/>
         <source>Stake out is disabled because location is unavailable!</source>
         <translation>Le piquetage est désactivé car aucune position n&apos;est disponible!</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1005"/>
+        <location filename="../qml/main.qml" line="1015"/>
         <source>Successfully synchronised</source>
         <translation>Synchronisation effectuée avec succès</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1043"/>
+        <location filename="../qml/main.qml" line="1053"/>
         <source>There was an issue during synchronisation, we will try again. Click to learn more</source>
         <translation>Il y a eu un problème lors de la synchronisation, nous allons réessayer. Cliquez pour en savoir plus</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1200"/>
+        <location filename="../qml/main.qml" line="1210"/>
         <source>Could not read the project file:</source>
         <translation>Le fichier du projet n&apos;a pu être lu</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1233"/>
+        <location filename="../qml/main.qml" line="1243"/>
         <source>Press back again to quit the app</source>
         <translation>Appuyer à nouveau sur retour pour quitter l&apos;application</translation>
     </message>
