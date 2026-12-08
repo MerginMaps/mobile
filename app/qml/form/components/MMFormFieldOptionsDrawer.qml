@@ -19,24 +19,40 @@ MMComponents.MMDrawer {
 
   property string value
 
-  property bool valueCopied: false
-
   drawerHeader.title: qsTr( "More options" )
 
+  onClosed: {
+    closeTimer.stop()
+    copyDelegate.state = ""
+  }
+
   drawerContent: MMComponents.MMListDelegate {
+    id: copyDelegate
+
     width: parent.width
 
-    text: root.valueCopied ? qsTr( "The value was copied to clipboard" ) : qsTr( "Copy value" )
+    text: qsTr( "Copy value" )
     hasLine: false
-    enabled: !root.valueCopied
 
     leftContent: MMComponents.MMIcon {
-      source: root.valueCopied ? __style.doneCircleIcon : __style.cloneIcon
+      id: copyIcon
+
+      source: __style.cloneIcon
+    }
+
+    states: State {
+      name: "copied"
+
+      PropertyChanges {
+        copyDelegate.text: qsTr( "Value copied" )
+        copyDelegate.enabled: false
+        copyIcon.source: __style.doneCircleIcon
+      }
     }
 
     onClicked: {
       __inputUtils.copyToClipboard( root.value )
-      root.valueCopied = true
+      state = "copied"
       closeTimer.start()
     }
   }
@@ -44,7 +60,7 @@ MMComponents.MMDrawer {
   Timer {
     id: closeTimer
 
-    interval: 1500
+    interval: 500
     onTriggered: root.close()
   }
 }

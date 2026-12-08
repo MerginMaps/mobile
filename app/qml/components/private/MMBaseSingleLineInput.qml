@@ -182,13 +182,11 @@ MMBaseInput {
           }
         }
 
-        // TapHandler, as it cancels the long press once the finger moves (e.g. scrolling the form),
-        // TextField's pressAndHold does not
         TapHandler {
           enabled: root.optionsOnLongPress
 
           onLongPressed: {
-            if ( textFieldControl.text.trim() !== "" ) root.optionsRequested( textFieldControl.text )
+            if ( textFieldControl.text.trim() ) root.optionsRequested( textFieldControl.text )
           }
         }
       }
