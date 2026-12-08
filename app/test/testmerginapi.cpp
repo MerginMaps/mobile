@@ -171,49 +171,40 @@ void TestMerginApi::testListProjectsByName()
   QVERIFY( ourProject.remoteError.isEmpty() );
 }
 
-void TestMerginApi::testSessionCheckAfterRejectedToken()
+void TestMerginApi::testSessionExpiredAfterRejectedToken()
 {
   const QString login = mApi->userAuth()->login();
   const QString password = mApi->userAuth()->password();
 
-  // replaces the token with one the server rejects, but that has not expired locally
-  auto setRejectedToken = [this]()
+  // the rejected token signs the user out, log in again for the following tests
+  auto restoreAuth = qScopeGuard( [this, login, password]()
   {
-    mApi->userAuth()->blockSignals( true );
-    mApi->userAuth()->setAuthToken( QByteArrayLiteral( "rejected-token" ) );
-    mApi->userAuth()->setTokenExpiration( QDateTime::currentDateTimeUtc().addSecs( 3600 ) );
-    mApi->userAuth()->blockSignals( false );
-  };
+    restoreAuthAfterRejectedToken( login, password );
+  } );
 
-  QSignalSpy checkSpy( mApi, &MerginApi::sessionCheckFinished );
   QSignalSpy expiredSpy( mApi, &MerginApi::sessionExpired );
+  QSignalSpy errorSpy( mApi, &MerginApi::networkErrorOccurred );
+  QSignalSpy userInfoSpy( mApi, &MerginApi::userInfoReplyFinished );
 
-  // the stored password still works, so a new token is obtained
+  // the token expires while the request is on the way (#3261), the 401 is ignored
+  // and the token is refreshed before the next request
   setRejectedToken();
   mApi->getUserInfo();
-  QVERIFY( checkSpy.wait( TestUtils::LONG_REPLY ) );
-  QCOMPARE( checkSpy.at( 0 ).at( 0 ).toBool(), false );
-  QCOMPARE( expiredSpy.count(), 0 );
-  QVERIFY( mApi->userAuth()->hasValidToken() );
-  QVERIFY( mApi->userAuth()->authToken() != QByteArrayLiteral( "rejected-token" ) );
-
-  // the stored password is no longer accepted, like after a password change
-  setRejectedToken();
   mApi->userAuth()->blockSignals( true );
-  mApi->userAuth()->setPassword( password + QStringLiteral( "-changed" ) );
+  mApi->userAuth()->setTokenExpiration( QDateTime::currentDateTimeUtc().addSecs( -60 ) );
   mApi->userAuth()->blockSignals( false );
+  QVERIFY( userInfoSpy.wait( TestUtils::LONG_REPLY ) );
+  QCOMPARE( expiredSpy.count(), 0 );
+  QCOMPARE( errorSpy.count(), 0 );
+  QVERIFY( mApi->userAuth()->hasAuthData() );
+
+  // the token has not expired, so it was revoked, like after a password change
+  setRejectedToken();
   mApi->getUserInfo();
-  QVERIFY( checkSpy.wait( TestUtils::LONG_REPLY ) );
-  QCOMPARE( checkSpy.at( 1 ).at( 0 ).toBool(), true );
+  QVERIFY( expiredSpy.wait( TestUtils::LONG_REPLY ) );
   QCOMPARE( expiredSpy.count(), 1 );
   QVERIFY( !mApi->userAuth()->hasAuthData() );
-
-  // the expired session signed the user out, log in again for the following tests
-  TestUtils::authorizeUser( mApi, login, password );
-  QVERIFY( mApi->userAuth()->hasValidToken() );
-  QString workspace;
-  TestUtils::selectFirstWorkspace( mApi, workspace );
-  QCOMPARE( workspace, mWorkspaceName );
+  QVERIFY( mApi->userAuth()->authToken().isEmpty() );
 }
 
 void TestMerginApi::testSyncWithRejectedToken()
@@ -222,43 +213,54 @@ void TestMerginApi::testSyncWithRejectedToken()
   // private, the server lets anyone read a public project even with a rejected token
   createRemoteProject( mApiExtra, mWorkspaceName, projectName, mTestDataPath + "/" + TEST_PROJECT_NAME + "/", true, false );
 
-  // if the test fails early, log in again so the following tests do not run with the rejected token
+  // the rejected token signs the user out, log in again for the following tests
   const QString login = mApi->userAuth()->login();
   const QString password = mApi->userAuth()->password();
   auto restoreAuth = qScopeGuard( [this, login, password]()
   {
-    if ( mApi->userAuth()->authToken() == QByteArrayLiteral( "rejected-token" ) || !mApi->userAuth()->hasValidToken() )
-      TestUtils::authorizeUser( mApi, login, password );
+    restoreAuthAfterRejectedToken( login, password );
   } );
 
-  // a token the server rejects, but that has not expired locally
-  mApi->userAuth()->blockSignals( true );
-  mApi->userAuth()->setAuthToken( QByteArrayLiteral( "rejected-token" ) );
-  mApi->userAuth()->setTokenExpiration( QDateTime::currentDateTimeUtc().addSecs( 3600 ) );
-  mApi->userAuth()->blockSignals( false );
+  setRejectedToken();
 
   QSignalSpy errorSpy( mApi, &MerginApi::networkErrorOccurred );
-  QSignalSpy checkSpy( mApi, &MerginApi::sessionCheckFinished );
+  QSignalSpy expiredSpy( mApi, &MerginApi::sessionExpired );
   QSignalSpy syncSpy( mApi, &MerginApi::syncProjectFinished );
 
   mApi->pullProject( mWorkspaceName, projectName );
   QVERIFY( syncSpy.wait( TestUtils::LONG_REPLY ) );
   QCOMPARE( syncSpy.at( 0 ).at( 1 ).toBool(), false );
 
-  // the rejected token is reported as 401, not as missing permissions
+  // the rejected token is reported as 401, not as missing permissions, and is not retried
   QCOMPARE( errorSpy.count(), 1 );
   const int httpCode = errorSpy.at( 0 ).at( 2 ).toInt();
   QCOMPARE( httpCode, 401 );
-  QCOMPARE( SynchronizationError::errorType( httpCode, errorSpy.at( 0 ).at( 0 ).toString() ), SynchronizationError::Unauthorized );
+  const SynchronizationError::ErrorType errorType = SynchronizationError::errorType( httpCode, errorSpy.at( 0 ).at( 0 ).toString() );
+  QCOMPARE( errorType, SynchronizationError::Unauthorized );
+  QVERIFY( SynchronizationError::isPermanent( errorType ) );
 
-  // the stored password still works, so the app logs in again and the next sync succeeds
-  QVERIFY( checkSpy.count() == 1 || checkSpy.wait( TestUtils::LONG_REPLY ) );
-  QCOMPARE( checkSpy.at( 0 ).at( 0 ).toBool(), false );
-  QVERIFY( mApi->userAuth()->hasValidToken() );
+  // the user is signed out and asked to log in again
+  QCOMPARE( expiredSpy.count(), 1 );
+  QVERIFY( !mApi->userAuth()->hasAuthData() );
+}
 
-  mApi->pullProject( mWorkspaceName, projectName );
-  QVERIFY( syncSpy.wait( TestUtils::LONG_REPLY * 5 ) );
-  QCOMPARE( syncSpy.at( 1 ).at( 1 ).toBool(), true );
+void TestMerginApi::setRejectedToken()
+{
+  // a token the server rejects, but that has not expired locally
+  mApi->userAuth()->blockSignals( true );
+  mApi->userAuth()->setAuthToken( QByteArrayLiteral( "rejected-token" ) );
+  mApi->userAuth()->setTokenExpiration( QDateTime::currentDateTimeUtc().addSecs( 3600 ) );
+  mApi->userAuth()->blockSignals( false );
+}
+
+void TestMerginApi::restoreAuthAfterRejectedToken( const QString &login, const QString &password )
+{
+  if ( mApi->userAuth()->hasAuthData() && mApi->userAuth()->authToken() != QByteArrayLiteral( "rejected-token" ) )
+    return;
+
+  TestUtils::authorizeUser( mApi, login, password );
+  QString workspace;
+  TestUtils::selectFirstWorkspace( mApi, workspace );
 }
 
 /**

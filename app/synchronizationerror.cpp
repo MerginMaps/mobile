@@ -59,8 +59,6 @@ bool SynchronizationError::isPermanent( ErrorType errorType )
       [[fallthrough]];
     case VersionMismatch:
       [[fallthrough]];
-    case Unauthorized:
-      [[fallthrough]];
     case ServerError: return false;
 
     default: return true;
