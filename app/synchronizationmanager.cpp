@@ -304,15 +304,8 @@ void SynchronizationManager::onProjectSyncFailure(
     process.retriesCount = process.retriesCount + 1;
     process.awaitsRetry = true;
 
-    QTimer::singleShot( mSyncRetryIntervalSeconds, this, [this, projectFullName, error]()
+    QTimer::singleShot( mSyncRetryIntervalSeconds, this, [this, projectFullName]()
     {
-      // MerginApi logs in again after a rejected token, retry only if that succeeded
-      if ( error == SynchronizationError::Unauthorized && !mMerginApi->userAuth()->hasValidToken() )
-      {
-        mSyncProcesses.remove( projectFullName );
-        return;
-      }
-
       LocalProject project = mMerginApi->getLocalProject( projectFullName );
       syncProject( project );
     } );

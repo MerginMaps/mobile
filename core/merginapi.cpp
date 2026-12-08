@@ -1436,8 +1436,6 @@ void MerginApi::authorizeFinished()
   QNetworkReply *r = qobject_cast<QNetworkReply *>( sender() );
   Q_ASSERT( r );
 
-  bool sessionWasExpired = false;
-
   if ( r->error() == QNetworkReply::NoError )
   {
     CoreUtils::log( "auth", QStringLiteral( "Success" ) );
@@ -1472,16 +1470,7 @@ void MerginApi::authorizeFinished()
       // our user got blocked on the server by admin or owner
       // lets show error to user and let him try different credentials
       emit authFailed();
-
-      // the session expired dialog explains it when checking the session
-      if ( mUserAuth->isSessionCheckPending() )
-      {
-        sessionWasExpired = true;
-      }
-      else
-      {
-        emit notifyError( serverMsg );
-      }
+      emit notifyError( serverMsg );
 
       mUserAuth->blockSignals( true );
       mUserAuth->setLogin( QString() );
@@ -1499,22 +1488,6 @@ void MerginApi::authorizeFinished()
 
     // in case of any error, just clean token and request new one
     mUserAuth->clearTokenData();
-  }
-
-  if ( mUserAuth->isSessionCheckPending() )
-  {
-    mUserAuth->setSessionCheckPending( false );
-    if ( mUserAuth->hasValidToken() )
-      mUserAuth->setLastVerifiedToken( mUserAuth->authToken() );
-
-    if ( sessionWasExpired )
-    {
-      CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Session expired, the stored password is no longer valid" ) );
-      // sign out completely, so the cached user info (like the avatar) does not stay
-      clearAuth();
-      emit sessionExpired();
-    }
-    emit sessionCheckFinished( sessionWasExpired );
   }
 
   if ( mAuthLoopEvent.isRunning() )
@@ -1717,7 +1690,8 @@ bool MerginApi::validateAuth()
         emit ssoLoginExpired();
         return false;
       case MerginUserAuth::AuthMethod::Password:
-        return refreshAuthToken();
+        refreshAuthToken();
+        return true;
     }
   }
 
@@ -3242,23 +3216,9 @@ void MerginApi::getUserInfoFinished()
     QString message = QStringLiteral( "Network API error: %1(): %2. %3" ).arg( QStringLiteral( "getUserInfo" ), r->errorString(), serverMsg );
     CoreUtils::log( "user info", QStringLiteral( "FAILED - %1" ).arg( message ) );
 
-    // This is an ugly fix for #3261: if the user was logged in, but the token was already expired
-    // (e.g. when starting the app the next day), the flow of network requests and handlers gets
-    // confused because of mAuthLoopEvent involved when re-authenticating user to get new token.
-    // We end up requesting user info even with expired token, which of course fails with HTTP code 401
-    // and user gets "Authentication information is missing or invalid." notification - this code
-    // prevents that. The correct solution is to get rid of the QEventLoop and to have more rigorous
-    // flow of network requests.
-    static bool firstTimeExpiredTokenAnd401 = true;
-    const bool isUnauthorized = r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt() == 401;
-    const bool sessionPossiblyRevoked = isUnauthorized && mUserAuth->hasValidToken() && mUserAuth->authToken() != mUserAuth->lastVerifiedToken();
-
-    if ( firstTimeExpiredTokenAnd401 && isUnauthorized &&
-         !mUserAuth->authToken().isEmpty() && mUserAuth->tokenExpiration() < QDateTime().currentDateTimeUtc() )
-    {
-      firstTimeExpiredTokenAnd401 = false;
-    }
-    else if ( sessionPossiblyRevoked )
+    // A token that has not expired yet was revoked, like after a password change.
+    // An expired one is ignored, it is refreshed before the next request (see #3261).
+    if ( r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt() == 401 )
     {
       handleRejectedToken();
     }
@@ -3641,61 +3601,35 @@ MerginProjectsList MerginApi::parseProjectsFromJson( const QJsonDocument &doc )
   return result;
 }
 
-bool MerginApi::verifySession()
-{
-  if ( mUserAuth->authMethod() != MerginUserAuth::AuthMethod::Password || !mUserAuth->hasAuthData() )
-    return false;
-
-  if ( !mUserAuth->isSessionCheckPending() )
-  {
-    CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the current token, logging in again to check the session" ) );
-    mUserAuth->setSessionCheckPending( true );
-    mUserAuth->clearTokenData();
-    authorize( mUserAuth->login(), mUserAuth->password() );
-  }
-
-  return true;
-}
-
-bool MerginApi::refreshAuthToken()
+void MerginApi::refreshAuthToken()
 {
   switch ( mUserAuth->authMethod() )
   {
     case MerginUserAuth::AuthMethod::SSO:
       // refresh tokens not implemented yet
-      return true;
+      return;
     case MerginUserAuth::AuthMethod::Password:
       if ( !mUserAuth->hasAuthData() )
       {
         CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Can not refresh token, missing credentials" ) );
-        return true;
-      }
-
-      // a session check is already logging in again, wait for it instead of logging in a second time
-      if ( mUserAuth->isSessionCheckPending() )
-      {
-        if ( !mAuthLoopEvent.isRunning() )
-          mAuthLoopEvent.exec();
-        // the expired session signed the user out
-        return mUserAuth->hasAuthData();
+        return;
       }
 
       if ( !mUserAuth->hasValidToken() )
       {
         CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Token has expired or is empty, requesting new one" ) );
-        // the stored password is rejected if it was changed since the last login
-        mUserAuth->setSessionCheckPending( true );
         authorize( mUserAuth->login(), mUserAuth->password() );
         mAuthLoopEvent.exec();
-        return mUserAuth->hasAuthData();
       }
   }
-
-  return true;
 }
 
 void MerginApi::handleRejectedToken()
 {
+  // an expired token is refreshed before the next request, and after signing out there is no token
+  if ( !mUserAuth->hasValidToken() )
+    return;
+
   switch ( mUserAuth->authMethod() )
   {
     case MerginUserAuth::AuthMethod::SSO:
@@ -3705,7 +3639,10 @@ void MerginApi::handleRejectedToken()
       emit ssoLoginExpired();
       return;
     case MerginUserAuth::AuthMethod::Password:
-      verifySession();
+      CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the token, the session ended, signing out" ) );
+      // sign out completely, so the cached user info (like the avatar) does not stay
+      clearAuth();
+      emit sessionExpired();
       return;
   }
 }

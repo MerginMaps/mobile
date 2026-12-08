@@ -646,13 +646,6 @@ class MerginApi: public QObject
     Q_INVOKABLE void reloadProjectRole( const QString &projectFullName );
 
     /**
-     * Logs in again with the stored login and password, used when the server rejects a token that has not expired yet.
-     * Emits sessionExpired() if the password is no longer accepted and sessionCheckFinished() in any case.
-     * Returns false if the session can not be checked, like for SSO or without stored credentials.
-     */
-    bool verifySession();
-
-    /**
      * Returns the network manager used for Mergin API requests
      */
     QNetworkAccessManager *networkManager() const
@@ -723,7 +716,6 @@ class MerginApi: public QObject
     void authRequested();
     void ssoLoginExpired();
     void sessionExpired();
-    void sessionCheckFinished( bool sessionExpired );
     void authChanged();
     void authFailed();
     void registrationSucceeded();
@@ -922,12 +914,10 @@ class MerginApi: public QObject
 
     //! Refreshes auth token if it is expired. It does a blocking call to authorize.
     //! Works only when login, password and token is set in UserAuth. Does nothing if using SSO.
-    //! Returns false only when the stored password was rejected and the user got signed out,
-    //! true otherwise (including cases where nothing needed to be done).
-    bool refreshAuthToken();
+    void refreshAuthToken();
 
-    //! Reacts to the server rejecting the token of a project request with 401, like after a password change.
-    //! Logs in again with the stored password, or asks for a new SSO login.
+    //! Reacts to the server rejecting a token that has not expired yet with 401, like after a password change.
+    //! Signs out a user logged in with password and emits sessionExpired(), or asks for a new SSO login.
     void handleRejectedToken();
 
     /**
