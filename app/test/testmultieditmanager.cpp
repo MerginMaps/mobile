@@ -93,6 +93,7 @@ void TestMultiEditManager::testDeleteSelectedFeaturesWithCompositionChildren()
   QCOMPARE( static_cast<int>( layers.main->featureCount() ), 0 );
   QCOMPARE( static_cast<int>( layers.sub->featureCount() ), 0 );
   QCOMPARE( static_cast<int>( layers.subsub->featureCount() ), 0 );
+  QVERIFY( !layers.main->isEditable() && !layers.sub->isEditable() && !layers.subsub->isEditable() );
 
   QgsProject::instance()->clear();
 }

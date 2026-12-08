@@ -36,7 +36,7 @@
 #include "qgsexpressioncontextutils.h"
 #include "qgsrelation.h"
 #include "inpututils.h"
-#include "linkedfeatures.h"
+#include "featuresutils.h"
 #include "coreutils.h"
 #include "mixedattributevalue.h"
 
@@ -1172,7 +1172,7 @@ AttributeFormProxyModel *AttributeController::attributeFormProxyModelForTab( int
   }
 }
 
-bool AttributeController::deleteFeature( bool deleteAllLinkedFeatures )
+bool AttributeController::deleteFeature( bool deleteAssociatedChildren )
 {
   if ( !mFeatureLayerPair.layer() )
     return false;
@@ -1190,10 +1190,10 @@ bool AttributeController::deleteFeature( bool deleteAllLinkedFeatures )
   {
     rv = mFeatureLayerPair.layer()->rollBack();
   }
-  else if ( deleteAllLinkedFeatures )
+  else if ( deleteAssociatedChildren )
   {
     // QGIS's cascade delete only covers composition relations, so discarding stays custom
-    if ( !LinkedFeatures::deleteAllLinkedChildFeatures( mFeatureLayerPair.layer(), { mFeatureLayerPair.feature().id() } ) )
+    if ( !FeaturesUtils::deleteAssociatedChildren( mFeatureLayerPair.layer(), { mFeatureLayerPair.feature().id() } ) )
     {
       rv = false;
     }
@@ -1209,8 +1209,7 @@ bool AttributeController::deleteFeature( bool deleteAllLinkedFeatures )
     mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id(), &ctx );
     // the return value above is unreliable with diamond-shaped relations, so don't check it
 
-    // ctx.handledLayers() misses nested cascades, so walk the composition tree ourselves instead
-    rv = LinkedFeatures::commitCascadedChildren( mFeatureLayerPair.layer(), LinkedFeatures::editedCompositionLayers( mFeatureLayerPair.layer() ) ) && commit();
+    rv = FeaturesUtils::commitCascadedChildren( mFeatureLayerPair.layer(), FeaturesUtils::cascadeDeletedLayers( ctx ) ) && commit();
   }
 
   if ( !isDeleted || !rv )
@@ -1239,7 +1238,7 @@ bool AttributeController::hasCompositionChildren() const
   for ( const QgsVectorLayerJoinInfo &join : joins )
   {
     if ( join.hasCascadedDelete() )
-      return LinkedFeatures::hasCompositionChildren( layer, mFeatureLayerPair.feature().id() );
+      return FeaturesUtils::hasCompositionChildren( layer, mFeatureLayerPair.feature().id() );
   }
 
   QgsVectorLayerUtils::QgsDuplicateFeatureContext ctx;

@@ -117,8 +117,8 @@ class  AttributeController : public QObject
     AttributeTabProxyModel *attributeTabProxyModel() const;
     AttributeFormProxyModel *attributeFormProxyModelForTab( int tabRow ) const;
 
-    //! Deletes the feature and its composition children; \a deleteAllLinkedFeatures also deletes features linked by any relation, for discarding a new feature
-    Q_INVOKABLE bool deleteFeature( bool deleteAllLinkedFeatures = false );
+    //! Deletes the feature and its composition children; \a deleteAssociatedChildren also deletes features linked by any relation, for discarding a new feature
+    Q_INVOKABLE bool deleteFeature( bool deleteAssociatedChildren = false );
 
     bool hasCompositionChildren() const;
 

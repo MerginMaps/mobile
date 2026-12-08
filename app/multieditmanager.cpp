@@ -20,7 +20,7 @@
 #include "qgsproject.h"
 #include "qgis.h"
 #include "coreutils.h"
-#include "linkedfeatures.h"
+#include "featuresutils.h"
 
 
 MultiEditManager::MultiEditManager( QObject *parent )
@@ -179,8 +179,7 @@ void MultiEditManager::deleteSelectedFeatures()
   mLayer->deleteFeatures( fids, &ctx );
   // the return value above is unreliable with diamond-shaped relations, so don't check it
 
-  // ctx.handledLayers() misses nested cascades, so walk the composition tree ourselves instead
-  if ( !LinkedFeatures::commitCascadedChildren( mLayer, LinkedFeatures::editedCompositionLayers( mLayer ) ) )
+  if ( !FeaturesUtils::commitCascadedChildren( mLayer, FeaturesUtils::cascadeDeletedLayers( ctx ) ) )
   {
     CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Could not delete linked features of selected features from %1" ).arg( mLayer->name() ) );
     return;
@@ -211,7 +210,7 @@ bool MultiEditManager::selectedFeaturesHaveCompositionChildren() const
     {
       for ( QgsFeatureId fid : fids )
       {
-        if ( LinkedFeatures::hasCompositionChildren( mLayer, fid ) )
+        if ( FeaturesUtils::hasCompositionChildren( mLayer, fid ) )
           return true;
       }
       return false;

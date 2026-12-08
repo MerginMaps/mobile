@@ -57,6 +57,7 @@ set(MM_SRCS
     compass.cpp
     featurelayerpair.cpp
     featuresmodel.cpp
+    featuresutils.cpp
     fieldsmodel.cpp
     filter/uniquevaluesfiltermodel.cpp
     filter/valuemapfiltermodel.cpp
@@ -70,7 +71,6 @@ set(MM_SRCS
     inputhelp.cpp
     inputprojutils.cpp
     inpututils.cpp
-    linkedfeatures.cpp
     inpututils_p.cpp
     invitationsmodel.cpp
     invitationsproxymodel.cpp
@@ -156,6 +156,7 @@ set(MM_HDRS
     enumhelper.h
     featurelayerpair.h
     featuresmodel.h
+    featuresutils.h
     fieldsmodel.h
     filter/uniquevaluesfiltermodel.h
     filter/valuemapfiltermodel.h
@@ -169,7 +170,6 @@ set(MM_HDRS
     inputhelp.h
     inputprojutils.h
     inpututils.h
-    linkedfeatures.h
     inpututils_p.h
     invitationsmodel.h
     invitationsproxymodel.h

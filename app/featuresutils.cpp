@@ -7,14 +7,14 @@
  *                                                                         *
  ***************************************************************************/
 
-#include "linkedfeatures.h"
+#include "featuresutils.h"
 #include "coreutils.h"
 
 #include "qgsproject.h"
 #include "qgsrelationmanager.h"
 #include "qgsvectorlayer.h"
 
-bool LinkedFeatures::hasCompositionChildren( QgsVectorLayer *layer, QgsFeatureId fid )
+bool FeaturesUtils::hasCompositionChildren( QgsVectorLayer *layer, QgsFeatureId fid )
 {
   if ( !layer || !layer->project() )
     return false;
@@ -41,7 +41,7 @@ bool LinkedFeatures::hasCompositionChildren( QgsVectorLayer *layer, QgsFeatureId
   return false;
 }
 
-bool LinkedFeatures::commitCascadedChildren( QgsVectorLayer *layer, const QList<QgsVectorLayer *> &handledLayers )
+bool FeaturesUtils::commitCascadedChildren( QgsVectorLayer *layer, const QList<QgsVectorLayer *> &handledLayers )
 {
   QList<QgsVectorLayer *> childLayers;
   for ( QgsVectorLayer *handledLayer : handledLayers )
@@ -81,40 +81,34 @@ bool LinkedFeatures::commitCascadedChildren( QgsVectorLayer *layer, const QList<
   return true;
 }
 
-QList<QgsVectorLayer *> LinkedFeatures::editedCompositionLayers( QgsVectorLayer *layer )
+QList<QgsVectorLayer *> FeaturesUtils::cascadeDeletedLayers( const QgsVectorLayer::DeleteContext &context )
 {
-  QList<QgsVectorLayer *> editedLayers;
-  const QList<QgsVectorLayer *> compositionLayers = compositionLayerTree( layer );
-  for ( QgsVectorLayer *compositionLayer : compositionLayers )
-  {
-    if ( compositionLayer->isEditable() )
-      editedLayers << compositionLayer;
-  }
-  return editedLayers;
-}
+  QList<QgsVectorLayer *> layers = context.handledLayers( false );
+  if ( !context.project )
+    return layers;
 
-QList<QgsVectorLayer *> LinkedFeatures::compositionLayerTree( QgsVectorLayer *layer )
-{
-  QList<QgsVectorLayer *> layers = { layer };
-  for ( int i = 0; i < layers.size(); ++i )
+  // QGIS lists a layer only if it is the parent of a relation, so the last layers of the cascade are missing,
+  // see https://github.com/qgis/QGIS/issues/68495. Their parents are listed, so add their edited composition children.
+  // TODO: remove once the QGIS version we build against has the fix
+  const QList<QgsVectorLayer *> handledLayers = layers;
+  for ( QgsVectorLayer *handledLayer : handledLayers )
   {
-    QgsVectorLayer *currentLayer = layers.at( i );
-    if ( !currentLayer->project() )
-      continue;
-
-    const QList<QgsRelation> relations = currentLayer->project()->relationManager()->referencedRelations( currentLayer );
+    const QList<QgsRelation> relations = context.project->relationManager()->referencedRelations( handledLayer );
     for ( const QgsRelation &relation : relations )
     {
       QgsVectorLayer *childLayer = relation.referencingLayer();
-      if ( relation.strength() == Qgis::RelationshipStrength::Composition && childLayer && !layers.contains( childLayer ) )
+      if ( relation.strength() == Qgis::RelationshipStrength::Composition && childLayer &&
+           childLayer->isModified() && !layers.contains( childLayer ) )
+      {
         layers << childLayer;
+      }
     }
   }
 
   return layers;
 }
 
-bool LinkedFeatures::deleteAllLinkedChildFeatures( QgsVectorLayer *layer, const QgsFeatureIds &fids )
+bool FeaturesUtils::deleteAssociatedChildren( QgsVectorLayer *layer, const QgsFeatureIds &fids )
 {
   if ( !layer || fids.isEmpty() )
     return false;
@@ -166,7 +160,7 @@ bool LinkedFeatures::deleteAllLinkedChildFeatures( QgsVectorLayer *layer, const 
   return commitCascadedChildren( layer, editedLayers );
 }
 
-void LinkedFeatures::collectFeatures( QgsVectorLayer *layer, const QgsFeatureIds &fids, QHash<QgsVectorLayer *, QgsFeatureIds> &features )
+void FeaturesUtils::collectFeatures( QgsVectorLayer *layer, const QgsFeatureIds &fids, QHash<QgsVectorLayer *, QgsFeatureIds> &features )
 {
   // skipping already collected features also stops cyclic relations
   const QgsFeatureIds newFids = fids - features.value( layer );
