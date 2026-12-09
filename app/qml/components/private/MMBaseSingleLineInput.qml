@@ -95,6 +95,14 @@ MMBaseInput {
 
     radius: __style.radius12
 
+    TapHandler {
+      enabled: root.optionsOnLongPress
+
+      onLongPressed: {
+        if ( textFieldControl.text.trim() ) root.optionsRequested( textFieldControl.text )
+      }
+    }
+
     RowLayout {
       anchors.fill: parent
 
@@ -176,17 +184,12 @@ MMBaseInput {
 
         onPreeditTextChanged: if( __androidUtils.isAndroid ) Qt.inputMethod.commit() // to avoid Android's unconfirmed text
 
+        // let the press through to the TapHandler above, see optionsOnLongPress
+        onPressed: function( event ) { event.accepted = !root.optionsOnLongPress }
+
         onReleased: {
           if ( root.editState !== "readOnly" ) {
             root.textClicked()
-          }
-        }
-
-        TapHandler {
-          enabled: root.optionsOnLongPress
-
-          onLongPressed: {
-            if ( textFieldControl.text.trim() ) root.optionsRequested( textFieldControl.text )
           }
         }
       }
