@@ -27,6 +27,7 @@ Dialog {
 
   property string photoUrl: ""
   property PhotoSketchingController controller
+  readonly property bool isLandscape: width > height
 
   // asks for a blank image of the canvas size in pixels, again after rotating while nothing is drawn
   signal blankCanvasRequested( int width, int height )
@@ -106,9 +107,9 @@ Dialog {
       id: container
 
       // smaller margin in landscape leaves more height to the canvas
-      readonly property real canvasTopMargin: root.height > root.width ? __style.margin20 : __style.margin8
-      // width to height, close to the signature preview in the form, wider in landscape
-      readonly property real canvasRatio: root.width > root.height ? 2.5 : 2
+      readonly property real canvasTopMargin: root.isLandscape ? __style.margin8 : __style.margin20
+      // width to height, square in portrait, wider in landscape
+      readonly property real canvasRatio: root.isLandscape ? 2.5 : 1
       readonly property real fullWidthHeight: canvasTopMargin + width / canvasRatio
 
       Layout.fillWidth: true
@@ -151,7 +152,7 @@ Dialog {
           Rectangle {
             // guide line, not part of the saved image
             x: canvas.drawingArea.x + canvas.drawingArea.width * 0.1
-            y: canvas.drawingArea.y + canvas.drawingArea.height * 2 / 3
+            y: root.isLandscape ? canvas.drawingArea.y + canvas.drawingArea.height * 2 / 3 : canvas.drawingArea.y + canvas.drawingArea.height * 3 / 4
 
             width: canvas.drawingArea.width * 0.8
             height: 2 * __dp
