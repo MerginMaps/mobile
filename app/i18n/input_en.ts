@@ -313,12 +313,12 @@ Won&apos;t be added to the project.</source>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="239"/>
+        <location filename="../inpututils.cpp" line="240"/>
         <source>just now</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="244"/>
+        <location filename="../inpututils.cpp" line="245"/>
         <source>%n minute(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -326,7 +326,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="249"/>
+        <location filename="../inpututils.cpp" line="250"/>
         <source>%n hour(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -334,8 +334,8 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="253"/>
-        <location filename="../inpututils.cpp" line="258"/>
+        <location filename="../inpututils.cpp" line="254"/>
+        <location filename="../inpututils.cpp" line="259"/>
         <source>%n day(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -343,7 +343,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="263"/>
+        <location filename="../inpututils.cpp" line="264"/>
         <source>%n week(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -351,7 +351,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="268"/>
+        <location filename="../inpututils.cpp" line="269"/>
         <source>%n month(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -359,7 +359,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="273"/>
+        <location filename="../inpututils.cpp" line="274"/>
         <source>%n year(s) ago</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -367,7 +367,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2357"/>
+        <location filename="../inpututils.cpp" line="2358"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -375,7 +375,7 @@ Won&apos;t be added to the project.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2361"/>
+        <location filename="../inpututils.cpp" line="2362"/>
         <source>You need to add at least %n point(s).</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -693,25 +693,25 @@ Won&apos;t be added to the project.</source>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="38"/>
         <source>N</source>
-        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <extracomment>North in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="40"/>
         <source>E</source>
-        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <extracomment>East in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="42"/>
         <source>S</source>
-        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <extracomment>South in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="44"/>
         <source>W</source>
-        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <extracomment>West in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1799,28 +1799,28 @@ Won&apos;t be added to the project.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1471"/>
+        <location filename="../qml/map/MMMapController.qml" line="1472"/>
         <source>Splitting done successfully</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1574"/>
+        <location filename="../qml/map/MMMapController.qml" line="1575"/>
         <source>Select some point to start editing the geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1587"/>
+        <location filename="../qml/map/MMMapController.qml" line="1588"/>
         <source>Record new geometry for the feature</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1608"/>
+        <location filename="../qml/map/MMMapController.qml" line="1609"/>
         <source>Add new part to the geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/map/MMMapController.qml" line="145"/>
-        <location filename="../qml/map/MMMapController.qml" line="1737"/>
+        <location filename="../qml/map/MMMapController.qml" line="1738"/>
         <source>GPS currently unavailable.</source>
         <translation type="unfinished"></translation>
     </message>
