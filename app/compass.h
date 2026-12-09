@@ -62,9 +62,6 @@ class Compass: public QObject
     //! Returns the smoothed azimuth in degrees, in range (-180, 180]
     qreal smoothedAzimuth() const;
 
-    //! Converts QRotationReading::z (counter-clockwise, 0 at north) to an azimuth in degrees, in range (-180, 180]
-    static qreal azimuthFromRotation( qreal rotationZ );
-
     //! Returns \a direction (in degrees) in range [0, 360)
     static qreal normalizedDirection( qreal direction );
 

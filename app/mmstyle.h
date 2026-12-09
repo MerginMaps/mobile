@@ -95,6 +95,7 @@ class MMStyle: public QObject
     // Colors - others
     Q_PROPERTY( QColor shadowColor READ shadowColor CONSTANT )
     Q_PROPERTY( QColor snappingColor READ snappingColor CONSTANT )
+    Q_PROPERTY( QColor highlightRedColor READ highlightRedColor CONSTANT )
 
     // Icons
     Q_PROPERTY( QUrl linkIcon READ linkIcon CONSTANT )
@@ -398,6 +399,7 @@ class MMStyle: public QObject
     static QColor negativeUltraLightColor() {return QColor::fromString( "#FEFAF9" );}
     static QColor informativeColor() {return QColor::fromString( "#BEDAF0" );}
     static QColor snappingColor() {return QColor::fromString( "#BD74FF" );}
+    static QColor highlightRedColor() {return QColor::fromString( "#D2292B" );}
 
     static QColor photoSketchingBlackColor() {return QColor::fromString( "#12181F" );}
     static QColor photoSketchingWhiteColor() {return QColor::fromString( "#FFFFFF" );}

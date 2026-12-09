@@ -38,6 +38,7 @@
 #include <QtTest/QtTest>
 #include <QtCore/QObject>
 #include <QTemporaryDir>
+#include <array>
 #include <QTranslator>
 #include <QUrl>
 
@@ -1809,14 +1810,6 @@ void TestUtilsFunctions::testCompassSmoothing()
     return azimuth < 0 ? azimuth + 360 : azimuth;
   };
 
-  // rotation (counter-clockwise) becomes a clockwise azimuth in (-180, 180]
-  QCOMPARE( Compass::azimuthFromRotation( 0 ), 0.0 );
-  QCOMPARE( Compass::azimuthFromRotation( -90 ), 90.0 ); // east
-  QCOMPARE( Compass::azimuthFromRotation( 90 ), -90.0 ); // west
-  QCOMPARE( Compass::azimuthFromRotation( 180 ), 180.0 );
-  QCOMPARE( Compass::azimuthFromRotation( -180 ), 180.0 );
-  QCOMPARE( Compass::azimuthFromRotation( 10 ), -10.0 );
-
   // the first azimuth is taken as it is
   {
     Compass compass;
@@ -1901,10 +1894,103 @@ void TestUtilsFunctions::testCompassNormalizedDirection()
   {
     for ( const int userOrientation : userOrientations )
     {
-      const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( rotation ) + userOrientation );
+      const qreal direction = Compass::normalizedDirection( InputUtils::azimuthFromRotation( 0, 0, rotation, userOrientation ) );
       QVERIFY2( direction >= 0 && direction < 360, qPrintable( QString::number( direction ) ) );
     }
   }
+}
+
+void TestUtilsFunctions::testCompassAzimuthFromRotation()
+{
+  // flat: counter-clockwise rotation, clockwise azimuth
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 0, 0 ), 0, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, -90, 0 ), 90, 1e-9 ) ); // east
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 90, 0 ), -90, 1e-9 ) ); // west
+  QVERIFY( qgsDoubleNear( std::abs( InputUtils::azimuthFromRotation( 0, 0, 180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( std::abs( InputUtils::azimuthFromRotation( 0, 0, -180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 10, 0 ), -10, 1e-9 ) );
+
+  // Pose: spin around the screen normal (leaning sideways when upright), roll around the device top, tilt of the top
+  // up, heading of the top. Returns the Qt Android reading.
+  struct Angles { qreal x; qreal y; qreal z; };
+  const auto readingForPose = []( qreal headingDeg, qreal tiltDeg, qreal rollDeg, qreal spinDeg ) -> Angles
+  {
+    const qreal h = qDegreesToRadians( headingDeg );
+    const qreal t = qDegreesToRadians( tiltDeg );
+    const qreal r = qDegreesToRadians( rollDeg );
+    const qreal s = qDegreesToRadians( spinDeg );
+
+    // device axes as east, north, up; flat with the top to north before the pose
+    const auto pose = [&]( qreal x0, qreal y0, qreal z )
+    {
+      const qreal x = x0 * std::cos( s ) + y0 * std::sin( s );
+      const qreal y = -x0 * std::sin( s ) + y0 * std::cos( s );
+      const qreal x1 = x * std::cos( r ) + z * std::sin( r );
+      const qreal z1 = -x * std::sin( r ) + z * std::cos( r );
+      const qreal y2 = y * std::cos( t ) - z1 * std::sin( t );
+      const qreal z2 = y * std::sin( t ) + z1 * std::cos( t );
+      return std::array<qreal, 3> { x1 *std::cos( h ) + y2 *std::sin( h ), -x1 *std::sin( h ) + y2 *std::cos( h ), z2 };
+    };
+    const auto X = pose( 1, 0, 0 );
+    const auto Y = pose( 0, 1, 0 );
+    const auto Z = pose( 0, 0, 1 );
+
+    // SensorManager.getOrientation(), as in Qt androidrotation.cpp
+    const qreal R1 = Y[0], R4 = Y[1], R6 = X[2], R7 = Y[2], R8 = Z[2];
+    const qreal azimuth = std::atan2( R1, R4 );
+    const qreal pitch = std::asin( -R7 );
+    const qreal roll = std::atan2( -R6, R8 );
+    return { -qRadiansToDegrees( pitch ), qRadiansToDegrees( roll ), -qRadiansToDegrees( azimuth ) };
+  };
+
+  const auto check = [&]( qreal headingDeg, qreal tiltDeg, qreal rollDeg, qreal spinDeg, int userOrientation, qreal expected, qreal tolerance = 0.01 )
+  {
+    const Angles a = readingForPose( headingDeg, tiltDeg, rollDeg, spinDeg );
+    const qreal direction = Compass::normalizedDirection( InputUtils::azimuthFromRotation( a.x, a.y, a.z, userOrientation ) );
+    const qreal diff = std::abs( std::remainder( direction - expected, 360.0 ) );
+    QVERIFY2( diff < tolerance, qPrintable( QStringLiteral( "heading %1 tilt %2 roll %3 spin %4 ui %5: got %6, expected %7" )
+                                            .arg( headingDeg ).arg( tiltDeg ).arg( rollDeg ).arg( spinDeg ).arg( userOrientation ).arg( direction ).arg( expected ) ) );
+  };
+
+  for ( int heading = -180; heading < 360; heading += 30 )
+  {
+    // flat: the top; rolled to a side the back starts to count a little (0.3 degrees at 10 degrees)
+    check( heading, 0, 0, 0, 0, heading );
+    check( heading, 0, 10, 0, 0, heading, 0.5 );
+    check( heading, 0, -10, 0, 0, heading, 0.5 );
+
+    // tilted up to upright and past it: the back, no flip
+    for ( const qreal tilt : { 30.0, 60.0, 85.0, 89.0, 89.9, 91.0, 95.0, 120.0 } )
+      check( heading, tilt, 0, 0, 0, heading );
+
+    // upright and leaning sideways: still the back
+    for ( const qreal spin : { -60.0, -30.0, -10.0, 10.0, 30.0, 60.0 } )
+      check( heading, 90, 0, spin, 0, heading );
+    check( heading, 80, 0, 10, 0, heading, 0.5 ); // not fully upright: 0.3 degrees off
+    check( heading, 80, 0, -10, 0, heading, 0.5 );
+
+    // flat, UI rotated: the UI top
+    check( heading, 0, 0, 0, 90, heading + 90 );
+    check( heading, 0, 0, 0, 270, heading - 90 );
+    check( heading, 0, 0, 0, 180, heading + 180 );
+
+    // landscape upright, also with the UI locked in portrait: the back
+    check( heading, 0, -90, 0, 90, heading + 90 );
+    check( heading, 0, 90, 0, 270, heading - 90 );
+    // 1 degree from vertical the UI top counts a little (0.02 degrees)
+    for ( const qreal roll : { -91.0, -90.0, -89.0 } )
+      check( heading, 0, roll, 0, 0, heading + 90, 0.1 );
+    for ( const qreal roll : { 89.0, 90.0, 91.0 } )
+      check( heading, 0, roll, 0, 0, heading - 90, 0.1 );
+    check( heading, 0, -80, 0, 0, heading + 90, 2 ); // 10 degrees from vertical: 1.8 degrees off
+  }
+
+  // tilted and rolled together, from a Python port of the formula: regression values that catch a wrong sign of x or y
+  // (e.g. the first one becomes -111.8 or 60.0)
+  check( 30, 60, 30, 0, 0, -0.0184 );
+  check( 30, 60, -80, 0, 90, 111.6974 );
+  check( -120, 45, 20, 0, 270, 173.5688 );
+  check( 200, 110, -30, 0, 180, -129.4367 );
 }
 
 

@@ -34,15 +34,25 @@ Item {
   property real mapRotation: 0
 
   readonly property var cardinalPoints: [
-    //: Short name of the north, shown in the compass on the map
+    //: North in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)
     qsTr( "N" ),
-    //: Short name of the east, shown in the compass on the map
+    //: East in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)
     qsTr( "E" ),
-    //: Short name of the south, shown in the compass on the map
+    //: South in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)
     qsTr( "S" ),
-    //: Short name of the west, shown in the compass on the map
+    //: West in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)
     qsTr( "W" )
   ]
+
+  // up to two letters as translated (e.g. Hungarian Ny); longer ones cut to one letter, two if another starts the same
+  readonly property var cardinalLabels: {
+    const initials = cardinalPoints.map( point => point.charAt( 0 ) )
+    return cardinalPoints.map( ( point, i ) => {
+      if ( point.length <= 2 ) return point
+      if ( initials.filter( initial => initial === initials[i] ).length > 1 ) return point.substring( 0, 2 )
+      return initials[i]
+    } )
+  }
 
   // a tick every 15 degrees, N, E, S and W get the main ticks
   readonly property int tickCount: 24
@@ -52,7 +62,7 @@ Item {
   readonly property real tickMargin: size * 0.07 // distance of the ticks from the edge
   readonly property real letterSize: size * 0.34
 
-  readonly property TickStyle northTick: TickStyle { length: root.size * 0.12; width: root.size * 0.045; color: __style.grapeColor }
+  readonly property TickStyle northTick: TickStyle { length: root.size * 0.12; width: root.size * 0.045; color: __style.highlightRedColor }
   readonly property TickStyle mainTick: TickStyle { length: root.size * 0.12; width: root.size * 0.035; color: __style.forestColor }
   readonly property TickStyle secondaryTick: TickStyle { length: root.size * 0.07; width: root.size * 0.025; color: __style.mediumGreyColor }
 
@@ -105,7 +115,7 @@ Item {
   Text {
     anchors.centerIn: parent
 
-    text: root.cardinalPoints[root.cardinalIndex]
+    text: root.cardinalLabels[root.cardinalIndex]
     color: root.mainTick.color
     font {
       family: __style.t1.family
