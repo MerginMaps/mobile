@@ -241,6 +241,7 @@ class InputMapCanvasMap : public QQuickItem
     void onScreenChanged( QScreen *screen );
     void onExtentChanged();
     void onLayersChanged();
+    void onLayersWillBeDeleted();
     void onTemporalStateChanged();
     void onRotationSettled();
     void onRotationBreak();

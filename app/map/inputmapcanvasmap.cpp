@@ -71,7 +71,7 @@ InputMapCanvasMap::InputMapCanvasMap( QQuickItem *parent )
   } );
   connect( mMapSettings.get(), &InputMapSettings::layersChanged, this, &InputMapCanvasMap::onLayersChanged );
   connect( mMapSettings.get(), &InputMapSettings::temporalStateChanged, this, &InputMapCanvasMap::onTemporalStateChanged );
-  connect( mMapSettings.get(), &InputMapSettings::layersWillBeDeleted, this, &InputMapCanvasMap::cancelJobs );
+  connect( mMapSettings.get(), &InputMapSettings::layersWillBeDeleted, this, &InputMapCanvasMap::onLayersWillBeDeleted );
 
   connect( this, &InputMapCanvasMap::renderStarting, this, &InputMapCanvasMap::isRenderingChanged );
   connect( this, &InputMapCanvasMap::mapCanvasRefreshed, this, &InputMapCanvasMap::isRenderingChanged );
@@ -790,6 +790,29 @@ void InputMapCanvasMap::cancelJobs()
     }
   }
   mStoppedJobs.clear();
+}
+
+void InputMapCanvasMap::onLayersWillBeDeleted()
+{
+  const bool wasRendering = mJob;
+  const bool refreshNeeded = wasRendering || mDeferredRefreshPending;
+
+  cancelJobs();
+
+  // the cancelled job never reaches renderJobFinished(), so reset the state it would have handled there
+  mDeferredRefreshPending = false;
+
+  if ( wasRendering )
+  {
+    mSilentRefresh = false;
+    emit isRenderingChanged();
+  }
+
+  // render again what was interrupted (or postponed), the refresh is delayed so it runs after the layers are deleted
+  if ( refreshNeeded )
+  {
+    refresh();
+  }
 }
 
 void InputMapCanvasMap::zoomToFullExtent()
