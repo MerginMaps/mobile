@@ -978,7 +978,7 @@ Item {
                 return
               }
               root.headingUp = true
-              mapRotator.rotateTo( -positionDirectionSource.direction, mapRotator.headingUpStartTau, mapRotator.headingUpStartMaxSpeed )
+              mapRotator.rotateTo( -positionDirectionSource.direction, mapRotator.headingUpTau, mapRotator.headingUpStartMaxSpeed )
               return
             }
 
@@ -1233,8 +1233,9 @@ Item {
 
     readonly property real defaultTau: 0.15
     readonly property real defaultMaxSpeed: 720
+    // follow-direction mode: slower easing, so the direction steps (3 degrees at least) blend into a smooth turn
+    readonly property real headingUpTau: 0.35
     // slower start of the follow-direction mode, so the user sees where the map turns
-    readonly property real headingUpStartTau: 0.35
     readonly property real headingUpStartMaxSpeed: 240
     readonly property int overscanWaitTime: 250 // milliseconds
     readonly property real doneAngle: 0.1 // the rotation is finished closer than this to the target (in degrees)
@@ -1282,10 +1283,9 @@ Item {
 
         // Stopped when done, so nothing runs every frame; a new direction starts it again, see onDirectionChanged.
         // The slower start of the follow direction mode is over too, the next directions are followed at the
-        // default speed (otherwise the map would lag far behind the direction when the device turns quickly)
+        // default maximal speed (otherwise the map would lag far behind the direction when the device turns quickly)
         if ( isDone ) {
           mapRotator.active = false
-          mapRotator.tau = mapRotator.defaultTau
           mapRotator.maxSpeed = mapRotator.defaultMaxSpeed
         }
       }
@@ -1353,6 +1353,7 @@ Item {
       if ( root.headingUp && positionDirectionSource.hasDirection ) {
         // the direction source already ignores small changes (compass is noisy), the easing of the rotator does the rest
         mapRotator.target = -positionDirectionSource.direction
+        mapRotator.tau = mapRotator.headingUpTau
         mapRotator.active = true
       }
     }

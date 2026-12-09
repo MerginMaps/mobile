@@ -11,7 +11,9 @@
 
 PositionDirection::PositionDirection( QObject *parent ) : QObject( parent )
 {
-  mTimer.setInterval( 200 );
+  // in milliseconds, often enough for the map turning with the device (iOS gives every heading change, Android
+  // the rotation sensor 25 times a second, see Compass)
+  mTimer.setInterval( 50 );
   mTimer.start();
 
   QObject::connect( &mTimer, &QTimer::timeout, this, &PositionDirection::updateDirection );
@@ -35,11 +37,16 @@ void PositionDirection::updateDirection()
   {
     newDirection = mPositionKit->direction();
   }
-  else if ( mCompass && mCompass->direction() > Compass::MIN_INVALID_DIRECTION )
+  else if ( mCompass )
   {
     newDirection = mCompass->direction();
   }
-  if ( mDirection <= Compass::MIN_INVALID_DIRECTION && newDirection > Compass::MIN_INVALID_DIRECTION )
+
+  // no direction now (e.g. the compass has no reading yet), the last one is kept
+  if ( !( newDirection > Compass::MIN_INVALID_DIRECTION ) )
+    return;
+
+  if ( mDirection <= Compass::MIN_INVALID_DIRECTION )
   {
     mDirection = newDirection;
     setHasDirection( true );
@@ -74,6 +81,9 @@ bool PositionDirection::hasDirection() const
 
 void PositionDirection::setHasDirection( bool hasDirection )
 {
+  if ( mHasDirection == hasDirection )
+    return;
+
   mHasDirection = hasDirection;
   emit hasDirectionChanged();
 }

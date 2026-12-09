@@ -16,6 +16,9 @@
 
 #include <iterator>
 
+// rate of the fused rotation sensor (in Hz)
+static constexpr int ROTATION_SENSOR_RATE_HZ = 25;
+
 // smoothing time constant of the azimuth (in milliseconds), higher is smoother but slower
 static constexpr qreal SMOOTHING_TIME_MS = 300;
 
@@ -63,10 +66,10 @@ qreal Compass::direction() const
     const QRotationReading *reading = mRotationSensor->reading();
     const qreal azimuth = azimuthFromRotation( reading->x(), reading->y(), reading->z(), mCompass->userOrientation() );
 
-    // near upright Qt can give a NaN pitch (asin of a value rounded over 1), keep the last direction then
-    if ( std::isfinite( azimuth ) )
-      mLastRotationDirection = normalizedDirection( azimuth );
-    return mLastRotationDirection;
+    // near upright Qt can give a NaN pitch (asin of a value rounded over 1)
+    if ( !std::isfinite( azimuth ) )
+      return MIN_INVALID_DIRECTION;
+    return normalizedDirection( azimuth );
   }
 
   qreal azimuth = MIN_INVALID_DIRECTION;
@@ -96,6 +99,7 @@ void Compass::setRotationSensorEnabled( bool enabled )
   if ( enabled )
   {
     mRotationSensor = new QRotationSensor( this );
+    mRotationSensor->setDataRate( ROTATION_SENSOR_RATE_HZ ); // the default (200 ms on Android) makes the map turn in steps
     if ( mRotationSensor->connectToBackend() )
     {
       QObject::connect( mRotationSensor, &QRotationSensor::readingChanged, this, [this] { mHasRotationReading = true; } );
@@ -115,7 +119,6 @@ void Compass::setRotationSensorEnabled( bool enabled )
     mRotationSensor = nullptr;
     mHasRotationReading = false;
     mHasSmoothedAzimuth = false;
-    mLastRotationDirection = MIN_INVALID_DIRECTION;
   }
 #endif
 
@@ -150,27 +153,30 @@ qreal Compass::smoothedAzimuth() const
 
 qreal Compass::azimuthFromRotation( qreal rotationX, qreal rotationY, qreal rotationZ, int userOrientation )
 {
-  // QRotationReading: rotation around z, then x, then y (counter-clockwise, in degrees)
-  const qreal sinA = std::sin( qDegreesToRadians( -rotationZ ) );
-  const qreal cosA = std::cos( qDegreesToRadians( -rotationZ ) );
-  const qreal sinP = std::sin( qDegreesToRadians( -rotationX ) );
-  const qreal cosP = std::cos( qDegreesToRadians( -rotationX ) );
-  const qreal sinR = std::sin( qDegreesToRadians( rotationY ) );
-  const qreal cosR = std::cos( qDegreesToRadians( rotationY ) );
-  const qreal sinU = std::sin( qDegreesToRadians( static_cast<qreal>( userOrientation ) ) );
-  const qreal cosU = std::cos( qDegreesToRadians( static_cast<qreal>( userOrientation ) ) );
+  // Android azimuth, pitch and roll (SensorManager.getOrientation()), Qt negates the azimuth and the pitch
+  // (androidrotation.cpp)
+  const qreal azimuth = qDegreesToRadians( -rotationZ );
+  const qreal pitch = qDegreesToRadians( -rotationX );
+  const qreal roll = qDegreesToRadians( rotationY );
+  const qreal ui = qDegreesToRadians( static_cast<qreal>( userOrientation ) );
+  const qreal sinA = std::sin( azimuth ), cosA = std::cos( azimuth );
+  const qreal sinP = std::sin( pitch ), cosP = std::cos( pitch );
+  const qreal sinR = std::sin( roll ), cosR = std::cos( roll );
+  const qreal sinU = std::sin( ui ), cosU = std::cos( ui );
 
-  // device axes (x right, y top, z out of the screen) as east, north, up
-  const qreal xE = cosR * cosA - sinR * sinP * sinA, xN = -cosR * sinA - sinR * sinP * cosA, xU = -sinR * cosP;
-  const qreal yE = sinA * cosP, yN = cosA * cosP, yU = -sinP;
+  // device axes (x right, y top, z out of the screen) as east, north (and up for z)
+  const qreal xE = cosR * cosA - sinR * sinP * sinA, xN = -cosR * sinA - sinR * sinP * cosA;
+  const qreal yE = sinA * cosP, yN = cosA * cosP;
   const qreal zE = cosR * sinP * sinA + sinR * cosA, zN = cosR * sinP * cosA - sinR * sinA, zU = cosR * cosP;
 
   // top of the UI
-  const qreal topE = yE * cosU + xE * sinU, topN = yN * cosU + xN * sinU, topU = yU * cosU + xU * sinU;
+  const qreal topE = yE * cosU + xE * sinU, topN = yN * cosU + xN * sinU;
 
-  // Where the top points once the screen is laid flat with the smallest rotation (Rodrigues, z to up):
-  // the top, turned towards the back as it points up. Undefined only with the screen facing straight down.
-  return qRadiansToDegrees( std::atan2( ( 1 + zU ) * topE - topU * zE, ( 1 + zU ) * topN - topU * zN ) );
+  // The top when the screen faces up, the back (-z) as the device stands up, so leaning sideways while upright does
+  // not turn the direction. Undefined only around the screen facing down at about 45 degrees.
+  const qreal topWeight = zU * zU;
+  const qreal backWeight = 1 - topWeight;
+  return qRadiansToDegrees( std::atan2( topWeight * topE - backWeight * zE, topWeight * topN - backWeight * zN ) );
 }
 
 qreal Compass::normalizedDirection( qreal direction )
