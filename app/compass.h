@@ -62,8 +62,13 @@ class Compass: public QObject
     //! Returns the smoothed azimuth in degrees, in range (-180, 180]
     qreal smoothedAzimuth() const;
 
-    //! Converts QRotationReading::z (counter-clockwise, 0 at north) to an azimuth in degrees, in range (-180, 180]
-    static qreal azimuthFromRotation( qreal rotationZ );
+    /**
+     * Returns the azimuth in degrees, in range [-180, 180], of the top of the UI once the screen is laid flat:
+     * the top when the device lies flat, the back when it is upright (portrait or landscape).
+     * \param rotationX, rotationY, rotationZ QRotationReading angles, in degrees
+     * \param userOrientation clockwise angle (0, 90, 180 or 270) of the UI top from the device top
+     */
+    static qreal azimuthFromRotation( qreal rotationX, qreal rotationY, qreal rotationZ, int userOrientation );
 
     //! Returns \a direction (in degrees) in range [0, 360)
     static qreal normalizedDirection( qreal direction );
@@ -76,6 +81,7 @@ class Compass: public QObject
     QRotationSensor *mRotationSensor = nullptr;
     bool mRotationSensorEnabled = false;
     bool mHasRotationReading = false;
+    mutable qreal mLastRotationDirection = MIN_INVALID_DIRECTION; // last valid direction from the rotation sensor
 
     // smoothed azimuth as a vector, so it handles the wrap around +-180
     bool mSmoothing = false;

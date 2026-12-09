@@ -20,7 +20,6 @@
 static constexpr qreal SMOOTHING_TIME_MS = 300;
 
 static constexpr qreal FULL_CIRCLE_DEG = 360;
-static constexpr qreal HALF_CIRCLE_DEG = 180;
 
 // screen orientations, each a quarter turn from the previous one
 static constexpr Qt::ScreenOrientation QUARTER_TURNS[] = { Qt::PortraitOrientation, Qt::LandscapeOrientation, Qt::InvertedPortraitOrientation, Qt::InvertedLandscapeOrientation };
@@ -58,10 +57,20 @@ Compass::Compass( QObject *parent ) : QObject( parent )
 
 qreal Compass::direction() const
 {
-  qreal azimuth = MIN_INVALID_DIRECTION;
   if ( mRotationSensor && mHasRotationReading && mRotationSensor->reading() )
-    azimuth = azimuthFromRotation( mRotationSensor->reading()->z() );
-  else if ( mSmoothing && mHasSmoothedAzimuth )
+  {
+    // the UI orientation is already in the result
+    const QRotationReading *reading = mRotationSensor->reading();
+    const qreal azimuth = azimuthFromRotation( reading->x(), reading->y(), reading->z(), mCompass->userOrientation() );
+
+    // near upright Qt can give a NaN pitch (asin of a value rounded over 1), keep the last direction then
+    if ( std::isfinite( azimuth ) )
+      mLastRotationDirection = normalizedDirection( azimuth );
+    return mLastRotationDirection;
+  }
+
+  qreal azimuth = MIN_INVALID_DIRECTION;
+  if ( mSmoothing && mHasSmoothedAzimuth )
     azimuth = smoothedAzimuth();
   else if ( mCompass->reading() )
     azimuth = mCompass->reading()->azimuth();
@@ -106,6 +115,7 @@ void Compass::setRotationSensorEnabled( bool enabled )
     mRotationSensor = nullptr;
     mHasRotationReading = false;
     mHasSmoothedAzimuth = false;
+    mLastRotationDirection = MIN_INVALID_DIRECTION;
   }
 #endif
 
@@ -138,15 +148,29 @@ qreal Compass::smoothedAzimuth() const
   return qRadiansToDegrees( std::atan2( mSmoothedY, mSmoothedX ) );
 }
 
-qreal Compass::azimuthFromRotation( qreal rotationZ )
+qreal Compass::azimuthFromRotation( qreal rotationX, qreal rotationY, qreal rotationZ, int userOrientation )
 {
-  // the rotation is counter-clockwise, the azimuth is clockwise
-  qreal azimuth = std::fmod( -rotationZ, FULL_CIRCLE_DEG );
-  if ( azimuth > HALF_CIRCLE_DEG )
-    azimuth -= FULL_CIRCLE_DEG;
-  else if ( azimuth <= -HALF_CIRCLE_DEG )
-    azimuth += FULL_CIRCLE_DEG;
-  return azimuth;
+  // QRotationReading: rotation around z, then x, then y (counter-clockwise, in degrees)
+  const qreal sinA = std::sin( qDegreesToRadians( -rotationZ ) );
+  const qreal cosA = std::cos( qDegreesToRadians( -rotationZ ) );
+  const qreal sinP = std::sin( qDegreesToRadians( -rotationX ) );
+  const qreal cosP = std::cos( qDegreesToRadians( -rotationX ) );
+  const qreal sinR = std::sin( qDegreesToRadians( rotationY ) );
+  const qreal cosR = std::cos( qDegreesToRadians( rotationY ) );
+  const qreal sinU = std::sin( qDegreesToRadians( static_cast<qreal>( userOrientation ) ) );
+  const qreal cosU = std::cos( qDegreesToRadians( static_cast<qreal>( userOrientation ) ) );
+
+  // device axes (x right, y top, z out of the screen) as east, north, up
+  const qreal xE = cosR * cosA - sinR * sinP * sinA, xN = -cosR * sinA - sinR * sinP * cosA, xU = -sinR * cosP;
+  const qreal yE = sinA * cosP, yN = cosA * cosP, yU = -sinP;
+  const qreal zE = cosR * sinP * sinA + sinR * cosA, zN = cosR * sinP * cosA - sinR * sinA, zU = cosR * cosP;
+
+  // top of the UI
+  const qreal topE = yE * cosU + xE * sinU, topN = yN * cosU + xN * sinU, topU = yU * cosU + xU * sinU;
+
+  // Where the top points once the screen is laid flat with the smallest rotation (Rodrigues, z to up):
+  // the top, turned towards the back as it points up. Undefined only with the screen facing straight down.
+  return qRadiansToDegrees( std::atan2( ( 1 + zU ) * topE - topU * zE, ( 1 + zU ) * topN - topU * zN ) );
 }
 
 qreal Compass::normalizedDirection( qreal direction )

@@ -38,6 +38,7 @@
 #include <QtTest/QtTest>
 #include <QtCore/QObject>
 #include <QTemporaryDir>
+#include <array>
 #include <QTranslator>
 #include <QUrl>
 
@@ -1809,13 +1810,13 @@ void TestUtilsFunctions::testCompassSmoothing()
     return azimuth < 0 ? azimuth + 360 : azimuth;
   };
 
-  // rotation (counter-clockwise) becomes a clockwise azimuth in (-180, 180]
-  QCOMPARE( Compass::azimuthFromRotation( 0 ), 0.0 );
-  QCOMPARE( Compass::azimuthFromRotation( -90 ), 90.0 ); // east
-  QCOMPARE( Compass::azimuthFromRotation( 90 ), -90.0 ); // west
-  QCOMPARE( Compass::azimuthFromRotation( 180 ), 180.0 );
-  QCOMPARE( Compass::azimuthFromRotation( -180 ), 180.0 );
-  QCOMPARE( Compass::azimuthFromRotation( 10 ), -10.0 );
+  // flat: counter-clockwise rotation, clockwise azimuth
+  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 0, 0 ), 0, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, -90, 0 ), 90, 1e-9 ) ); // east
+  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 90, 0 ), -90, 1e-9 ) ); // west
+  QVERIFY( qgsDoubleNear( std::abs( Compass::azimuthFromRotation( 0, 0, 180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( std::abs( Compass::azimuthFromRotation( 0, 0, -180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 10, 0 ), -10, 1e-9 ) );
 
   // the first azimuth is taken as it is
   {
@@ -1901,10 +1902,82 @@ void TestUtilsFunctions::testCompassNormalizedDirection()
   {
     for ( const int userOrientation : userOrientations )
     {
-      const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( rotation ) + userOrientation );
+      const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( 0, 0, rotation, userOrientation ) );
       QVERIFY2( direction >= 0 && direction < 360, qPrintable( QString::number( direction ) ) );
     }
   }
+}
+
+void TestUtilsFunctions::testCompassAzimuthFromRotation()
+{
+  // Pose: roll around the device top, tilt of the top up, heading of the top. Returns the Qt Android reading.
+  struct Angles { qreal x; qreal y; qreal z; };
+  const auto readingForPose = []( qreal headingDeg, qreal tiltDeg, qreal rollDeg ) -> Angles
+  {
+    const qreal h = qDegreesToRadians( headingDeg );
+    const qreal t = qDegreesToRadians( tiltDeg );
+    const qreal r = qDegreesToRadians( rollDeg );
+
+    // device axes as east, north, up; flat with the top to north before the pose
+    const auto pose = [&]( qreal x, qreal y, qreal z )
+    {
+      const qreal x1 = x * std::cos( r ) + z * std::sin( r );
+      const qreal z1 = -x * std::sin( r ) + z * std::cos( r );
+      const qreal y2 = y * std::cos( t ) - z1 * std::sin( t );
+      const qreal z2 = y * std::sin( t ) + z1 * std::cos( t );
+      return std::array<qreal, 3> { x1 *std::cos( h ) + y2 *std::sin( h ), -x1 *std::sin( h ) + y2 *std::cos( h ), z2 };
+    };
+    const auto X = pose( 1, 0, 0 );
+    const auto Y = pose( 0, 1, 0 );
+    const auto Z = pose( 0, 0, 1 );
+
+    // SensorManager.getOrientation(), as in Qt androidrotation.cpp
+    const qreal R1 = Y[0], R4 = Y[1], R6 = X[2], R7 = Y[2], R8 = Z[2];
+    const qreal azimuth = std::atan2( R1, R4 );
+    const qreal pitch = std::asin( -R7 );
+    const qreal roll = std::atan2( -R6, R8 );
+    return { -qRadiansToDegrees( pitch ), qRadiansToDegrees( roll ), -qRadiansToDegrees( azimuth ) };
+  };
+
+  const auto check = [&]( qreal headingDeg, qreal tiltDeg, qreal rollDeg, int userOrientation, qreal expected )
+  {
+    const Angles a = readingForPose( headingDeg, tiltDeg, rollDeg );
+    const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( a.x, a.y, a.z, userOrientation ) );
+    const qreal diff = std::abs( std::remainder( direction - expected, 360.0 ) );
+    QVERIFY2( diff < 0.01, qPrintable( QStringLiteral( "heading %1 tilt %2 roll %3 ui %4: got %5, expected %6" )
+                                       .arg( headingDeg ).arg( tiltDeg ).arg( rollDeg ).arg( userOrientation ).arg( direction ).arg( expected ) ) );
+  };
+
+  for ( int heading = -180; heading < 360; heading += 30 )
+  {
+    // flat and rolled to a side: the top
+    check( heading, 0, 0, 0, heading );
+    check( heading, 0, 25, 0, heading );
+    check( heading, 0, -25, 0, heading );
+
+    // tilted up to upright and past it: the back, no flip
+    for ( const qreal tilt : { 30.0, 60.0, 85.0, 89.0, 89.9, 91.0, 95.0, 120.0 } )
+      check( heading, tilt, 0, 0, heading );
+
+    // flat, UI rotated: the UI top
+    check( heading, 0, 0, 90, heading + 90 );
+    check( heading, 0, 0, 270, heading - 90 );
+    check( heading, 0, 0, 180, heading + 180 );
+
+    // landscape upright: the back
+    check( heading, 0, -90, 90, heading + 90 );
+    check( heading, 0, 90, 270, heading - 90 );
+
+    // landscape upright with the UI locked in portrait: the UI top, stable around vertical
+    for ( const qreal roll : { -120.0, -91.0, -90.0, -89.0, -45.0, 45.0, 89.0, 90.0, 91.0, 120.0 } )
+      check( heading, 0, roll, 0, heading );
+  }
+
+  // tilted and rolled together (catches a wrong sign of x or y), expected from an independent Rodrigues rotation
+  check( 30, 60, 30, 0, 12.4120 );
+  check( 30, 60, -80, 90, 171.6961 );
+  check( -120, 45, 20, 270, 141.6454 );
+  check( 200, 110, -30, 180, 61.8808 );
 }
 
 

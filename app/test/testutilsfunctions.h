@@ -73,6 +73,7 @@ class TestUtilsFunctions: public QObject
     void testCompassUserOrientation();
     void testCompassSmoothing();
     void testCompassNormalizedDirection();
+    void testCompassAzimuthFromRotation();
     void testExternalProviderBrand();
     void testExternalProviderBrandHasNoPersonalData();
     void testExternalConnectionType();
