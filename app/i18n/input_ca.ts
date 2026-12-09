@@ -294,17 +294,17 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>InputProjUtils</name>
     <message>
-        <location filename="../inputprojutils.cpp" line="77"/>
+        <location filename="../inputprojutils.cpp" line="78"/>
         <source>Missing required PROJ datum shift grid: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Falta la quadrícula de canvi de datum PROJ necessària: %1. Per un projecte recentment descarregat, reinicieu Mergin Maps.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="98"/>
+        <location filename="../inputprojutils.cpp" line="99"/>
         <source>Error creating custom PROJ operation. For newly downloaded project please restart Mergin Maps.</source>
         <translation>S&apos;ha produït un error en crear una operació PROJ personalitzada. Per un projecte recentment descarregat, reinicieu Mergin Maps.</translation>
     </message>
     <message>
-        <location filename="../inputprojutils.cpp" line="108"/>
+        <location filename="../inputprojutils.cpp" line="109"/>
         <source>Missing required PROJ datum shift grids: %1. For newly downloaded project please restart Mergin Maps.</source>
         <translation>Falten les quadrícules de canvi de datum PROJ obligatòries: %1. Per un projecte recentment descarregat, reinicieu Mergin Maps.</translation>
     </message>
@@ -312,48 +312,48 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="238"/>
+        <location filename="../inpututils.cpp" line="239"/>
         <source>just now</source>
         <translation>ara mateix</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="243"/>
+        <location filename="../inpututils.cpp" line="244"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>fa %n minut(s)</numerusform><numerusform>fa %n minut(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="248"/>
+        <location filename="../inpututils.cpp" line="249"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>fa %n hora(es)</numerusform><numerusform>fa %n hora(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="252"/>
-        <location filename="../inpututils.cpp" line="257"/>
+        <location filename="../inpututils.cpp" line="253"/>
+        <location filename="../inpututils.cpp" line="258"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>fa %n dia(es)</numerusform><numerusform>fa %n dia(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="262"/>
+        <location filename="../inpututils.cpp" line="263"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>fa %n setmana(es)</numerusform><numerusform>fa %n setmana(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="267"/>
+        <location filename="../inpututils.cpp" line="268"/>
         <source>%n month(s) ago</source>
         <translation><numerusform> fa %n mes(os)</numerusform><numerusform>fa %n mes(os)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="272"/>
+        <location filename="../inpututils.cpp" line="273"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>fa %n any(s)</numerusform><numerusform>fa %n any(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2257"/>
+        <location filename="../inpututils.cpp" line="2357"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform> </numerusform><numerusform>Cal que afegiu com a mínim %n punt(s) a cada part.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2261"/>
+        <location filename="../inpututils.cpp" line="2361"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform> 25</numerusform><numerusform>Cal que afegiu com a mínim %n punt(s).</numerusform></translation>
     </message>
@@ -664,6 +664,33 @@ No s&apos;afegirà al projecte.</translation>
     </message>
 </context>
 <context>
+    <name>MMCompass</name>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="38"/>
+        <source>N</source>
+        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <translation>N</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="40"/>
+        <source>E</source>
+        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <translation>E</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="42"/>
+        <source>S</source>
+        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <translation>S</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/components/MMCompass.qml" line="44"/>
+        <source>W</source>
+        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <translation>O</translation>
+    </message>
+</context>
+<context>
     <name>MMCreateWorkspacePage</name>
     <message>
         <location filename="../qml/account/MMCreateWorkspacePage.qml" line="56"/>
@@ -839,17 +866,17 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MMFeaturesListPage</name>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="58"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="64"/>
         <source>Active filters applied</source>
         <translation>Filtres actius aplicats</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="59"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="65"/>
         <source>Reset</source>
         <translation>Reiniciar</translation>
     </message>
     <message>
-        <location filename="../qml/layers/MMFeaturesListPage.qml" line="115"/>
+        <location filename="../qml/layers/MMFeaturesListPage.qml" line="121"/>
         <source>Add feature</source>
         <translation>Afegir una característica</translation>
     </message>
@@ -973,22 +1000,22 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MMFiltersDrawer</name>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="52"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="53"/>
         <source>Filters</source>
         <translation>Filtres</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="58"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="59"/>
         <source>Reset</source>
         <translation>Reiniciar</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="93"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="94"/>
         <source>No filtering</source>
         <translation>Sense filtre</translation>
     </message>
     <message>
-        <location filename="../qml/filters/MMFiltersDrawer.qml" line="203"/>
+        <location filename="../qml/filters/MMFiltersDrawer.qml" line="204"/>
         <source>Apply filters</source>
         <translation>Aplicar filtres</translation>
     </message>
@@ -1041,6 +1068,11 @@ No s&apos;afegirà al projecte.</translation>
         <source>Some features may be hidden by active filters</source>
         <translation>Algunes funcions poden estar ocultes pels filtres actius</translation>
     </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormGalleryEditor.qml" line="143"/>
+        <source>No images</source>
+        <translation>Sense imatges</translation>
+    </message>
 </context>
 <context>
     <name>MMFormNotAvailable</name>
@@ -1092,34 +1124,42 @@ No s&apos;afegirà al projecte.</translation>
         <translation>Manca la foto</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="118"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
         <source>Open Image</source>
         <translation>Obrir imatge</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="120"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="122"/>
         <source>Image files (*.gif *.png *.jpg)</source>
         <translation>Arxius d&apos;imatge (*.gif *.png *.jpg)</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="184"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="187"/>
         <source>Photo sketches could not be saved, please contact support.</source>
         <translation>No s&apos;ha pogut desar els esbossos fotogràfics. Poseu-vos en contacte amb l&apos;assistència.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="296"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="323"/>
         <source>Could not create directory %1.</source>
         <translation>No s&apos;ha pogut crear el directori %1.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="363"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="391"/>
         <source>Failed to process the image, photo directory resolving failed</source>
         <translation>Error en processar la imatge, ha fallat la resolució del directori de fotos.</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="378"/>
+        <location filename="../qml/form/editors/MMFormPhotoEditor.qml" line="406"/>
         <source>Failed to process the image</source>
         <translation>No s&apos;ha pogut processar la imatge</translation>
+    </message>
+</context>
+<context>
+    <name>MMFormPhotoViewer</name>
+    <message>
+        <location filename="../qml/form/editors/MMFormPhotoViewer.qml" line="166"/>
+        <source>No image</source>
+        <translation>Sense imatge</translation>
     </message>
 </context>
 <context>
@@ -1130,12 +1170,17 @@ No s&apos;afegirà al projecte.</translation>
         <translation>Algunes funcions poden estar ocultes pels filtres actius</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="177"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="119"/>
+        <source>No features</source>
+        <translation>Sense funcions</translation>
+    </message>
+    <message>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="194"/>
         <source> more</source>
         <translation>més</translation>
     </message>
     <message>
-        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="220"/>
+        <location filename="../qml/form/editors/MMFormRelationEditor.qml" line="237"/>
         <source>Add feature</source>
         <translation>Afegir característica</translation>
     </message>
@@ -1619,123 +1664,129 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MMMapController</name>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="126"/>
+        <location filename="../qml/map/MMMapController.qml" line="141"/>
         <source>Mark the geometry on the map and click record</source>
         <translation>Marqueu la geometria al mapa i feu clic a enregistrar</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="155"/>
+        <location filename="../qml/map/MMMapController.qml" line="170"/>
         <source>Create line to split the selected feature</source>
         <translation>Creeu una línia per dividir la característica seleccionada</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="172"/>
+        <location filename="../qml/map/MMMapController.qml" line="187"/>
         <source>Add points to measure distance, close the shape to measure area</source>
         <translation>Afegiu punts per mesurar la distància, tanqueu la geometria per mesurar l&apos;àrea</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="179"/>
+        <location filename="../qml/map/MMMapController.qml" line="194"/>
         <source>Tap on features to add or remove from the selection</source>
         <translation>Toqueu les geometries per afegir-les o eliminar-les de la selecció</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="185"/>
+        <location filename="../qml/map/MMMapController.qml" line="200"/>
         <source>Select a colour and start sketching on the map. Use two fingers to move or zoom the map.</source>
         <translation>Seleccioneu un color i comenceu a dibuixar al mapa. Feu servir dos dits per moure o ampliar el mapa.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="631"/>
+        <location filename="../qml/map/MMMapController.qml" line="669"/>
         <source>streaming</source>
         <translation>transmissió</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="707"/>
+        <location filename="../qml/map/MMMapController.qml" line="745"/>
         <source>Connecting to %1</source>
         <translation>S&apos;està connectant a %1</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="721"/>
+        <location filename="../qml/map/MMMapController.qml" line="759"/>
         <source>Connected, no position</source>
         <translation>Connectat, sense posició</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="725"/>
+        <location filename="../qml/map/MMMapController.qml" line="763"/>
         <source>Unknown accuracy</source>
         <translation>Precisió desconeguda</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="890"/>
+        <location filename="../qml/map/MMMapController.qml" line="967"/>
+        <location filename="../qml/map/MMMapController.qml" line="1344"/>
         <source>GPS currently unavailable</source>
         <translation>GPS no disponible ara mateix</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="914"/>
+        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <source>Device direction currently unavailable</source>
+        <translation>La direcció del dispositiu no està disponible actualment</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="1007"/>
         <source>Choose Active Layer</source>
         <translation>Escolliu capa activa</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="945"/>
+        <location filename="../qml/map/MMMapController.qml" line="1038"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>No hem pogut trobar cap capa editable en el projecte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="946"/>
+        <location filename="../qml/map/MMMapController.qml" line="1039"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Vegeu com activar la digitalització al vostre projecte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1065"/>
         <source>More options</source>
         <translation>Més opcions</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>Split geometry</source>
         <translation>Dividir la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="989"/>
+        <location filename="../qml/map/MMMapController.qml" line="1082"/>
         <source>Add part</source>
         <translation>Afegeix un tros</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1001"/>
+        <location filename="../qml/map/MMMapController.qml" line="1094"/>
         <source>Redraw geometry</source>
         <translation>Redibuixar la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1013"/>
+        <location filename="../qml/map/MMMapController.qml" line="1106"/>
         <source>Streaming mode</source>
         <translation>Mode de transmissió</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1019"/>
+        <location filename="../qml/map/MMMapController.qml" line="1112"/>
         <source>Active</source>
         <translation>Activa</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1234"/>
+        <location filename="../qml/map/MMMapController.qml" line="1471"/>
         <source>Splitting done successfully</source>
         <translation>Divisió realitzada amb èxit</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1337"/>
+        <location filename="../qml/map/MMMapController.qml" line="1574"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Seleccioneu algun punt per començar a editar la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1350"/>
+        <location filename="../qml/map/MMMapController.qml" line="1587"/>
         <source>Record new geometry for the feature</source>
         <translation>Enregistreu una geometria nova per a la característica</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1371"/>
+        <location filename="../qml/map/MMMapController.qml" line="1608"/>
         <source>Add new part to the geometry</source>
         <translation>Afegeix un nou tros a la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="130"/>
-        <location filename="../qml/map/MMMapController.qml" line="1468"/>
+        <location filename="../qml/map/MMMapController.qml" line="145"/>
+        <location filename="../qml/map/MMMapController.qml" line="1737"/>
         <source>GPS currently unavailable.</source>
         <translation>El GPS no està disponible ara mateix.</translation>
     </message>
@@ -2061,22 +2112,22 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MMPreviewDrawer</name>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="156"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="158"/>
         <source>Edit</source>
         <translation>Edita</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="162"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="164"/>
         <source>Open form</source>
         <translation>Obrir formulari</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="168"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="170"/>
         <source>Select more</source>
         <translation>Seleccionar-ne més</translation>
     </message>
     <message>
-        <location filename="../qml/form/MMPreviewDrawer.qml" line="174"/>
+        <location filename="../qml/form/MMPreviewDrawer.qml" line="176"/>
         <source>Stake out</source>
         <translation>Replantejar</translation>
     </message>
@@ -2102,30 +2153,30 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MMProjectController</name>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="203"/>
-        <location filename="../qml/project/MMProjectController.qml" line="376"/>
+        <location filename="../qml/project/MMProjectController.qml" line="204"/>
+        <location filename="../qml/project/MMProjectController.qml" line="377"/>
         <source>Home</source>
         <translation>Inici</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="206"/>
-        <location filename="../qml/project/MMProjectController.qml" line="385"/>
+        <location filename="../qml/project/MMProjectController.qml" line="207"/>
+        <location filename="../qml/project/MMProjectController.qml" line="386"/>
         <source>Projects</source>
         <translation>Projectes</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="208"/>
-        <location filename="../qml/project/MMProjectController.qml" line="394"/>
+        <location filename="../qml/project/MMProjectController.qml" line="209"/>
+        <location filename="../qml/project/MMProjectController.qml" line="395"/>
         <source>Explore</source>
         <translation>Explorar</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="260"/>
+        <location filename="../qml/project/MMProjectController.qml" line="261"/>
         <source>Unsupported server, please contact your server administrator.</source>
         <translation>Servidor no compatible, poseu-vos en contacte amb l&apos;administrador del vostre servidor.</translation>
     </message>
     <message>
-        <location filename="../qml/project/MMProjectController.qml" line="467"/>
+        <location filename="../qml/project/MMProjectController.qml" line="468"/>
         <source>Download a project and start collecting.</source>
         <translation>Descarrega un projecte i comença a enregistrar. 
  </translation>
@@ -2508,28 +2559,28 @@ No s&apos;afegirà al projecte.</translation>
         <translation>S&apos;ha ajustat la geometria per evitar solapaments amb altres elements.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="198"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="200"/>
         <source>Undo</source>
         <translation>Desfer</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="208"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="210"/>
         <source>Remove</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="225"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="227"/>
         <source>Release</source>
         <translation>Alliberar</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="241"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="243"/>
         <source>Add</source>
         <translation>Afegir</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMRecordingTools.qml" line="260"/>
-        <location filename="../qml/map/MMRecordingTools.qml" line="290"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="262"/>
+        <location filename="../qml/map/MMRecordingTools.qml" line="292"/>
         <source>Record</source>
         <translation>Enregistrar</translation>
     </message>
@@ -2858,31 +2909,51 @@ No s&apos;afegirà al projecte.</translation>
     </message>
     <message>
         <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <source>Map rotation (preview)</source>
+        <translation>Rotació del mapa (vista prèvia)</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
+        <translation>Gireu el mapa amb dos dits i seguiu la direcció del dispositiu. Aquesta funció està en versió preliminar i pot canviar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <source>Send anonymous usage data</source>
+        <translation>Enviar dades d&apos;ús anònimes</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
+        <translation>Ajudeu-nos a millorar l&apos;aplicació. No es recopilen dades personals. %1Més informació%2</translation>
+    </message>
+    <message>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
         <source>About</source>
         <translation>Sobre</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="284"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
         <source>Changelog</source>
         <translation>Registre de canvis</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="294"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
         <source>Help</source>
         <translation>Ajuda</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="304"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
         <source>Privacy policy</source>
         <translation>Política de privacitat</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="314"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
         <source>Terms of service</source>
         <translation>Termes del servei</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="324"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
         <source>Diagnostic log</source>
         <translation>Registre de diagnòstic</translation>
     </message>
@@ -3162,6 +3233,34 @@ No s&apos;afegirà al projecte.</translation>
     </message>
 </context>
 <context>
+    <name>MMUsageReportDialog</name>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="25"/>
+        <source>Help us improve Mergin Maps</source>
+        <translation>Ajudeu-nos a millorar Mergin Maps</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="26"/>
+        <source>Share anonymous usage data so we can focus on the features that matter most to you. No personal or project data is ever collected.</source>
+        <translation>Compartiu dades d&apos;ús anònimes perquè puguem centrar-nos en les funcions que més us importen. No es recopilen mai dades personals ni de projectes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="27"/>
+        <source>Yes, count me in</source>
+        <translation>Sí, compteu amb mi</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="28"/>
+        <source>No, thanks</source>
+        <translation>No, gràcies</translation>
+    </message>
+    <message>
+        <location filename="../qml/dialogs/MMUsageReportDialog.qml" line="32"/>
+        <source>You can change this anytime in Settings.</source>
+        <translation>Ho podeu canviar en qualsevol moment a Configuració.</translation>
+    </message>
+</context>
+<context>
     <name>MMWelcomeToNewDesignDialog</name>
     <message>
         <location filename="../qml/dialogs/MMWelcomeToNewDesignDialog.qml" line="20"/>
@@ -3270,116 +3369,116 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>MerginApi</name>
     <message>
-        <location filename="../../core/merginapi.cpp" line="255"/>
+        <location filename="../../core/merginapi.cpp" line="313"/>
         <source>Please remove some projects as the app currently
 only allows up to %1 downloaded projects.</source>
         <translation>Si us plau, elimineu alguns projectes donat que l&apos;aplicació actualment
 només permet fins a %1 projectes baixats.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="926"/>
+        <location filename="../../core/merginapi.cpp" line="984"/>
         <source>There is a problem with the server&apos;s SSO configuration. Contact the administrator.</source>
         <translation>Hi ha un problema amb la configuració d&apos;SSO del servidor. Poseu-vos en contacte amb l&apos;administrador.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="934"/>
-        <location filename="../../core/merginapi.cpp" line="994"/>
+        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1052"/>
         <source>Error getting the SSO configuration from the server</source>
         <translation>Error en obtenir la configuració d&apos;SSO del servidor</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="978"/>
-        <location filename="../../core/merginapi.cpp" line="992"/>
+        <location filename="../../core/merginapi.cpp" line="1036"/>
+        <location filename="../../core/merginapi.cpp" line="1050"/>
         <source>SSO is not supported for the specified domain</source>
         <translation>L&apos;SSO no és compatible amb el domini especificat.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1007"/>
-        <location filename="../../core/merginapi.cpp" line="1526"/>
+        <location filename="../../core/merginapi.cpp" line="1065"/>
+        <location filename="../../core/merginapi.cpp" line="1634"/>
         <source>Please enter a valid email</source>
         <translation>Si us plau afegiu una adreça de correu vàlida</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1014"/>
-        <location filename="../../core/merginapi.cpp" line="1538"/>
+        <location filename="../../core/merginapi.cpp" line="1072"/>
+        <location filename="../../core/merginapi.cpp" line="1646"/>
         <source>%1%3 Password must be at least 8 characters long and include:&lt;ul type=&quot;disc&quot;&gt;%3 Lowercase characters (a-z)%4%3 Uppercase characters (A-Z)%4%3 At least one digit (0–9) or special character%4%2%4%2</source>
         <translation>%1%3 La contrasenya ha de tenir com a mínim 8 caràcters i incloure:&lt;ul type=&quot;disc&quot;&gt;%3 Caràcters minúsculs (a-z)%4%3 Caràcters majúsculs (A-Z)%4%3 Com a mínim un dígit (0–9) o un caràcter especial%4%2%4%2 </translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1028"/>
+        <location filename="../../core/merginapi.cpp" line="1086"/>
         <source>Please accept Terms and Privacy Policy</source>
         <translation>Si us plau accepteu els Termes i la Política de Privadesa</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1060"/>
+        <location filename="../../core/merginapi.cpp" line="1118"/>
         <source>Marketing source cannot be empty</source>
         <translation>La font de màrqueting no pot estar buida</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1068"/>
+        <location filename="../../core/merginapi.cpp" line="1126"/>
         <source>Industry cannot be empty</source>
         <translation>La indústria no pot estar buida</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1393"/>
+        <location filename="../../core/merginapi.cpp" line="1501"/>
         <source>You don&apos;t have permission to create new projects in this workspace.</source>
         <translation>No tens permís per crear projectes nous en aquest espai de treball.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1398"/>
+        <location filename="../../core/merginapi.cpp" line="1506"/>
         <source>Couldn&apos;t create the project. Please try again later or contact support if the problem persists.</source>
         <translation>No s&apos;ha pogut crear el projecte. Torna-ho a provar més tard o contacta amb assistència si el problema persisteix.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1506"/>
+        <location filename="../../core/merginapi.cpp" line="1614"/>
         <source>Registration successful</source>
         <translation>Registre completat correctament</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1528"/>
-        <location filename="../../core/merginapi.cpp" line="1534"/>
-        <location filename="../../core/merginapi.cpp" line="1546"/>
+        <location filename="../../core/merginapi.cpp" line="1636"/>
+        <location filename="../../core/merginapi.cpp" line="1642"/>
+        <location filename="../../core/merginapi.cpp" line="1654"/>
         <source>Registration failed</source>
         <translation>El registre ha fallat</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1532"/>
+        <location filename="../../core/merginapi.cpp" line="1640"/>
         <source>This email address is already registered</source>
         <translation>Aquesta adreça de correu electrònic ja està registrada</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1557"/>
+        <location filename="../../core/merginapi.cpp" line="1665"/>
         <source>New registrations are not allowed on the selected server. Please check with your administrator.</source>
         <translation>No es permeten noves altes al servidor seleccionat. Si us plau, consulteu amb el vostre administrador.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1589"/>
+        <location filename="../../core/merginapi.cpp" line="1697"/>
         <source>Workspace created</source>
         <translation>S&apos;ha creat l&apos;espai de treball</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="1957"/>
+        <location filename="../../core/merginapi.cpp" line="2065"/>
         <source>Project detached from the server</source>
         <translation>Projecte desconnectat del servidor</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4289"/>
+        <location filename="../../core/merginapi.cpp" line="4397"/>
         <source>Workspace name contains invalid characters</source>
         <translation>El nom de l&apos;espai de treball conté caràcters no vàlids</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4356"/>
+        <location filename="../../core/merginapi.cpp" line="4464"/>
         <source>Workspace %1 already exists</source>
         <translation>L&apos;espai de treball %1 ja existeix</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4462"/>
+        <location filename="../../core/merginapi.cpp" line="4570"/>
         <source>You can now close this page and return to Mergin Maps</source>
         <translation>Ara podeu tancar aquesta pàgina i tornar a Mergin Maps</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="4488"/>
-        <location filename="../../core/merginapi.cpp" line="4515"/>
+        <location filename="../../core/merginapi.cpp" line="4596"/>
+        <location filename="../../core/merginapi.cpp" line="4623"/>
         <source>SSO authorization failed</source>
         <translation>L&apos;autorització SSO ha fallat</translation>
     </message>
@@ -3515,7 +3614,7 @@ només permet fins a %1 projectes baixats.</translation>
         <translation>La capa de seguiment no s&apos;ha trobat o no és vàlida</translation>
     </message>
     <message>
-        <location filename="../position/tracking/positiontrackingmanager.cpp" line="342"/>
+        <location filename="../position/tracking/positiontrackingmanager.cpp" line="350"/>
         <source>Failed to start tracking, please contact support</source>
         <translation>No s&apos;ha pogut iniciar el seguiment, contacteu amb l&apos;assistència</translation>
     </message>
@@ -3555,62 +3654,62 @@ només permet fins a %1 projectes baixats.</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../position/geoposition.cpp" line="138"/>
+        <location filename="../position/geoposition.cpp" line="135"/>
         <source>No data</source>
         <translation>Sense dades</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="141"/>
+        <location filename="../position/geoposition.cpp" line="138"/>
         <source>No fix</source>
         <translation>Sense correcció</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="144"/>
+        <location filename="../position/geoposition.cpp" line="141"/>
         <source>GPS fix, no correction data</source>
         <translation>Posició GPS, sense dades de correcció</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="147"/>
+        <location filename="../position/geoposition.cpp" line="144"/>
         <source>DGPS fix</source>
         <translation>Posició DGPS</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="150"/>
+        <location filename="../position/geoposition.cpp" line="147"/>
         <source>PPS fix</source>
         <translation>Posició PPS</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="153"/>
+        <location filename="../position/geoposition.cpp" line="150"/>
         <source>RTK fix</source>
         <translation>Posició RTK</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="156"/>
+        <location filename="../position/geoposition.cpp" line="153"/>
         <source>RTK float</source>
         <translation>RTK flotant</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="159"/>
+        <location filename="../position/geoposition.cpp" line="156"/>
         <source>Estimated fix (dead reckoning)</source>
         <translation>Posició estimada (dead reckoning)</translation>
     </message>
     <message>
-        <location filename="../position/geoposition.cpp" line="162"/>
+        <location filename="../position/geoposition.cpp" line="159"/>
         <source>Unknown fix</source>
         <translation>Posició desconeguda</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="647"/>
+        <location filename="../main.cpp" line="609"/>
         <source>Report submitted. Please contact the support</source>
         <translation>Informe enviat. Poseu-vos en contacte amb el servei d&apos;assistència.</translation>
     </message>
     <message>
-        <location filename="../main.cpp" line="652"/>
+        <location filename="../main.cpp" line="614"/>
         <source>Failed to submit report. Please check your internet connection.</source>
         <translation>No s&apos;ha pogut enviar l&apos;informe. Comproveu la vostra connexió a Internet.</translation>
     </message>
     <message>
-        <location filename="../../core/merginapi.cpp" line="47"/>
+        <location filename="../../core/merginapi.cpp" line="49"/>
         <source>Synchronisation canceled</source>
         <translation>S&apos;ha cancel·lat la sincronització</translation>
     </message>
@@ -3693,138 +3792,138 @@ només permet fins a %1 projectes baixats.</translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../qml/main.qml" line="305"/>
+        <location filename="../qml/main.qml" line="307"/>
         <source>Sync</source>
         <translation>Sincronitzar</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="315"/>
+        <location filename="../qml/main.qml" line="317"/>
         <source>Add</source>
         <translation>Afegir</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="324"/>
+        <location filename="../qml/main.qml" line="326"/>
         <source>No editable layers found.</source>
         <translation>No s&apos;ha trobat cap nivell editable.</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="330"/>
+        <location filename="../qml/main.qml" line="332"/>
         <source>Layers</source>
         <translation>Capes</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="339"/>
+        <location filename="../qml/main.qml" line="341"/>
         <source>Projects</source>
         <translation>Projectes</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="347"/>
+        <location filename="../qml/main.qml" line="349"/>
         <source>Zoom to project</source>
         <translation>Zoom al projecte</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="356"/>
+        <location filename="../qml/main.qml" line="358"/>
         <source>Map themes</source>
         <translation>Temes de mapes</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="365"/>
+        <location filename="../qml/main.qml" line="367"/>
         <source>Filters</source>
         <translation>Filtres</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="377"/>
+        <location filename="../qml/main.qml" line="379"/>
         <source>Position tracking</source>
         <translation>Seguiment de la posició</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="388"/>
+        <location filename="../qml/main.qml" line="390"/>
         <source>Measure</source>
         <translation>Mesurar</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="394"/>
+        <location filename="../qml/main.qml" line="396"/>
         <source>Local changes</source>
         <translation>Canvis locals</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="403"/>
+        <location filename="../qml/main.qml" line="405"/>
         <source>Settings</source>
         <translation>Configuració</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="620"/>
-        <location filename="../qml/main.qml" line="628"/>
+        <location filename="../qml/main.qml" line="622"/>
+        <location filename="../qml/main.qml" line="630"/>
         <source>not tracking</source>
         <translation>sense seguiment</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="728"/>
+        <location filename="../qml/main.qml" line="730"/>
         <source>Delete %n feature(s)</source>
         <translation><numerusform>Esborrar %n geometria(es)</numerusform><numerusform>Esborrar %n geometria(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/main.qml" line="729"/>
+        <location filename="../qml/main.qml" line="731"/>
         <source>Delete %n selected feature(s)?</source>
         <translation><numerusform>Esborrar %n geometria(es)</numerusform><numerusform>Esborrar %n geometria(es) escollida(es)</numerusform></translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="731"/>
+        <location filename="../qml/main.qml" line="733"/>
         <source>Yes, I want to delete</source>
         <translation>Si, vull esborrar-ho</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="732"/>
+        <location filename="../qml/main.qml" line="734"/>
         <source>No, thanks</source>
         <translation>No, gràcies</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="952"/>
+        <location filename="../qml/main.qml" line="954"/>
         <source>Select feature</source>
         <translation>Seleccioneu la característica</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1036"/>
+        <location filename="../qml/main.qml" line="1046"/>
         <source>Somebody else is syncing, we will try again later</source>
         <translation>Algú més s&apos;està sincronitzant, ho tornarem a provar més tard</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1068"/>
+        <location filename="../qml/main.qml" line="1078"/>
         <source>Failed to communicate with server. Try improving your network connection.</source>
         <translation>No s&apos;ha pogut comunicar amb el servidor. Proveu de millorar la vostra connexió de xarxa.</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1058"/>
+        <location filename="../qml/main.qml" line="1068"/>
         <source>Up to date</source>
         <translation>Actualitzat</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1179"/>
+        <location filename="../qml/main.qml" line="1189"/>
         <source>There were issues loading the project. %1View details%2</source>
         <translation>Hi ha hagut problemes en carregar el projecte. %1Mostra els detalls%2</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="855"/>
+        <location filename="../qml/main.qml" line="857"/>
         <source>Stake out is disabled because location is unavailable!</source>
         <translation>El replanteig està desactivat perquè la ubicació no està disponible!</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1005"/>
+        <location filename="../qml/main.qml" line="1015"/>
         <source>Successfully synchronised</source>
         <translation>S&apos;ha sincronitzat correctament</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1043"/>
+        <location filename="../qml/main.qml" line="1053"/>
         <source>There was an issue during synchronisation, we will try again. Click to learn more</source>
         <translation>Hi ha hagut un problema durant la sincronització, ho tornarem a provar. Feu clic per obtenir més informació</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1200"/>
+        <location filename="../qml/main.qml" line="1210"/>
         <source>Could not read the project file:</source>
         <translation>No s&apos;ha pogut llegir el fitxer del projecte:</translation>
     </message>
     <message>
-        <location filename="../qml/main.qml" line="1233"/>
+        <location filename="../qml/main.qml" line="1243"/>
         <source>Press back again to quit the app</source>
         <translation>Premeu enrere de nou per sortir de l&apos;aplicació</translation>
     </message>
