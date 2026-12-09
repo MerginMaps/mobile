@@ -71,6 +71,7 @@ InputMapCanvasMap::InputMapCanvasMap( QQuickItem *parent )
   } );
   connect( mMapSettings.get(), &InputMapSettings::layersChanged, this, &InputMapCanvasMap::onLayersChanged );
   connect( mMapSettings.get(), &InputMapSettings::temporalStateChanged, this, &InputMapCanvasMap::onTemporalStateChanged );
+  connect( mMapSettings.get(), &InputMapSettings::layersWillBeDeleted, this, &InputMapCanvasMap::cancelJobs );
 
   connect( this, &InputMapCanvasMap::renderStarting, this, &InputMapCanvasMap::isRenderingChanged );
   connect( this, &InputMapCanvasMap::mapCanvasRefreshed, this, &InputMapCanvasMap::isRenderingChanged );
@@ -91,7 +92,7 @@ InputMapCanvasMap::InputMapCanvasMap( QQuickItem *parent )
 
 InputMapCanvasMap::~InputMapCanvasMap()
 {
-  stopRendering();
+  cancelJobs();
 }
 
 InputMapSettings *InputMapCanvasMap::mapSettings() const
@@ -766,8 +767,29 @@ void InputMapCanvasMap::stopRendering()
       connect( mJob, &QgsMapRendererJob::finished, mJob, &QObject::deleteLater );
 
     mJob->cancelWithoutBlocking();
+    mStoppedJobs << mJob;
     mJob = nullptr;
   }
+
+  // forget the jobs that have already finished (and are deleted)
+  mStoppedJobs.removeAll( nullptr );
+}
+
+void InputMapCanvasMap::cancelJobs()
+{
+  // stopRendering() only asks the job to stop, its threads can still run for a while and use the layers
+  // (e.g. a virtual layer reads the sqlite database of its provider), so wait for all the jobs here
+  stopRendering();
+
+  for ( const QPointer<QgsMapRendererParallelJob> &job : std::as_const( mStoppedJobs ) )
+  {
+    if ( job )
+    {
+      job->cancel(); // blocks until the rendering threads are finished
+      delete job.data(); // delete right away, together with any pending (now obsolete) future watcher events
+    }
+  }
+  mStoppedJobs.clear();
 }
 
 void InputMapCanvasMap::zoomToFullExtent()

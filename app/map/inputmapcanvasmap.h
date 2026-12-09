@@ -18,6 +18,7 @@
 #include "inputmapsettings.h"
 
 #include <QElapsedTimer>
+#include <QPointer>
 #include <QFutureSynchronizer>
 #include <QTimer>
 #include <QtQuick/QQuickItem>
@@ -200,6 +201,12 @@ class InputMapCanvasMap : public QQuickItem
     void stopRendering();
 
     /**
+     * Cancels all rendering jobs (including the ones being stopped in the background) and waits for them to finish.
+     * Must be called before the rendered layers are deleted, the jobs work with them from other threads.
+     */
+    void cancelJobs();
+
+    /**
      * Set map setting's extent (zoom the map) on the center by given scale
      */
     void zoom( QPointF center, qreal scale );
@@ -279,6 +286,7 @@ class InputMapCanvasMap : public QQuickItem
     bool mPinching = false;
     QPoint mPinchStartPoint;
     QgsMapRendererParallelJob *mJob = nullptr;
+    QList<QPointer<QgsMapRendererParallelJob>> mStoppedJobs; // jobs cancelled without blocking, they can still be running
     std::unique_ptr<QgsMapRendererCache> mCache;
     QgsLabelingResults *mLabelingResults = nullptr;
     QImage mImage;
