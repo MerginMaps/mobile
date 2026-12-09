@@ -62,7 +62,7 @@ Item {
   readonly property real tickMargin: size * 0.07 // distance of the ticks from the edge
   readonly property real letterSize: size * 0.34
 
-  readonly property TickStyle northTick: TickStyle { length: root.size * 0.12; width: root.size * 0.045; color: __style.grapeColor }
+  readonly property TickStyle northTick: TickStyle { length: root.size * 0.12; width: root.size * 0.045; color: __style.highlightRedColor }
   readonly property TickStyle mainTick: TickStyle { length: root.size * 0.12; width: root.size * 0.035; color: __style.forestColor }
   readonly property TickStyle secondaryTick: TickStyle { length: root.size * 0.07; width: root.size * 0.025; color: __style.mediumGreyColor }
 

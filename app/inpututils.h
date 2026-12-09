@@ -734,6 +734,14 @@ class InputUtils: public QObject
      */
     static QString externalConnectionType( const QString &providerId, const QString &providerType );
 
+    /**
+     * Returns the azimuth in degrees, in range [-180, 180], the user faces: the top of the UI when the device lies flat,
+     * the back when it is upright (portrait or landscape), also when it leans sideways while upright.
+     * \param rotationX, rotationY, rotationZ QRotationReading angles, in degrees
+     * \param userOrientation clockwise angle (0, 90, 180 or 270) of the UI top from the device top
+     */
+    static qreal azimuthFromRotation( qreal rotationX, qreal rotationY, qreal rotationZ, int userOrientation );
+
   public slots:
     void onQgsLogMessageReceived( const QString &message, const QString &tag, Qgis::MessageLevel level );
 

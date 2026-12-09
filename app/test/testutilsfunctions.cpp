@@ -1894,7 +1894,7 @@ void TestUtilsFunctions::testCompassNormalizedDirection()
   {
     for ( const int userOrientation : userOrientations )
     {
-      const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( 0, 0, rotation, userOrientation ) );
+      const qreal direction = Compass::normalizedDirection( InputUtils::azimuthFromRotation( 0, 0, rotation, userOrientation ) );
       QVERIFY2( direction >= 0 && direction < 360, qPrintable( QString::number( direction ) ) );
     }
   }
@@ -1903,12 +1903,12 @@ void TestUtilsFunctions::testCompassNormalizedDirection()
 void TestUtilsFunctions::testCompassAzimuthFromRotation()
 {
   // flat: counter-clockwise rotation, clockwise azimuth
-  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 0, 0 ), 0, 1e-9 ) );
-  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, -90, 0 ), 90, 1e-9 ) ); // east
-  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 90, 0 ), -90, 1e-9 ) ); // west
-  QVERIFY( qgsDoubleNear( std::abs( Compass::azimuthFromRotation( 0, 0, 180, 0 ) ), 180, 1e-9 ) );
-  QVERIFY( qgsDoubleNear( std::abs( Compass::azimuthFromRotation( 0, 0, -180, 0 ) ), 180, 1e-9 ) );
-  QVERIFY( qgsDoubleNear( Compass::azimuthFromRotation( 0, 0, 10, 0 ), -10, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 0, 0 ), 0, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, -90, 0 ), 90, 1e-9 ) ); // east
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 90, 0 ), -90, 1e-9 ) ); // west
+  QVERIFY( qgsDoubleNear( std::abs( InputUtils::azimuthFromRotation( 0, 0, 180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( std::abs( InputUtils::azimuthFromRotation( 0, 0, -180, 0 ) ), 180, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( InputUtils::azimuthFromRotation( 0, 0, 10, 0 ), -10, 1e-9 ) );
 
   // Pose: spin around the screen normal (leaning sideways when upright), roll around the device top, tilt of the top
   // up, heading of the top. Returns the Qt Android reading.
@@ -1946,7 +1946,7 @@ void TestUtilsFunctions::testCompassAzimuthFromRotation()
   const auto check = [&]( qreal headingDeg, qreal tiltDeg, qreal rollDeg, qreal spinDeg, int userOrientation, qreal expected, qreal tolerance = 0.01 )
   {
     const Angles a = readingForPose( headingDeg, tiltDeg, rollDeg, spinDeg );
-    const qreal direction = Compass::normalizedDirection( Compass::azimuthFromRotation( a.x, a.y, a.z, userOrientation ) );
+    const qreal direction = Compass::normalizedDirection( InputUtils::azimuthFromRotation( a.x, a.y, a.z, userOrientation ) );
     const qreal diff = std::abs( std::remainder( direction - expected, 360.0 ) );
     QVERIFY2( diff < tolerance, qPrintable( QStringLiteral( "heading %1 tilt %2 roll %3 spin %4 ui %5: got %6, expected %7" )
                                             .arg( headingDeg ).arg( tiltDeg ).arg( rollDeg ).arg( spinDeg ).arg( userOrientation ).arg( direction ).arg( expected ) ) );
