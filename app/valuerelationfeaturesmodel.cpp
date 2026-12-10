@@ -62,13 +62,18 @@ void ValueRelationFeaturesModel::setupFeatureRequest( QgsFeatureRequest &request
   {
     request.combineFilterExpression( mFilterExpression );
 
-    if ( QgsValueRelationFieldFormatter::expressionIsUsable( mFilterExpression, mPair.feature() ) )
+    if ( QgsValueRelationFieldFormatter::expressionIsUsable( mFilterExpression, mPair.feature(), mParentPair.feature() ) )
     {
       QgsExpressionContext ctx( QgsExpressionContextUtils::globalProjectLayerScopes( layer() ) );
 
       if ( mPair.feature().isValid() && QgsValueRelationFieldFormatter::expressionRequiresFormScope( mFilterExpression ) )
       {
         ctx.appendScope( QgsExpressionContextUtils::formScope( mPair.feature() ) );
+      }
+
+      if ( mParentPair.feature().isValid() && QgsValueRelationFieldFormatter::expressionRequiresParentFormScope( mFilterExpression ) )
+      {
+        ctx.appendScope( QgsExpressionContextUtils::parentFormScope( mParentPair.feature() ) );
       }
 
       request.setExpressionContext( ctx );
@@ -172,6 +177,7 @@ void ValueRelationFeaturesModel::reset()
   mFilterExpression.clear();
   mConfig = QVariantMap();
   mPair = FeatureLayerPair();
+  mParentPair = FeatureLayerPair();
   mIsInitialized = false;
   LayerFeaturesModel::reset();
 }
@@ -206,4 +212,18 @@ void ValueRelationFeaturesModel::setPair( const FeatureLayerPair &newPair )
   emit pairChanged( mPair );
   // No automatic repopulation — the pair is set once at drawer-open time.
   // reloadFeatures() is called separately by Component.onCompleted.
+}
+
+FeatureLayerPair ValueRelationFeaturesModel::parentPair() const
+{
+  return mParentPair;
+}
+
+void ValueRelationFeaturesModel::setParentPair( const FeatureLayerPair &newParentPair )
+{
+  if ( mParentPair == newParentPair )
+    return;
+
+  mParentPair = newParentPair;
+  emit parentPairChanged( mParentPair );
 }

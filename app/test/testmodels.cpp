@@ -434,6 +434,68 @@ void TestModels::testValueRelationHotreload()
   QgsProject::instance()->removeAllMapLayers();
 }
 
+void TestModels::testValueRelationParentFilter()
+{
+  /* Tests that FilterExpression with current_parent_value() is evaluated against parentPair
+   *
+   * Lookup layer:
+   *   key=1  label="Cat1-A"  category=1
+   *   key=2  label="Cat1-B"  category=1
+   *   key=3  label="Cat2-A"  category=2
+   *   key=4  label="Cat2-B"  category=2
+   *
+   * Filter expression:  "category" = current_parent_value('cat')
+   * Parent feature cat=2 -> keys 3,4 listed
+   */
+  QgsProject::instance()->removeAllMapLayers();
+
+  QgsVectorLayer *lookupLayer = TestUtils::createVRCategoryLayer();
+  QVERIFY( lookupLayer && lookupLayer->isValid() );
+  QgsProject::instance()->addMapLayer( lookupLayer );
+
+  // the same layer is used for the child and parent form, only parent's "cat" matters
+  QgsVectorLayer *formLayer = new QgsVectorLayer(
+    QStringLiteral( "None?field=cat:integer" ),
+    QStringLiteral( "vr_form" ),
+    QStringLiteral( "memory" )
+  );
+  QVERIFY( formLayer && formLayer->isValid() );
+  QgsProject::instance()->addMapLayer( formLayer );
+
+  const QVariantMap config =
+  {
+    { QStringLiteral( "Layer" ),            lookupLayer->id() },
+    { QStringLiteral( "Key" ),              QStringLiteral( "key" ) },
+    { QStringLiteral( "Value" ),            QStringLiteral( "label" ) },
+    { QStringLiteral( "OrderByKey" ),       true },
+    { QStringLiteral( "FilterExpression" ), QStringLiteral( "\"category\" = current_parent_value('cat')" ) }
+  };
+
+  QgsFeature childFeature( formLayer->fields() );
+  childFeature.setValid( true );
+
+  QgsFeature parentFeature( formLayer->fields() );
+  parentFeature.setAttribute( QStringLiteral( "cat" ), 2 );
+  parentFeature.setValid( true );
+
+  ValueRelationFeaturesModel model;
+  QSignalSpy spy( &model, &LayerFeaturesModel::fetchingResultsChanged );
+
+  model.setConfig( config );
+  model.setPair( FeatureLayerPair( childFeature, formLayer ) );
+  model.setParentPair( FeatureLayerPair( parentFeature, formLayer ) );
+
+  model.reloadFeatures();
+  while ( spy.count() < 2 )
+    QVERIFY( spy.wait( 5000 ) );
+
+  QCOMPARE( model.rowCount(), 2 );
+  QCOMPARE( model.data( model.index( 0, 0 ), ValueRelationFeaturesModel::KeyColumn ).toString(), QStringLiteral( "3" ) );
+  QCOMPARE( model.data( model.index( 1, 0 ), ValueRelationFeaturesModel::KeyColumn ).toString(), QStringLiteral( "4" ) );
+
+  QgsProject::instance()->removeAllMapLayers();
+}
+
 void TestModels::testProjectsModel()
 {
   Project p0;

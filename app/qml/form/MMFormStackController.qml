@@ -156,11 +156,12 @@ Item {
     formsStack.clear(StackView.Immediate)
   }
 
-  function openLinkedFeature( linkedFeature ) {
+  function openLinkedFeature( linkedFeature, parentController ) {
     let props = {
       featureLayerPair: linkedFeature,
       formState: "readOnly",
-      panelState: "form"
+      panelState: "form",
+      parentController: parentController
     }
 
     let latest = formsStack.push( formComponent, props )
@@ -315,8 +316,8 @@ Item {
       onEditGeometry: function( pair ) {
         root.editGeometryRequested( pair )
       }
-      onOpenLinkedFeature: function( linkedFeature ) {
-        root.openLinkedFeature( linkedFeature )
+      onOpenLinkedFeature: function( linkedFeature, parentController ) {
+        root.openLinkedFeature( linkedFeature, parentController )
       }
       onCreateLinkedFeature: function( targetLayer, parentPair ) {
         root.createLinkedFeatureRequested( targetLayer, parentPair )

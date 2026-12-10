@@ -58,6 +58,9 @@ class TestAttributeController: public QObject
      */
     void testPrefillRelationReferenceField();
 
+    //! Default value using current_parent_value() must be evaluated once the parent controller is assigned, only for a new feature
+    void testDefaultValueWithParentFormScope();
+
     //! A NULL numeric field must be settable to 0 through the model
     void testNullNumericFieldCanBeSetToZeroThroughModel();
 };
