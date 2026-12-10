@@ -26,7 +26,6 @@ class TestImageUtils : public QObject
     void testWriteGpsAndTimestampWithoutPosition();
     void testWriteGpsRoundsUpToWholeMinute();
     void testCreateBlankImage();
-    void testCropToContent();
 };
 
 #endif // TESTIMAGEUTILS_H

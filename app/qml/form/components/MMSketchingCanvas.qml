@@ -56,6 +56,9 @@ Item {
 
   Shape {
     id: shape
+
+    // above items added from outside, e.g. the signature guide line
+    z: 1
     anchors.centerIn: parent
     width: photo.paintedWidth
     height: photo.paintedHeight

@@ -306,11 +306,9 @@ MMFormPhotoViewer {
     }
 
     /**
-     * Called when the drawn signature is saved. Crops it, stamps the metadata and sets the field value.
+     * Called when the drawn signature is saved. Stamps the metadata and sets the field value.
      */
     function confirmSignature( signaturePath ) {
-      // on failure the signature is kept as it is, cropping saves a new image so the metadata is written after it
-      ImageUtils.cropToContent( signaturePath )
       if ( PositionKit.hasPosition ) {
         ImageUtils.writeGpsAndTimestamp( signaturePath, new Date(), PositionKit.latitude, PositionKit.longitude, PositionKit.altitude )
       }

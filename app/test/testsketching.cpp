@@ -12,6 +12,7 @@
 #include <QSignalSpy>
 
 #include "testutils.h"
+#include "imageutils.h"
 
 void TestSketching::initTestCase()
 {
@@ -201,6 +202,39 @@ void TestSketching::testSaveSketches()
   QCOMPARE( spy.count(), 1 );
   const auto &signalArgs = spy.last();
   QCOMPARE( signalArgs.first().toString(), tempPath );
+}
+
+void TestSketching::testSaveSketchesCropped()
+{
+  const QString blankPath = mTempDir.filePath( QStringLiteral( "signature.png" ) );
+  QVERIFY( ImageUtils::createBlankImage( blankPath, 1000, 800 ) );
+
+  PhotoSketchingController sketchingController;
+  sketchingController.mPhotoSource = QUrl::fromLocalFile( blankPath ).toString();
+  sketchingController.mProjectName = mTempDir.path();
+  sketchingController.prepareController();
+  sketchingController.setActiveColor( Qt::black );
+
+  sketchingController.newSketch();
+  sketchingController.addPoint( {100, 600} );
+  sketchingController.addPoint( {300, 600} );
+  sketchingController.addPoint( {300, 700} );
+
+  const QSignalSpy spy( &sketchingController, &PhotoSketchingController::tempPhotoSourceChanged );
+  QVERIFY( spy.isValid() );
+  sketchingController.backupSketches( true );
+  QCOMPARE( spy.count(), 1 );
+
+  const QString tempPath = spy.last().first().toString();
+  const QImage cropped( tempPath );
+
+  // the lines from 97,597 to 303,703 with half of the pen and a pixel for antialiasing,
+  // plus a white padding of a twentieth of the larger side
+  QCOMPARE( cropped.size(), QSize( 226, 126 ) );
+  QCOMPARE( cropped.pixelColor( 5, 5 ), QColor( Qt::white ) );
+  QCOMPARE( cropped.pixelColor( 113, 13 ), QColor( Qt::black ) );
+
+  QFile::remove( tempPath );
 }
 
 void TestSketching::testLoadBackupSketch()

@@ -30,6 +30,7 @@ class TestSketching : public QObject
     void testChangeColor();
     void testChangePhotoSize();
     void testSaveSketches();
+    void testSaveSketchesCropped();
     void testLoadBackupSketch();
 
   private:

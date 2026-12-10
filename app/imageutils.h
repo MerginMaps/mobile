@@ -53,12 +53,6 @@ class ImageUtils : public QObject
     Q_INVOKABLE static bool createBlankImage( const QString &path, int width, int height );
 
     /**
-     * Crops a white image to its non white content and leaves a white padding around it.
-     * \return bool if successful, false also if the image has no content
-     */
-    Q_INVOKABLE static bool cropToContent( const QString &path );
-
-    /**
      * Writes a timestamp in UTC and the GPS position to the image's EXIF metadata. An unknown position or altitude is NaN and is not written.
      * \return bool if successful
      */

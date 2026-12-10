@@ -14,9 +14,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
-#include <QPainter>
 
-#include <algorithm>
 #include <cmath>
 
 #include <exiv2/exiv2.hpp>
@@ -208,62 +206,6 @@ bool ImageUtils::createBlankImage( const QString &path, int width, int height )
   if ( !image.save( path, "PNG" ) )
   {
     CoreUtils::log( "Blank image", QStringLiteral( "Failed to save image to: %1" ).arg( path ) );
-    return false;
-  }
-
-  return true;
-}
-
-bool ImageUtils::cropToContent( const QString &path )
-{
-  const QImage image = QImage( path ).convertToFormat( QImage::Format_RGB32 );
-  if ( image.isNull() )
-  {
-    CoreUtils::log( "Crop image", QStringLiteral( "Failed to load image from: %1" ).arg( path ) );
-    return false;
-  }
-
-  const QRgb white = qRgb( 255, 255, 255 );
-  int left = image.width();
-  int top = image.height();
-  int right = -1;
-  int bottom = -1;
-
-  for ( int y = 0; y < image.height(); ++y )
-  {
-    const QRgb *line = reinterpret_cast<const QRgb *>( image.constScanLine( y ) );
-    for ( int x = 0; x < image.width(); ++x )
-    {
-      if ( line[x] != white )
-      {
-        left = std::min( left, x );
-        right = std::max( right, x );
-        top = std::min( top, y );
-        bottom = std::max( bottom, y );
-      }
-    }
-  }
-
-  if ( right < 0 )
-  {
-    CoreUtils::log( "Crop image", QStringLiteral( "Nothing to crop to in: %1" ).arg( path ) );
-    return false;
-  }
-
-  // padding relative to the content, so the result looks the same on every screen
-  const QRect content( QPoint( left, top ), QPoint( right, bottom ) );
-  const int padding = std::max( content.width(), content.height() ) / 20;
-
-  QImage cropped( content.size() + QSize( 2 * padding, 2 * padding ), QImage::Format_RGB32 );
-  cropped.fill( Qt::white );
-
-  QPainter painter( &cropped );
-  painter.drawImage( QPoint( padding, padding ), image, content );
-  painter.end();
-
-  if ( !cropped.save( path, "PNG" ) )
-  {
-    CoreUtils::log( "Crop image", QStringLiteral( "Failed to save image to: %1" ).arg( path ) );
     return false;
   }
 

@@ -91,7 +91,7 @@ Dialog {
         }
 
         root.accept()
-        root.controller.backupSketches()
+        root.controller.backupSketches( true )
       }
     }
   }
