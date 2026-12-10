@@ -269,8 +269,10 @@ MMPage {
 
       MMLine {}
 
+      // map rotation is not supported on desktop yet (Windows and macOS)
       MMSettingsComponents.MMSettingsSwitch {
         width: parent.width
+        visible: Qt.platform.os !== "windows" && Qt.platform.os !== "osx"
         title: qsTr("Map rotation (preview)")
         description: qsTr("Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change")
         checked: AppSettings.mapRotationEnabled
@@ -278,7 +280,9 @@ MMPage {
         onClicked: AppSettings.mapRotationEnabled = !checked
       }
 
-      MMLine {}
+      MMLine {
+        visible: Qt.platform.os !== "windows" && Qt.platform.os !== "osx"
+      }
 
       MMSettingsComponents.MMSettingsSwitch {
         width: parent.width
