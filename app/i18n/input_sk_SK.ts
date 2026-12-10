@@ -312,48 +312,48 @@ a preto nebude pridaný do projektu.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="239"/>
+        <location filename="../inpututils.cpp" line="240"/>
         <source>just now</source>
         <translation>práve teraz</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="244"/>
+        <location filename="../inpututils.cpp" line="245"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>pred %n minútou </numerusform><numerusform>pred %n minútami</numerusform><numerusform>pred %n minútami</numerusform><numerusform>pred %n minútami</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="249"/>
+        <location filename="../inpututils.cpp" line="250"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>pred %n hodinou</numerusform><numerusform>pred %n hodinami</numerusform><numerusform>pred %n hodinami</numerusform><numerusform>pred %n hodinami</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="253"/>
-        <location filename="../inpututils.cpp" line="258"/>
+        <location filename="../inpututils.cpp" line="254"/>
+        <location filename="../inpututils.cpp" line="259"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>pred %n dňom</numerusform><numerusform>pred %n dňami</numerusform><numerusform>pred %n dňami</numerusform><numerusform>pred %n dňami</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="263"/>
+        <location filename="../inpututils.cpp" line="264"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>pred %n týždňom</numerusform><numerusform>pred %n týždňami</numerusform><numerusform>pred %n týždňami</numerusform><numerusform>pred %n týždňami</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="268"/>
+        <location filename="../inpututils.cpp" line="269"/>
         <source>%n month(s) ago</source>
         <translation><numerusform>pred %n mesiacom</numerusform><numerusform>pred %n mesiacmi</numerusform><numerusform>pred %n mesiacmi</numerusform><numerusform>pred %n mesiacmi</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="273"/>
+        <location filename="../inpututils.cpp" line="274"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>pred %n rokom</numerusform><numerusform>pred %n rokmi</numerusform><numerusform>pred %n rokmi</numerusform><numerusform>pred %n rokmi</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2357"/>
+        <location filename="../inpututils.cpp" line="2358"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform>Musíte pridať aspoň %n bod na každú časť geometrie.</numerusform><numerusform>Musíte pridať aspoň %n body na každú časť geometrie.</numerusform><numerusform>Musíte pridať aspoň %n bodov na každú časť geometrie.</numerusform><numerusform>Musíte pridať aspoň %n bodov na každú časť geometrie.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2361"/>
+        <location filename="../inpututils.cpp" line="2362"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform>Musíte pridať aspoň %n bod.</numerusform><numerusform>Musíte pridať aspoň %n body.</numerusform><numerusform>Musíte pridať aspoň %n bodov.</numerusform><numerusform>Musíte pridať aspoň %n bodov.</numerusform></translation>
     </message>
@@ -668,25 +668,25 @@ a preto nebude pridaný do projektu.</translation>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="38"/>
         <source>N</source>
-        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <extracomment>North in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>S</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="40"/>
         <source>E</source>
-        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <extracomment>East in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>V</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="42"/>
         <source>S</source>
-        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <extracomment>South in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>J</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="44"/>
         <source>W</source>
-        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <extracomment>West in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>Z</translation>
     </message>
 </context>
@@ -1705,89 +1705,94 @@ a preto nebude pridaný do projektu.</translation>
         <translation>Pripojený, nemám polohu</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="763"/>
+        <location filename="../qml/map/MMMapController.qml" line="765"/>
+        <source>N/A</source>
+        <translation>N/A</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="768"/>
         <source>Unknown accuracy</source>
         <translation>Neznáma presnosť</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="967"/>
-        <location filename="../qml/map/MMMapController.qml" line="1344"/>
+        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1349"/>
         <source>GPS currently unavailable</source>
         <translation>GPS momentálne nie je dostupné.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="982"/>
         <source>Device direction currently unavailable</source>
         <translation>Orientácia zariadenia nie je momentálne dostupná</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1007"/>
+        <location filename="../qml/map/MMMapController.qml" line="1012"/>
         <source>Choose Active Layer</source>
         <translation>Vybrať aktívnu vrstvu</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1038"/>
+        <location filename="../qml/map/MMMapController.qml" line="1043"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>V projekte sa nepodarilo nájsť žiadne upraviteľné vrstvy.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1039"/>
+        <location filename="../qml/map/MMMapController.qml" line="1044"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Zistite, ako povoliť digitalizáciu vo vašom projekte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1065"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>More options</source>
         <translation>Viac možností</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1070"/>
+        <location filename="../qml/map/MMMapController.qml" line="1075"/>
         <source>Split geometry</source>
         <translation>Rozdeliť geometriu</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1082"/>
+        <location filename="../qml/map/MMMapController.qml" line="1087"/>
         <source>Add part</source>
         <translation>Pridať časť</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1094"/>
+        <location filename="../qml/map/MMMapController.qml" line="1099"/>
         <source>Redraw geometry</source>
         <translation>Prekresliť geometriu</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1106"/>
+        <location filename="../qml/map/MMMapController.qml" line="1111"/>
         <source>Streaming mode</source>
         <translation>Režim streamovania</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1112"/>
+        <location filename="../qml/map/MMMapController.qml" line="1117"/>
         <source>Active</source>
         <translation>Aktívne</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1471"/>
+        <location filename="../qml/map/MMMapController.qml" line="1477"/>
         <source>Splitting done successfully</source>
         <translation>Rozdelenie sa podarilo</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1574"/>
+        <location filename="../qml/map/MMMapController.qml" line="1580"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Vyberte bod pre začatie úpravy geometrie</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1587"/>
+        <location filename="../qml/map/MMMapController.qml" line="1593"/>
         <source>Record new geometry for the feature</source>
         <translation>Nahrať novú geometriu objektu</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1608"/>
+        <location filename="../qml/map/MMMapController.qml" line="1614"/>
         <source>Add new part to the geometry</source>
         <translation>Pridať novú časť ku geometrii</translation>
     </message>
     <message>
         <location filename="../qml/map/MMMapController.qml" line="145"/>
-        <location filename="../qml/map/MMMapController.qml" line="1737"/>
+        <location filename="../qml/map/MMMapController.qml" line="1743"/>
         <source>GPS currently unavailable.</source>
         <translation>GPS momentálne nie je dostupné.</translation>
     </message>
@@ -2908,52 +2913,52 @@ a preto nebude pridaný do projektu.</translation>
         <translation>Rozhodnite sa čo sa otvorí pri spustení aplikácie</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="276"/>
         <source>Map rotation (preview)</source>
         <translation>Otáčanie mapy (náhľad)</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="277"/>
         <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
         <translation>Mapu môžete otáčať dvoma prstami a sledovať smer, ktorým je otočené vaše zariadenie. Táto funkcia je v predbežnej verzii a môže sa zmeniť</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="289"/>
         <source>Send anonymous usage data</source>
         <translation>Odoslať anonymné údaje o používaní</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="291"/>
         <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
         <translation>Pomôžte nám zlepšiť aplikáciu. Žiadne osobné údaje nie sú zbierané. %1Zistiť viac%2</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="307"/>
         <source>About</source>
         <translation>O programe</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="317"/>
         <source>Changelog</source>
         <translation>Záznam zmien aplikácie</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="327"/>
         <source>Help</source>
         <translation>Pomoc</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="337"/>
         <source>Privacy policy</source>
         <translation>Podmienky používania</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="347"/>
         <source>Terms of service</source>
         <translation>Zmluvné podmienky</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="357"/>
         <source>Diagnostic log</source>
         <translation>Záznam činnosti</translation>
     </message>
