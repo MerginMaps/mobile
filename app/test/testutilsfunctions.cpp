@@ -672,6 +672,59 @@ void TestUtilsFunctions::testAngleBetweenGpsAndFeature()
   QCOMPARE( mUtils->formatNumber( angle, 3 ), "-1.573" );
 }
 
+void TestUtilsFunctions::testDistanceBetweenGpsAndFeatureWithEllipsoid()
+{
+  // Web Mercator stretches distances by ~1/cos(lat), so at 46°N
+  // a planar measurement would give 160.25 m instead of the geodesic 111.15 m
+  QgsProject project;
+  project.setCrs( QgsCoordinateReferenceSystem::fromEpsgId( 3857 ) );
+  project.setEllipsoid( QStringLiteral( "EPSG:7030" ) );
+
+  InputMapSettings ms;
+  ms.setProject( &project );
+
+  QgsPoint gpsPos( 14.5, 46.0 );
+  QgsPoint *point = new QgsPoint( 14.5, 46.001 );
+
+  QgsVectorLayer pointsLayer( QStringLiteral( "point?crs=%1" ).arg( "EPSG:4326" ), "pointsLayer", "memory" );
+
+  QgsFeature feature;
+  QgsGeometry geom;
+  geom.set( point );
+  feature.setGeometry( geom );
+
+  FeatureLayerPair pair( feature, &pointsLayer );
+  qreal distance = mUtils->distanceBetweenGpsAndFeature( gpsPos, pair, &ms );
+  QCOMPARE( mUtils->formatNumber( distance, 2 ), "111.15" );
+}
+
+void TestUtilsFunctions::testAngleBetweenGpsAndFeatureWithEllipsoid()
+{
+  // At 12°E the UTM 33N grid north is ~2° off true north, so the planar bearing
+  // would be 0.646 rad instead of the geodesic 0.609 rad
+  QgsProject project;
+  project.setCrs( QgsCoordinateReferenceSystem::fromEpsgId( 32633 ) );
+  project.setEllipsoid( QStringLiteral( "EPSG:7030" ) );
+
+  InputMapSettings ms;
+  ms.setProject( &project );
+
+  QgsPoint gpsPos( 12.0, 46.0 );
+  // ( 12.001, 46.001 ) in EPSG:32633
+  QgsPoint *point = new QgsPoint( 267788.2573, 5098532.262818 );
+
+  QgsVectorLayer pointsLayer( QStringLiteral( "point?crs=%1" ).arg( "EPSG:32633" ), "pointsLayer", "memory" );
+
+  QgsFeature feature;
+  QgsGeometry geom;
+  geom.set( point );
+  feature.setGeometry( geom );
+
+  FeatureLayerPair pair( feature, &pointsLayer );
+  qreal angle = mUtils->angleBetweenGpsAndFeature( gpsPos, pair, &ms );
+  QCOMPARE( mUtils->formatNumber( angle, 3 ), "0.609" );
+}
+
 void TestUtilsFunctions::testIsPointLayerFeature()
 {
   QgsVectorLayer pointsLayer( QStringLiteral( "point?crs=%1" ).arg( "EPSG:4326" ), "pointsLayer", "memory" );
