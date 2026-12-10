@@ -2948,52 +2948,52 @@ Won&apos;t be added to the project.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="276"/>
         <source>Map rotation (preview)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="277"/>
         <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="289"/>
         <source>Send anonymous usage data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="291"/>
         <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="307"/>
         <source>About</source>
         <translation type="unfinished">About</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="317"/>
         <source>Changelog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="327"/>
         <source>Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="337"/>
         <source>Privacy policy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="347"/>
         <source>Terms of service</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="357"/>
         <source>Diagnostic log</source>
         <translation type="unfinished"></translation>
     </message>
