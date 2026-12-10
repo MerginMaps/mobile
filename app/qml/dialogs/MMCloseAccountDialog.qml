@@ -20,6 +20,10 @@ MMDrawer {
 
   signal closeAccountClicked()
 
+  // The dialog is kept alive between openings, so clear the confirmation input
+  // on every close. Otherwise a cancelled attempt pre-fills the field next time.
+  onClosed: usernameInput.text = ""
+
   drawerContent: MMScrollView {
 
     width: parent.width
@@ -104,8 +108,7 @@ MMDrawer {
           enabled: usernameInput.text === root.username // todo: toLowerCase comparison?
 
           onClicked: {
-            close()
-            usernameInput.text = ""
+            close() // clears the input via onClosed
             root.closeAccountClicked()
           }
         }
