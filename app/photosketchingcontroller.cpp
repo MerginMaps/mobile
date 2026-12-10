@@ -166,7 +166,7 @@ void PhotoSketchingController::backupSketches( bool cropToSketches )
 
   if ( cropToSketches )
   {
-    image = croppedToSketches( image );
+    image = ImageUtils::cropWithPadding( image, sketchesBoundingBox() );
   }
 
   if ( !image.save( photoPath ) )
@@ -287,38 +287,22 @@ QVector<QPointF> PhotoSketchingController::drawablePoints( const QVector<QPointF
   return points;
 }
 
-QImage PhotoSketchingController::croppedToSketches( const QImage &image ) const
+QRect PhotoSketchingController::sketchesBoundingBox() const
 {
+  // the points are the centers of the lines, so half of the pen and a pixel for antialiasing are added
+  const qreal penPadding = SKETCH_WIDTH * mPhotoScale / 2 + 1;
+
   QRectF bounds;
   for ( const ColorPath &path : mActivePaths )
   {
     const QVector<QPointF> points = drawablePoints( path.mPoints );
     if ( !points.isEmpty() )
     {
-      bounds = bounds.united( QPolygonF( points ).boundingRect() );
+      bounds = bounds.united( QPolygonF( points ).boundingRect().adjusted( -penPadding, -penPadding, penPadding, penPadding ) );
     }
   }
 
-  if ( bounds.isNull() )
-  {
-    return image;
-  }
-
-  // the points are the centers of the lines, so half of the pen and a pixel for antialiasing are added
-  const qreal penPadding = SKETCH_WIDTH * mPhotoScale / 2 + 1;
-  const QRect content = bounds.adjusted( -penPadding, -penPadding, penPadding, penPadding ).toAlignedRect().intersected( image.rect() );
-
-  // padding relative to the content, so the result looks the same on every screen
-  const int padding = std::max( content.width(), content.height() ) / 20;
-
-  QImage cropped( content.size() + QSize( 2 * padding, 2 * padding ), QImage::Format_RGB32 );
-  cropped.fill( Qt::white );
-
-  QPainter painter( &cropped );
-  painter.drawImage( QPoint( padding, padding ), image, content );
-  painter.end();
-
-  return cropped;
+  return bounds.toAlignedRect();
 }
 
 int PhotoSketchingController::sketchWidth()

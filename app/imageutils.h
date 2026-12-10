@@ -11,7 +11,9 @@
 #define IMAGEUTILS_H
 
 #include <QDateTime>
+#include <QImage>
 #include <QObject>
+#include <QRect>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
@@ -51,6 +53,12 @@ class ImageUtils : public QObject
      * \return bool if successful
      */
     Q_INVOKABLE static bool createBlankImage( const QString &path, int width, int height );
+
+    /**
+     * Returns the part of the image inside the rectangle, with a white padding around it relative to its size.
+     * Returns the image unchanged if the rectangle does not overlap it.
+     */
+    static QImage cropWithPadding( const QImage &image, const QRect &rect );
 
     /**
      * Writes a timestamp in UTC and the GPS position to the image's EXIF metadata. An unknown position or altitude is NaN and is not written.

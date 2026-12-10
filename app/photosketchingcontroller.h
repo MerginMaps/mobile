@@ -13,7 +13,7 @@
 #include <QPointF>
 #include <QObject>
 #include <QColor>
-#include <QImage>
+#include <QRect>
 #include <QtQml/qqmlregistration.h>
 
 
@@ -123,9 +123,9 @@ class PhotoSketchingController: public QObject
     static QVector<QPointF> drawablePoints( const QVector<QPointF> &points );
 
     /**
-     * Returns the image cropped to the bounding box of the active lines, with a white padding around it.
+     * Returns the bounding box of the active lines in image pixels, including the pen width.
      */
-    QImage croppedToSketches( const QImage &image ) const;
+    QRect sketchesBoundingBox() const;
 
     double mPhotoScale = 1.0;
     QString mPhotoSource;

@@ -149,12 +149,12 @@ Dialog {
           photoUrl: root.photoUrl
           controller: root.controller
 
-          Rectangle {
-            // guide line, not part of the saved image
-            x: canvas.drawingArea.x + canvas.drawingArea.width * 0.1
-            y: root.isLandscape ? canvas.drawingArea.y + canvas.drawingArea.height * 2 / 3 : canvas.drawingArea.y + canvas.drawingArea.height * 3 / 4
+          underlay: Rectangle {
+            // guide line under the drawn signature, not part of the saved image
+            x: parent.width * 0.1
+            y: root.isLandscape ? parent.height * 2 / 3 : parent.height * 3 / 4
 
-            width: canvas.drawingArea.width * 0.8
+            width: parent.width * 0.8
             height: 2 * __dp
 
             color: __style.mediumGreyColor

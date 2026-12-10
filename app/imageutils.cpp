@@ -14,7 +14,9 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
+#include <QPainter>
 
+#include <algorithm>
 #include <cmath>
 
 #include <exiv2/exiv2.hpp>
@@ -210,6 +212,27 @@ bool ImageUtils::createBlankImage( const QString &path, int width, int height )
   }
 
   return true;
+}
+
+QImage ImageUtils::cropWithPadding( const QImage &image, const QRect &rect )
+{
+  const QRect content = rect.intersected( image.rect() );
+  if ( content.isEmpty() )
+  {
+    return image;
+  }
+
+  // padding relative to the content, so the result looks the same on every screen
+  const int padding = std::max( content.width(), content.height() ) / 20;
+
+  QImage cropped( content.size() + QSize( 2 * padding, 2 * padding ), QImage::Format_RGB32 );
+  cropped.fill( Qt::white );
+
+  QPainter painter( &cropped );
+  painter.drawImage( QPoint( padding, padding ), image, content );
+  painter.end();
+
+  return cropped;
 }
 
 QString ImageUtils::degreesToExifDms( double value )

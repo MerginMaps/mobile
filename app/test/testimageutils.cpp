@@ -171,3 +171,25 @@ void TestImageUtils::testCreateBlankImage()
   QCOMPARE( image.size(), QSize( 300, 200 ) );
   QCOMPARE( image.pixelColor( 150, 100 ), QColor( Qt::white ) );
 }
+
+void TestImageUtils::testCropWithPadding()
+{
+  QImage image( 1000, 800, QImage::Format_RGB32 );
+  image.fill( Qt::white );
+  for ( int y = 600; y < 700; ++y )
+  {
+    for ( int x = 100; x < 300; ++x )
+    {
+      image.setPixelColor( x, y, Qt::black );
+    }
+  }
+
+  // the content plus a padding of a twentieth of its larger side
+  const QImage cropped = ImageUtils::cropWithPadding( image, QRect( 100, 600, 200, 100 ) );
+  QCOMPARE( cropped.size(), QSize( 220, 120 ) );
+  QCOMPARE( cropped.pixelColor( 5, 5 ), QColor( Qt::white ) );
+  QCOMPARE( cropped.pixelColor( 110, 60 ), QColor( Qt::black ) );
+
+  // a rectangle outside the image keeps the image as it is
+  QCOMPARE( ImageUtils::cropWithPadding( image, QRect( 2000, 2000, 10, 10 ) ).size(), image.size() );
+}

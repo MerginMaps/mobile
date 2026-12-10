@@ -30,6 +30,8 @@ Item {
 
   // the part covered by the image, lines can be drawn only there
   readonly property Item drawingArea: shape
+  // items between the image and the drawn lines, e.g. the signature guide line
+  property alias underlay: underlay.data
 
   MMComponents.MMPhoto {
     id: photo
@@ -54,11 +56,14 @@ Item {
     }
   }
 
+  Item {
+    id: underlay
+
+    anchors.fill: shape
+  }
+
   Shape {
     id: shape
-
-    // above items added from outside, e.g. the signature guide line
-    z: 1
     anchors.centerIn: parent
     width: photo.paintedWidth
     height: photo.paintedHeight
