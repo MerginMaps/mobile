@@ -1738,89 +1738,94 @@ Won&apos;t be added to the project.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="763"/>
+        <location filename="../qml/map/MMMapController.qml" line="765"/>
+        <source>N/A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="768"/>
         <source>Unknown accuracy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="967"/>
-        <location filename="../qml/map/MMMapController.qml" line="1344"/>
+        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1349"/>
         <source>GPS currently unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="982"/>
         <source>Device direction currently unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1007"/>
+        <location filename="../qml/map/MMMapController.qml" line="1012"/>
         <source>Choose Active Layer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1038"/>
+        <location filename="../qml/map/MMMapController.qml" line="1043"/>
         <source>Could not find any editable layers in the project.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1039"/>
+        <location filename="../qml/map/MMMapController.qml" line="1044"/>
         <source>See how to enable digitizing in your project.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1065"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>More options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1070"/>
+        <location filename="../qml/map/MMMapController.qml" line="1075"/>
         <source>Split geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1082"/>
+        <location filename="../qml/map/MMMapController.qml" line="1087"/>
         <source>Add part</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1094"/>
+        <location filename="../qml/map/MMMapController.qml" line="1099"/>
         <source>Redraw geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1106"/>
+        <location filename="../qml/map/MMMapController.qml" line="1111"/>
         <source>Streaming mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1112"/>
+        <location filename="../qml/map/MMMapController.qml" line="1117"/>
         <source>Active</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1472"/>
+        <location filename="../qml/map/MMMapController.qml" line="1477"/>
         <source>Splitting done successfully</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1575"/>
+        <location filename="../qml/map/MMMapController.qml" line="1580"/>
         <source>Select some point to start editing the geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1588"/>
+        <location filename="../qml/map/MMMapController.qml" line="1593"/>
         <source>Record new geometry for the feature</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1609"/>
+        <location filename="../qml/map/MMMapController.qml" line="1614"/>
         <source>Add new part to the geometry</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../qml/map/MMMapController.qml" line="145"/>
-        <location filename="../qml/map/MMMapController.qml" line="1738"/>
+        <location filename="../qml/map/MMMapController.qml" line="1743"/>
         <source>GPS currently unavailable.</source>
         <translation type="unfinished"></translation>
     </message>

@@ -760,6 +760,11 @@ Item {
             }
             else if ( Number.isNaN( PositionKit.horizontalAccuracy ) || PositionKit.horizontalAccuracy < 0 )
             {
+              if ( PositionKit.antennaHeight > 0 )
+              {
+                return qsTr( "N/A" ) + " / " + __inputUtils.formatNumber( PositionKit.antennaHeight, 3 ) + " m"
+              }
+
               return qsTr( "Unknown accuracy" )
             }
 
