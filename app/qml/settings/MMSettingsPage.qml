@@ -269,8 +269,10 @@ MMPage {
 
       MMLine {}
 
+      // map rotation is not supported on desktop yet
       MMSettingsComponents.MMSettingsSwitch {
         width: parent.width
+        visible: __inputUtils.isMobilePlatform()
         title: qsTr("Map rotation (preview)")
         description: qsTr("Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change")
         checked: AppSettings.mapRotationEnabled
@@ -278,7 +280,9 @@ MMPage {
         onClicked: AppSettings.mapRotationEnabled = !checked
       }
 
-      MMLine {}
+      MMLine {
+        visible: __inputUtils.isMobilePlatform()
+      }
 
       MMSettingsComponents.MMSettingsSwitch {
         width: parent.width
