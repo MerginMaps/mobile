@@ -106,6 +106,7 @@ set(MM_QML
     form/components/MMFormTabBar.qml
     form/components/MMCalendarDrawer.qml
     form/components/MMFeaturesListPageDrawer.qml
+    form/components/MMFormFieldOptionsDrawer.qml
     form/components/MMFormPhotoSketchingPageDialog.qml
     form/components/calendar/MMAmPmSwitch.qml
     form/components/calendar/MMDateTimePicker.qml

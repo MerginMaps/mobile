@@ -368,6 +368,11 @@ Page {
         function onOpenLinkedFeature( linkedFeature ) {
           root.openLinkedFeature( linkedFeature )
         }
+
+        function onOptionsRequested( value ) {
+          fieldOptionsDrawer.value = value
+          fieldOptionsDrawer.open()
+        }
       }
 
       Connections {
@@ -419,6 +424,10 @@ Page {
 
   MMFormEditFailedDialog {
     id: editingFailedDialog
+  }
+
+  MMFormComponents.MMFormFieldOptionsDrawer {
+    id: fieldOptionsDrawer
   }
 
   Connections {

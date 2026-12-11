@@ -39,6 +39,9 @@ MMBaseInput {
   property bool rightContentVisible: rightContentGroup.children.length > 0
   property bool leftContentVisible: leftContentGroup.children.length > 0
 
+  // Long press on a field the user can't edit asks for its options (e.g. copy value), see optionsRequested
+  property bool optionsOnLongPress: root.editState !== "enabled"
+
   // IconColor is not used in this file directly, but derived components can use it
   // as precalculated color for icons to avoid repeating the same text over and over.
   property color iconColor: {
@@ -56,6 +59,7 @@ MMBaseInput {
   signal textClicked()
   signal leftContentClicked()
   signal rightContentClicked()
+  signal optionsRequested( string value )
 
   inputContent: Rectangle {
     id: textFieldBackgroundGroup
@@ -90,6 +94,14 @@ MMBaseInput {
     }
 
     radius: __style.radius12
+
+    TapHandler {
+      enabled: root.optionsOnLongPress
+
+      onLongPressed: {
+        if ( textFieldControl.text.trim() ) root.optionsRequested( textFieldControl.text )
+      }
+    }
 
     RowLayout {
       anchors.fill: parent
@@ -171,6 +183,9 @@ MMBaseInput {
         onTextEdited: root.textEdited( text )
 
         onPreeditTextChanged: if( __androidUtils.isAndroid ) Qt.inputMethod.commit() // to avoid Android's unconfirmed text
+
+        // let the press through to the TapHandler above, see optionsOnLongPress
+        onPressed: function( event ) { event.accepted = !root.optionsOnLongPress }
 
         onReleased: {
           if ( root.editState !== "readOnly" ) {

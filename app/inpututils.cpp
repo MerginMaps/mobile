@@ -10,6 +10,7 @@
 #include "inpututils.h"
 #include "inpututils_p.h"
 
+#include <QClipboard>
 #include <QWindow>
 #include <QScreen>
 #include <QApplication>
@@ -165,6 +166,11 @@ QString InputUtils::formatProjectName( const QString &fullProjectName )
   {
     return QString( "<b>%1</b>" ).arg( fullProjectName );
   }
+}
+
+void InputUtils::copyToClipboard( const QString &text )
+{
+  QGuiApplication::clipboard()->setText( text );
 }
 
 QString InputUtils::formatNumber( const double number, int precision )
