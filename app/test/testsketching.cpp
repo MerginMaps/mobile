@@ -157,7 +157,7 @@ void TestSketching::testLoadBackupSketch()
   const QString path2 = QStringLiteral( "file:///this/is/long/path/to/image/test_sketching/MM_invalid_test_image.jpg" );
   QDir::temp().mkdir( QStringLiteral( "test_sketching" ) );
   QFile tempFile( QDir::tempPath() + QStringLiteral( "/test_sketching/MM_test_image.jpg" ) );
-  tempFile.open( QIODevice::WriteOnly );
+  QVERIFY( tempFile.open( QIODevice::WriteOnly ) );
   tempFile.write( QByteArray( "Nice picture." ) );
   tempFile.close();
   QVERIFY( QDir( QDir::tempPath() + QStringLiteral( "/test_sketching" ) ).exists( "MM_test_image.jpg" ) );

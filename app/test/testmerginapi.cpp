@@ -1623,10 +1623,10 @@ void TestMerginApi::testSelectiveSync()
     dir.mkpath( photoPath );
 
   QFile file( projectDir + "/" + "photo.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
 
   QFile file1( photoPath + "/" + "photo.jpg" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
 
   // Download the project and copy mergin config file containing selective sync properties
   downloadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -1652,7 +1652,7 @@ void TestMerginApi::testSelectiveSync()
   // Client 2 uploads an image
 
   QFile fileExtra2( projectDirExtra + "/" + "photoExtra.png" );
-  fileExtra2.open( QIODevice::WriteOnly );
+  QVERIFY( fileExtra2.open( QIODevice::WriteOnly ) );
 
   // Client 2 uploads a new image
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -1699,11 +1699,11 @@ void TestMerginApi::testSelectiveSyncSubfolder()
     dir.mkpath( photoPath );
 
   QFile file( photoPath + "/" + "photoA.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPath + "/" + "photoB.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   // Add mergin-config.json to the project
@@ -1734,11 +1734,11 @@ void TestMerginApi::testSelectiveSyncSubfolder()
     photoDirExtra.mkpath( photoPathExtra );
 
   QFile extraFile( photoPathExtra + "/" + "photoC.jpg" );
-  extraFile.open( QIODevice::WriteOnly );
+  QVERIFY( extraFile.open( QIODevice::WriteOnly ) );
   extraFile.close();
 
   QFile extraRootFile( projectDirExtra + "/" + "photoD.png" );
-  extraRootFile.open( QIODevice::WriteOnly );
+  QVERIFY( extraRootFile.open( QIODevice::WriteOnly ) );
   extraRootFile.close();
 
   // Client 2 uploads, Client 1 downloads
@@ -1785,11 +1785,11 @@ void TestMerginApi::testSelectiveSyncAddConfigToExistingProject()
     dir.mkpath( photoPath );
 
   QFile file( photoPath + "/" + "photoA.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPath + "/" + "photoB.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   // Sync project for both clients, Client 2 should have both pictures
@@ -1809,7 +1809,7 @@ void TestMerginApi::testSelectiveSyncAddConfigToExistingProject()
   QVERIFY( QFile::copy( mTestDataPath + "/mergin-config-subfolder.json", configFilePath ) );
 
   QFile file2( photoPath + "/" + "photoC.png" );
-  file2.open( QIODevice::WriteOnly );
+  QVERIFY( file2.open( QIODevice::WriteOnly ) );
   file2.close();
 
   // Sync project for both clients
@@ -1856,11 +1856,11 @@ void TestMerginApi::testSelectiveSyncRemoveConfig()
     dir.mkpath( photoPathClient1 );
 
   QFile file( photoPathClient1 + "/" + "photoA.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPathClient1 + "/" + "photoB.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   uploadRemoteProject( mApi, mWorkspaceName, projectName );
@@ -1890,7 +1890,7 @@ void TestMerginApi::testSelectiveSyncRemoveConfig()
     photoDirExtra.mkpath( photoPathClient2 );
 
   QFile file2( photoPathClient2 + "/" + "photoC.png" );
-  file2.open( QIODevice::WriteOnly );
+  QVERIFY( file2.open( QIODevice::WriteOnly ) );
   file2.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -1906,7 +1906,7 @@ void TestMerginApi::testSelectiveSyncRemoveConfig()
   downloadRemoteProject( mApi, mWorkspaceName, projectName ); // download back to apply the changes -> should download photos
 
   QFile fextra( photoPathClient2 + "/" + "photoC2-extra.png" );
-  fextra.open( QIODevice::WriteOnly );
+  QVERIFY( fextra.open( QIODevice::WriteOnly ) );
   fextra.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -1967,11 +1967,11 @@ void TestMerginApi::testSelectiveSyncDisabledInConfig()
     dir.mkpath( photoPathClient1 );
 
   QFile file( photoPathClient1 + "/" + "photoA.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPathClient1 + "/" + "photoB.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   uploadRemoteProject( mApi, mWorkspaceName, projectName );
@@ -2003,11 +2003,11 @@ void TestMerginApi::testSelectiveSyncDisabledInConfig()
   for ( int i : { 1, 2, 3, 4, 5 } )
   {
     QFile f1( photoPathClient1 + "/" + QString( "photoC1-%1.png" ).arg( i ) );
-    f1.open( QIODevice::WriteOnly );
+    QVERIFY( f1.open( QIODevice::WriteOnly ) );
     f1.close();
 
     QFile f2( photoPathClient2 + "/" + QString( "photoC2-%1.png" ).arg( i ) );
-    f2.open( QIODevice::WriteOnly );
+    QVERIFY( f2.open( QIODevice::WriteOnly ) );
     f2.close();
 
     uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2031,7 +2031,7 @@ void TestMerginApi::testSelectiveSyncDisabledInConfig()
   downloadRemoteProject( mApi, mWorkspaceName, projectName ); // download back to apply the changes -> should download photos
 
   QFile fextra( photoPathClient2 + "/" + "photoC2-extra.png" );
-  fextra.open( QIODevice::WriteOnly );
+  QVERIFY( fextra.open( QIODevice::WriteOnly ) );
   fextra.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2063,7 +2063,7 @@ void TestMerginApi::testSelectiveSyncDisabledInConfig()
   uploadRemoteProject( serverMirror, mWorkspaceName, projectName );
 
   QFile f( photoPathClient2 + "/" + "photoC2-should-not-download.png" );
-  f.open( QIODevice::WriteOnly );
+  QVERIFY( f.open( QIODevice::WriteOnly ) );
   f.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2115,11 +2115,11 @@ void TestMerginApi::testSelectiveSyncChangeSyncFolder()
     dir.mkpath( photoPathClient1 );
 
   QFile file( photoPathClient1 + "/" + "photoC1-A.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPathClient1 + "/" + "photoC1-B.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   uploadRemoteProject( mApi, mWorkspaceName, projectName );
@@ -2155,11 +2155,11 @@ void TestMerginApi::testSelectiveSyncChangeSyncFolder()
         } )
   {
     QFile f1( photoPathClient1 + "/" + QString( "photoC1-%1.png" ).arg( i ) );
-    f1.open( QIODevice::WriteOnly );
+    QVERIFY( f1.open( QIODevice::WriteOnly ) );
     f1.close();
 
     QFile f2( photoPathClient2 + "/" + QString( "photoC2-%1.png" ).arg( i ) );
-    f2.open( QIODevice::WriteOnly );
+    QVERIFY( f2.open( QIODevice::WriteOnly ) );
     f2.close();
 
     uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2185,7 +2185,7 @@ void TestMerginApi::testSelectiveSyncChangeSyncFolder()
   downloadRemoteProject( mApi, mWorkspaceName, projectName );
 
   QFile fextra( photoPathClient2 + "/" + "photoC2-extra.png" );
-  fextra.open( QIODevice::WriteOnly );
+  QVERIFY( fextra.open( QIODevice::WriteOnly ) );
   fextra.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2236,7 +2236,7 @@ void TestMerginApi::testSelectiveSyncChangeSyncFolder()
   uploadRemoteProject( serverMirror, mWorkspaceName, projectName );
 
   QFile f( photoPathClient2 + "/" + "photoC2-should-not-download.png" );
-  f.open( QIODevice::WriteOnly );
+  QVERIFY( f.open( QIODevice::WriteOnly ) );
   f.close();
 
   uploadRemoteProject( mApiExtra, mWorkspaceName, projectName );
@@ -2289,11 +2289,11 @@ void TestMerginApi::testSelectiveSyncCorruptedFormat()
     dir.mkpath( photoPathClient1 );
 
   QFile file( photoPathClient1 + "/" + "photoC1-A.jpg" );
-  file.open( QIODevice::WriteOnly );
+  QVERIFY( file.open( QIODevice::WriteOnly ) );
   file.close();
 
   QFile file1( photoPathClient1 + "/" + "photoC1-B.png" );
-  file1.open( QIODevice::WriteOnly );
+  QVERIFY( file1.open( QIODevice::WriteOnly ) );
   file1.close();
 
   uploadRemoteProject( mApi, mWorkspaceName, projectName );
@@ -2573,7 +2573,7 @@ void TestMerginApi::testExcludeFromSync()
   for ( QString path : testFiles )
   {
     QFile file( path );
-    file.open( QIODevice::WriteOnly );
+    QVERIFY( file.open( QIODevice::WriteOnly ) );
   }
 
   MerginConfig config;

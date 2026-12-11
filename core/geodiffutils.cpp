@@ -87,7 +87,11 @@ QString GeodiffUtils::diffableFilePendingChanges( const QString &projectDir, con
     if ( resList == GEODIFF_SUCCESS )
     {
       QFile fJson( jsonPath );
-      fJson.open( QIODevice::ReadOnly );
+      if ( !fJson.open( QIODevice::ReadOnly ) )
+      {
+        QFile::remove( jsonPath );
+        return "ERROR";
+      }
       QString json = QString::fromUtf8( fJson.readAll() );
       fJson.close();
       QFile::remove( jsonPath );  // we don't need the temporary json file anymore
