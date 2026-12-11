@@ -540,6 +540,10 @@ void TestFormEditors::testValueRelationControllerLookup()
    * 4. lookupDisplayTextOnHotreload, key valid in context -> displayText updated ("Cat1-A")
    * 5. lookupDisplayTextOnHotreload, key no longer in context -> invalidateSelection fires
    *
+   * parentFilterConfig controller (FilterExpression uses current_parent_value()):
+   * 6. lookupDisplayTextOnHotreload without parent feature -> returns early, value is kept
+   * 7. lookupDisplayTextOnHotreload, key valid in parent context -> displayText updated ("Cat1-A")
+   *
    * Cases 1-2 run before case 3 so that mDisplayText is "" when case 1 checks
    * displaySpy.isEmpty() -> the setDisplayText guard skips emission for equal values.
    *
@@ -551,30 +555,14 @@ void TestFormEditors::testValueRelationControllerLookup()
    *
    * Filter expression:  "category" = current_value('cat')
    * Form feature cat=1 -> keys 1,2 reachable; cat=2 -> keys 3,4 reachable.
+   *
+   * Parent filter expression:  "category" = current_parent_value('cat')
+   * Same as above, but evaluated against the parent feature.
    */
   QgsProject::instance()->removeAllMapLayers();
 
-  // create the lookup layer
-  QgsVectorLayer *lookupLayer = new QgsVectorLayer(
-    QStringLiteral( "None?field=key:integer&field=label:string&field=category:integer" ),
-    QStringLiteral( "vr_lookup" ),
-    QStringLiteral( "memory" )
-  );
+  QgsVectorLayer *lookupLayer = TestUtils::createVRCategoryLayer();
   QVERIFY( lookupLayer && lookupLayer->isValid() );
-
-  const QStringList labels = { QStringLiteral( "Cat1-A" ), QStringLiteral( "Cat1-B" ),
-                               QStringLiteral( "Cat2-A" ), QStringLiteral( "Cat2-B" )
-                             };
-  QgsFeatureList features;
-  for ( int i = 0; i < 4; ++i )
-  {
-    QgsFeature feature( lookupLayer->fields() );
-    feature.setAttribute( QStringLiteral( "key" ),      i + 1 );
-    feature.setAttribute( QStringLiteral( "label" ),    labels.at( i ) );
-    feature.setAttribute( QStringLiteral( "category" ), i < 2 ? 1 : 2 );
-    features << feature;
-  }
-  lookupLayer->dataProvider()->addFeatures( features );
   QgsProject::instance()->addMapLayer( lookupLayer );
 
   // create the form layer, that provides fields for building form-scope features
@@ -647,6 +635,33 @@ void TestFormEditors::testValueRelationControllerLookup()
   formFeature2.setValid( true );
   filterController.lookupDisplayTextOnHotreload( QStringLiteral( "1" ), formFeature2 );
   QVERIFY( filterInvalidateSpy.wait( 5000 ) );
+
+  QVariantMap parentFilterConfig = baseConfig;
+  parentFilterConfig[ QStringLiteral( "FilterExpression" ) ] =
+    QStringLiteral( "\"category\" = current_parent_value('cat')" );
+
+  ValueRelationController parentFilterController;
+  parentFilterController.setConfig( parentFilterConfig );
+
+  QSignalSpy parentDisplaySpy( &parentFilterController, &ValueRelationController::displayTextChanged );
+  QSignalSpy parentInvalidateSpy( &parentFilterController, &ValueRelationController::invalidateSelection );
+
+  // the child feature itself does not matter for current_parent_value()
+  QgsFeature childFeature( formLayer->fields() );
+  childFeature.setValid( true );
+
+  // 6. Hotreload without parent feature -> early return, the value must not be invalidated
+  parentFilterController.lookupDisplayTextOnHotreload( QStringLiteral( "1" ), childFeature, QgsFeature() );
+  QVERIFY( !parentInvalidateSpy.wait( 500 ) );
+  QVERIFY( parentDisplaySpy.isEmpty() );
+
+  // 7. Hotreload with parent cat=1 -> key 1 ("Cat1-A") is reachable
+  QgsFeature parentFeature( formLayer->fields() );
+  parentFeature.setAttribute( QStringLiteral( "cat" ), 1 );
+  parentFeature.setValid( true );
+  parentFilterController.lookupDisplayTextOnHotreload( QStringLiteral( "1" ), childFeature, parentFeature );
+  QVERIFY( parentDisplaySpy.wait( 5000 ) );
+  QCOMPARE( parentFilterController.displayText(), QStringLiteral( "Cat1-A" ) );
 
   QgsProject::instance()->removeAllMapLayers();
 }

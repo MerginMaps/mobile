@@ -318,6 +318,33 @@ QgsVectorLayer *TestUtils::createVRLookupLayer( int count )
   return layer;
 }
 
+QgsVectorLayer *TestUtils::createVRCategoryLayer()
+{
+  auto *layer = new QgsVectorLayer(
+    QStringLiteral( "None?field=key:integer&field=label:string&field=category:integer" ),
+    QStringLiteral( "vr_lookup" ),
+    QStringLiteral( "memory" )
+  );
+  if ( !layer || !layer->isValid() )
+    return nullptr;
+
+  const QStringList labels = { QStringLiteral( "Cat1-A" ), QStringLiteral( "Cat1-B" ),
+                               QStringLiteral( "Cat2-A" ), QStringLiteral( "Cat2-B" )
+                             };
+  QgsFeatureList features;
+  features.reserve( labels.size() );
+  for ( int i = 0; i < labels.size(); ++i )
+  {
+    QgsFeature f( layer->fields() );
+    f.setAttribute( QStringLiteral( "key" ),      i + 1 );
+    f.setAttribute( QStringLiteral( "label" ),    labels.at( i ) );
+    f.setAttribute( QStringLiteral( "category" ), i < 2 ? 1 : 2 );
+    features << f;
+  }
+  layer->dataProvider()->addFeatures( features );
+  return layer;
+}
+
 QgsVectorLayer *TestUtils::createVROrderingLayer()
 {
   auto *layer = new QgsVectorLayer(

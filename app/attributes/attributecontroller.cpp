@@ -1570,6 +1570,10 @@ void AttributeController::setParentController( AttributeController *newParentCon
   mParentController = newParentController;
   emit parentControllerChanged();
 
+  // The parent is usually assigned after featureLayerPair, so expressions
+  // using current_parent_value() were evaluated without parent form scope
+  recalculateDerivedItems( false, isNewFeature() );
+
   prefillRelationReferenceField();
 
   if ( mParentController )

@@ -35,7 +35,7 @@ MMPrivateComponents.MMBaseInput {
   property string _fieldTitle: parent.fieldTitle
   property bool _fieldShouldShowTitle: parent.fieldShouldShowTitle
 
-  signal openLinkedFeature( var linkedFeature )
+  signal openLinkedFeature( var linkedFeature, var parentController )
   signal createLinkedFeature( var parentFeature, var relation )
 
   Component.onCompleted: root.recalculateVisibleItems()
@@ -166,7 +166,7 @@ MMPrivateComponents.MMBaseInput {
             anchors.fill: parent
             onSingleClicked: {
               root.forceActiveFocus()
-              root.openLinkedFeature( model.FeaturePair )
+              root.openLinkedFeature( model.FeaturePair, root._fieldController )
             }
           }
 
@@ -237,7 +237,7 @@ MMPrivateComponents.MMBaseInput {
       button.text: qsTr( "Add feature" )
 
       onClosed: listLoader.active = false
-      onFeatureClicked: ( featurePair ) => root.openLinkedFeature( featurePair )
+      onFeatureClicked: ( featurePair ) => root.openLinkedFeature( featurePair, root._fieldController )
       onSearchTextChanged: ( searchText ) => rmodel.searchExpression = searchText
       onButtonClicked: root.createLinkedFeature( root._fieldController.featureLayerPair, root._fieldAssociatedRelation )
 
