@@ -543,7 +543,7 @@ void ActiveProject::updateActiveLayer()
 
 void ActiveProject::clearAllAuthenticationConfigs()
 {
-  for ( const auto configuration : mAuthManager->configIds() )
+  for ( const QString &configuration : mAuthManager->configIds() )
   {
     mAuthManager->removeAuthenticationConfig( configuration );
   }

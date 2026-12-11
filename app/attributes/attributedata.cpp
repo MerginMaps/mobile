@@ -36,14 +36,14 @@ FormItem::FormItem( const QUuid &id,
   , mGroupName( groupName )
   , mParentTabId( parentTabId )
   , mType( type )
-  , mName( name )
-  , mNameExpression( nameExpression )
   , mShowName( showName )
-  , mIsEditable( isEditable )
-  , mEditableExpression( editableExpression )
   , mEditorWidgetSetup( editorWidgetSetup )
   , mFieldIndex( fieldIndex )
   , mVisibilityExpression( visibilityExpression )
+  , mNameExpression( nameExpression )
+  , mEditableExpression( editableExpression )
+  , mName( name )
+  , mIsEditable( isEditable )
   , mRelation( relation ) // no relation for type field
 {
 }
