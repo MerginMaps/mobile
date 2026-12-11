@@ -197,8 +197,8 @@ find_package(
 )
 
 if (ANDROID)
-  # Android requires access to private headers for AndroidUtils. We are aware
-  # this ties us to the exact Qt build version, so silence the Qt warning.
+  # Android requires access to private headers for AndroidUtils. We are aware this ties us
+  # to the exact Qt build version, so silence the Qt warning.
   set(QT_NO_PRIVATE_MODULE_WARNING ON)
   find_package(
     Qt6
