@@ -2560,6 +2560,7 @@ void TestMerginApi::testExcludeFromSync()
 
   // Set selective sync directory
   QString selectiveSyncDir( mApi->projectsPath() + "/testExcludeFromSync" );
+  QVERIFY( QDir().mkpath( selectiveSyncDir + "/subdir" ) );
 
   QList<QString> testFiles =
   {
