@@ -13,6 +13,8 @@
 
 #include <QTemporaryDir>
 #include <QImage>
+#include <QDateTime>
+#include <QTimeZone>
 #include <exiv2/exiv2.hpp>
 
 void TestImageUtils::init()
@@ -78,4 +80,116 @@ void TestImageUtils::testClearOrientationMetadata()
   const auto xmpIterator = xmpData.findKey( Exiv2::XmpKey( "Xmp.tiff.Orientation" ) );
   QVERIFY( xmpIterator != xmpData.end() ); // key should be preserved, just reset to 1
   QCOMPARE( QString::fromStdString( xmpIterator->toString() ), QStringLiteral( "1" ) );
+}
+
+void TestImageUtils::testWriteGpsAndTimestamp()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
+
+  QImage blankImage( 10, 10, QImage::Format_RGB32 );
+  blankImage.fill( Qt::white );
+  QVERIFY( blankImage.save( path, "PNG" ) );
+
+  const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, 51.5074, -0.1278, 11.0 ) );
+
+  const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
+  image->readMetadata();
+  Exiv2::ExifData &exifData = image->exifData();
+  QVERIFY( !exifData.empty() );
+
+  QCOMPARE( QString::fromStdString( exifData["Exif.Image.DateTime"].toString() ), QStringLiteral( "2026:01:02 03:04:05" ) );
+  QCOMPARE( QString::fromStdString( exifData["Exif.GPSInfo.GPSLatitudeRef"].toString() ), QStringLiteral( "N" ) );
+  QCOMPARE( QString::fromStdString( exifData["Exif.GPSInfo.GPSLongitudeRef"].toString() ), QStringLiteral( "W" ) );
+
+  const Exiv2::Rational latDegrees = exifData["Exif.GPSInfo.GPSLatitude"].toRational( 0 );
+  QCOMPARE( latDegrees.first, 51 );
+  // 51.5074 = 51° 30' 26.64"
+  const Exiv2::Rational latMinutes = exifData["Exif.GPSInfo.GPSLatitude"].toRational( 1 );
+  QCOMPARE( latMinutes.first, 30 );
+  const Exiv2::Rational latSeconds = exifData["Exif.GPSInfo.GPSLatitude"].toRational( 2 );
+  QCOMPARE( latSeconds.first, 2664 );
+  QCOMPARE( latSeconds.second, 100 );
+  const Exiv2::Rational lonDegrees = exifData["Exif.GPSInfo.GPSLongitude"].toRational( 0 );
+  QCOMPARE( lonDegrees.first, 0 );
+}
+
+void TestImageUtils::testWriteGpsAndTimestampWithoutPosition()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
+
+  QImage blankImage( 10, 10, QImage::Format_RGB32 );
+  blankImage.fill( Qt::white );
+  QVERIFY( blankImage.save( path, "PNG" ) );
+
+  const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc ) );
+
+  const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
+  image->readMetadata();
+  Exiv2::ExifData &exifData = image->exifData();
+
+  QCOMPARE( QString::fromStdString( exifData["Exif.Image.DateTime"].toString() ), QStringLiteral( "2026:01:02 03:04:05" ) );
+  QVERIFY( exifData.findKey( Exiv2::ExifKey( "Exif.GPSInfo.GPSLatitude" ) ) == exifData.end() );
+}
+
+void TestImageUtils::testWriteGpsRoundsUpToWholeMinute()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "signature.png" ) );
+  QVERIFY( ImageUtils::createBlankImage( path, 10, 10 ) );
+
+  // 48.9999989 = 48° 59' 59.996", the seconds round up to 49° 0' 0"
+  const QDateTime dateTimeUtc( QDate( 2026, 1, 2 ), QTime( 3, 4, 5 ), QTimeZone::UTC );
+  QVERIFY( ImageUtils::writeGpsAndTimestamp( path, dateTimeUtc, 48.9999989, 17.0 ) );
+
+  const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
+  image->readMetadata();
+  Exiv2::ExifData &exifData = image->exifData();
+
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 0 ).first, 49 );
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 1 ).first, 0 );
+  QCOMPARE( exifData["Exif.GPSInfo.GPSLatitude"].toRational( 2 ).first, 0 );
+}
+
+void TestImageUtils::testCreateBlankImage()
+{
+  const QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+  const QString path = dir.filePath( QStringLiteral( "project/signature.png" ) );
+
+  QVERIFY( !ImageUtils::createBlankImage( path, 0, 100 ) );
+
+  // the missing directory is created
+  QVERIFY( ImageUtils::createBlankImage( path, 300, 200 ) );
+  const QImage image( path );
+  QCOMPARE( image.size(), QSize( 300, 200 ) );
+  QCOMPARE( image.pixelColor( 150, 100 ), QColor( Qt::white ) );
+}
+
+void TestImageUtils::testCropWithPadding()
+{
+  QImage image( 1000, 800, QImage::Format_RGB32 );
+  image.fill( Qt::white );
+  for ( int y = 600; y < 700; ++y )
+  {
+    for ( int x = 100; x < 300; ++x )
+    {
+      image.setPixelColor( x, y, Qt::black );
+    }
+  }
+
+  // the content plus a padding of a twentieth of its larger side
+  const QImage cropped = ImageUtils::cropWithPadding( image, QRect( 100, 600, 200, 100 ) );
+  QCOMPARE( cropped.size(), QSize( 220, 120 ) );
+  QCOMPARE( cropped.pixelColor( 5, 5 ), QColor( Qt::white ) );
+  QCOMPARE( cropped.pixelColor( 110, 60 ), QColor( Qt::black ) );
+
+  // a rectangle outside the image keeps the image as it is
+  QCOMPARE( ImageUtils::cropWithPadding( image, QRect( 2000, 2000, 10, 10 ) ).size(), image.size() );
 }

@@ -25,9 +25,12 @@ class TestSketching : public QObject
 
     void testNewSketch();
     void testUndoSketch();
+    void testUndoDoesNotRestoreSketch();
+    void testDots();
     void testChangeColor();
     void testChangePhotoSize();
     void testSaveSketches();
+    void testSaveSketchesCropped();
     void testLoadBackupSketch();
 
   private:

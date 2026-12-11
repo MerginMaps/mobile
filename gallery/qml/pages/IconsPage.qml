@@ -65,6 +65,7 @@ ScrollView {
             GalleryComponents.IconLine { name: "deleteIcon"; source: __style.deleteIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
             GalleryComponents.IconLine { name: "editIcon"; source: __style.editIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
             GalleryComponents.IconLine { name: "redrawGeometryIcon"; source: __style.redrawGeometryIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
+            GalleryComponents.IconLine { name: "signatureIcon"; source: __style.signatureIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
             GalleryComponents.IconLine { name: "globeIcon"; source: __style.globeIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
             GalleryComponents.IconLine { name: "gpsAntennaHeightIcon"; source: __style.gpsAntennaHeightIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }
             GalleryComponents.IconLine { name: "gpsIcon"; source: __style.gpsIcon; showRect: checkboxBorder.checked; invertColors: checkboxColor.checked }

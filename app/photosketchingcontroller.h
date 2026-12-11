@@ -13,6 +13,7 @@
 #include <QPointF>
 #include <QObject>
 #include <QColor>
+#include <QRect>
 #include <QtQml/qqmlregistration.h>
 
 
@@ -67,8 +68,11 @@ class PhotoSketchingController: public QObject
     // resets the controller to default state ( removes all lines, sets white color... )
     Q_INVOKABLE void clear();
 
-    // saves the drawings into temporary image
-    Q_INVOKABLE void backupSketches();
+    /**
+     * Saves the drawings into temporary image.
+     * With cropToSketches the image is cropped to the drawn lines, used for signatures.
+     */
+    Q_INVOKABLE void backupSketches( bool cropToSketches = false );
 
     // removes sketched file from temporary folder
     Q_INVOKABLE void removeBackupSketches();
@@ -91,6 +95,11 @@ class PhotoSketchingController: public QObject
      */
     Q_INVOKABLE void prepareController();
 
+    /**
+     * Returns the temp folder path of a sketch backup of an image in the given project.
+     */
+    Q_INVOKABLE static QString tempSketchPath( const QString &projectHomePath, const QString &fileName );
+
     static int sketchWidth();
 
   signals:
@@ -111,6 +120,16 @@ class PhotoSketchingController: public QObject
     void sketched();
 
   private:
+    /**
+     * A single point is not drawn, so a dot is drawn as a tiny line.
+     */
+    static QVector<QPointF> drawablePoints( const QVector<QPointF> &points );
+
+    /**
+     * Returns the bounding box of the active lines in image pixels, including the pen width.
+     */
+    QRect sketchesBoundingBox() const;
+
     double mPhotoScale = 1.0;
     QString mPhotoSource;
     QString mOriginalPhotoSource;
