@@ -1,4 +1,4 @@
-name: Code Layout
+name: Code Quality
 
 on:
   push:
@@ -21,21 +21,21 @@ jobs:
   code_style_cpp:
     name: C++ code convention check
     if: ( github.repository == 'MerginMaps/mobile' ) && (!contains(github.event.head_commit.message, 'Translate '))
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
 
-      - name: Checkout input
+      - name: Checkout MM
         uses: actions/checkout@v6
         with:
-          path: input
+          path: mm
 
       - name: Install astyle and run the check
         run: |
           python3 -m venv ./venv
           source ./venv/bin/activate
-          sudo pip3 install astyle===3.4.13
+          pip3 install astyle===3.4.13
           
-          ./input/scripts/format_cpp.bash
+          ./mm/scripts/format_cpp.bash
 
   code_style_cmake:
     name: CMake code convention check
@@ -46,31 +46,28 @@ jobs:
         run: |
           sudo pip3 install cmakelang
 
-      - name: Checkout input
+      - name: Checkout MM
         uses: actions/checkout@v6
         with:
-          path: input
+          path: mm
 
       - name: Run cmake-format check
         run: |
-          ./input/scripts/format_cmake.bash
+          ./mm/scripts/format_cmake.bash
 
   cppcheck:
     name: Cppcheck
     if: ( github.repository == 'MerginMaps/mobile' ) && (!contains(github.event.head_commit.message, 'Translate '))
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Install Requirements
-        # workaround for the current false positive bug in cppcheck 2.21 (latest version)
+        # cppcheck 2.21 (latest version) has false positive bug
         run: |
-          curl -L -o cppcheck.tar.gz https://github.com/danmar/cppcheck/archive/refs/tags/2.19.1.tar.gz
-          tar xz -f cppcheck.tar.gz
-          cmake -S cppcheck-2.19.1 -B cppcheck-build -DCMAKE_BUILD_TYPE=Release
-          cmake --build cppcheck-build -j$(sysctl -n hw.logicalcpu)
-          cmake --install cppcheck-build
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
 
       - name: Run cppcheck test
         run: ./scripts/cppcheck.bash
