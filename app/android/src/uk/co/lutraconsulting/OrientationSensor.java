@@ -14,6 +14,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Build;
 import android.view.Surface;
 import android.util.Log;
 
@@ -34,7 +35,7 @@ public class OrientationSensor implements SensorEventListener {
     // references to other objects
     SensorManager m_sm;
     SensorEventListener m_parent;   // non-null if this class should call its parent after onSensorChanged(...) and onAccuracyChanged(...) notifications
-    Activity m_activity;            // current activity for call to getWindowManager().getDefaultDisplay().getRotation()
+    Activity m_activity;            // current activity, used to read the display rotation
     // stores time (milliseconds) -> azimuth (degrees) for a whole run of the activity
     HashMap<Long, Integer> m_azimuth_data = new HashMap<Long, Integer>();
     // time in ms of last data insertion
@@ -100,6 +101,14 @@ public class OrientationSensor implements SensorEventListener {
         m_sm.unregisterListener(this);
     }
 
+    @SuppressWarnings("deprecation") // getDefaultDisplay() is the only option below API 30
+    private int getDisplayRotation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return m_activity.getDisplay().getRotation();
+        }
+        return m_activity.getWindowManager().getDefaultDisplay().getRotation();
+    }
+
     @Override
     public void onSensorChanged(SensorEvent evnt) {
         // ignores any update if is within DATA_FREQUENCY time
@@ -148,7 +157,7 @@ public class OrientationSensor implements SensorEventListener {
                 m_NormNorthVector[2] = North_z / norm_North;
 
                 // take account of screen rotation away from its natural rotation
-                int rotation = m_activity.getWindowManager().getDefaultDisplay().getRotation();
+                int rotation = getDisplayRotation();
                 float screen_adjustment = 0;
                 switch (rotation) {
                     case Surface.ROTATION_0:
@@ -174,7 +183,7 @@ public class OrientationSensor implements SensorEventListener {
                 sin = -m_NormEastVector[1] - m_NormNorthVector[0];
                 cos = m_NormEastVector[0] - m_NormNorthVector[1];
                 float aximuth_plus_two_pitch_axis_radians = (float) (sin != 0 && cos != 0 ? Math.atan2(sin, cos) : 0);
-                m_pitch_axis_radians = (float) (aximuth_plus_two_pitch_axis_radians - m_azimuth_radians) / 2;
+                m_pitch_axis_radians = (aximuth_plus_two_pitch_axis_radians - m_azimuth_radians) / 2;
                 m_azimuth_radians += screen_adjustment;
                 m_pitch_axis_radians += screen_adjustment;
                 m_OrientationOK = true;

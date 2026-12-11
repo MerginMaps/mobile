@@ -202,7 +202,7 @@ void MultiEditManager::createTemporaryLayer()
                       tempLayerFields,
                       Qgis::WkbType::NoGeometry ) );
   QgsFeature feature( tempLayerFields );
-  const bool added = mTempLayer->dataProvider()->addFeature( feature );
+  mTempLayer->dataProvider()->addFeature( feature );
 
   const QList<QgsVectorLayerJoinInfo> joins = mLayer->vectorJoins();
   QgsAuxiliaryLayer *auxLayer = mLayer->auxiliaryLayer();

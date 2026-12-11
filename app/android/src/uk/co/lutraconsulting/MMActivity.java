@@ -310,10 +310,10 @@ public class MMActivity extends QtActivity
     Vibrator vib;
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
     {
-      vib = (Vibrator) getSystemService(getApplicationContext().VIBRATOR_SERVICE);
+      vib = getSystemService(Vibrator.class);
     } else
     {
-      VibratorManager vibManager = (VibratorManager) getSystemService(getApplicationContext().VIBRATOR_MANAGER_SERVICE);
+      VibratorManager vibManager = getSystemService(VibratorManager.class);
       vib = vibManager.getDefaultVibrator();
     }
 

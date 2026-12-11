@@ -243,7 +243,8 @@ bool TestUtils::generateProjectFolder( const QString &rootPath, const QJsonDocum
     for ( int i = 0; i < files.count(); i++ )
     {
       QFile f( rootPath + "/" + files[i].toString() );
-      f.open( QIODevice::WriteOnly );
+      if ( !f.open( QIODevice::WriteOnly ) )
+        return false;
       f.close();
     }
   }
@@ -274,7 +275,8 @@ QString TestUtils::createFakeLocalProject( const QString &dataDir, const QString
   QDir().mkpath( projectDir );
 
   QFile qgzFile( projectDir + "/" + name + ".qgz" );
-  qgzFile.open( QIODevice::WriteOnly );
+  if ( !qgzFile.open( QIODevice::WriteOnly ) )
+    return {};
   qgzFile.close();
 
   return projectDir;

@@ -424,7 +424,7 @@ if (MACOS)
                MACOSX_RPATH TRUE
                MACOSX_BUNDLE_GUI_IDENTIFIER LutraConsultingLtd.Input
                MACOSX_BUNDLE_INFO_PLIST
-               ${CMAKE_SOURCE_DIR}/cmake_templates/macOsInfo.plist.in
+               ${CMAKE_SOURCE_DIR}/cmake_templates/macOSInfo.plist.in
                MACOSX_BUNDLE_SHORT_VERSION_STRING ${MM_VERSION_CODE}
                XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "@loader_path/Libraries"
                XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME TRUE

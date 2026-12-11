@@ -17,8 +17,10 @@
 
 #include <iterator>
 
+#ifdef ANDROID
 // rate of the fused rotation sensor (in Hz)
 static constexpr int ROTATION_SENSOR_RATE_HZ = 25;
+#endif
 
 // smoothing time constant of the azimuth (in milliseconds), higher is smoother but slower
 static constexpr qreal SMOOTHING_TIME_MS = 300;

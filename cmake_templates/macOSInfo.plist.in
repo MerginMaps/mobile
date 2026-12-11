@@ -24,8 +24,8 @@
 	<string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>MinimumOSVersion</key>
-	<string>${IPHONEOS_DEPLOYMENT_TARGET}</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Program requires access to camera to take pictures for features on map</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
