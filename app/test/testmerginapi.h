@@ -105,6 +105,8 @@ class TestMerginApi: public QObject
 
     void testListProject();
     void testListProjectsByName();
+    void testSessionExpiredAfterRejectedToken();
+    void testSyncWithRejectedToken();
     void testDownloadProject();
     void testDownloadWithNetworkError();
     void testDownloadWithNetworkErrorRecovery();
@@ -185,8 +187,15 @@ class TestMerginApi: public QObject
     /**
      *  Creates a project on the server and pushes an initial version and removes the local copy.
      *  If force is used, the project is first deleted by deleteRemoteProjectNow from remote server
+     *  Projects are public unless isPublic is false
      */
-    void createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force = true );
+    void createRemoteProject( MerginApi *api, const QString &projectNamespace, const QString &projectName, const QString &sourcePath, bool force = true, bool isPublic = true );
+
+    //! Replaces the token with one the server rejects, but that has not expired locally
+    void setRejectedToken();
+
+    //! Logs in again if a test with a rejected token signed the user out or left the token behind
+    void restoreAuthAfterRejectedToken( const QString &login, const QString &password );
 
     /**
      * Gets project id from project full name

@@ -88,6 +88,11 @@ MerginApi::MerginApi( LocalProjectsManager &localProjects, QObject *parent )
   QObject::connect( this, &MerginApi::apiRootChanged, this, &MerginApi::getServerConfig );
   QObject::connect( this, &MerginApi::pingMerginFinished, this, &MerginApi::checkMerginVersion );
   QObject::connect( this, &MerginApi::workspaceCreated, this, &MerginApi::getUserInfo );
+  QObject::connect( this, &MerginApi::networkErrorOccurred, this, [this]( const QString &, const QString &, int httpCode, const QString & projectFullName )
+  {
+    if ( httpCode == 401 && !projectFullName.isEmpty() )
+      handleRejectedToken();
+  } );
   QObject::connect( this, &MerginApi::serverTypeChanged, this, [this]()
   {
     if ( mUserAuth->hasAuthData() )
@@ -3322,18 +3327,11 @@ void MerginApi::getUserInfoFinished()
     QString message = QStringLiteral( "Network API error: %1(): %2. %3" ).arg( QStringLiteral( "getUserInfo" ), r->errorString(), serverMsg );
     CoreUtils::log( "user info", QStringLiteral( "FAILED - %1" ).arg( message ) );
 
-    // This is an ugly fix for #3261: if the user was logged in, but the token was already expired
-    // (e.g. when starting the app the next day), the flow of network requests and handlers gets
-    // confused because of mAuthLoopEvent involved when re-authenticating user to get new token.
-    // We end up requesting user info even with expired token, which of course fails with HTTP code 401
-    // and user gets "Authentication information is missing or invalid." notification - this code
-    // prevents that. The correct solution is to get rid of the QEventLoop and to have more rigorous
-    // flow of network requests.
-    static bool firstTimeExpiredTokenAnd401 = true;
-    if ( firstTimeExpiredTokenAnd401 && r->attribute( QNetworkRequest::HttpStatusCodeAttribute ) == 401 &&
-         !mUserAuth->authToken().isEmpty() && mUserAuth->tokenExpiration() < QDateTime().currentDateTimeUtc() )
+    // A token that has not expired yet was revoked, like after a password change.
+    // An expired one is ignored, it is refreshed before the next request (see #3261).
+    if ( r->attribute( QNetworkRequest::HttpStatusCodeAttribute ).toInt() == 401 )
     {
-      firstTimeExpiredTokenAnd401 = false;
+      handleRejectedToken();
     }
     else
     {
@@ -3734,6 +3732,29 @@ void MerginApi::refreshAuthToken()
         authorize( mUserAuth->login(), mUserAuth->password() );
         mAuthLoopEvent.exec();
       }
+  }
+}
+
+void MerginApi::handleRejectedToken()
+{
+  // an expired token is refreshed before the next request, and after signing out there is no token
+  if ( !mUserAuth->hasValidToken() )
+    return;
+
+  switch ( mUserAuth->authMethod() )
+  {
+    case MerginUserAuth::AuthMethod::SSO:
+      CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the SSO token, requesting a new login" ) );
+      // without the token, requests wait for the new login instead of being rejected again
+      mUserAuth->clearTokenData();
+      emit ssoLoginExpired();
+      return;
+    case MerginUserAuth::AuthMethod::Password:
+      CoreUtils::log( QStringLiteral( "Auth" ), QStringLiteral( "Server rejected the token, the session ended, signing out" ) );
+      // sign out completely, so the cached user info (like the avatar) does not stay
+      clearAuth();
+      emit sessionExpired();
+      return;
   }
 }
 
