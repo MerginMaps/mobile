@@ -312,48 +312,48 @@ Nem lesz hozzáadva a projekthez.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="239"/>
+        <location filename="../inpututils.cpp" line="240"/>
         <source>just now</source>
         <translation>éppen most</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="244"/>
+        <location filename="../inpututils.cpp" line="245"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>%n perccel ezelőtt</numerusform><numerusform>%n perccel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="249"/>
+        <location filename="../inpututils.cpp" line="250"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>%n órával ezelőtt</numerusform><numerusform>%n órával ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="253"/>
-        <location filename="../inpututils.cpp" line="258"/>
+        <location filename="../inpututils.cpp" line="254"/>
+        <location filename="../inpututils.cpp" line="259"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>%n nappal ezelőtt</numerusform><numerusform>%n nappal ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="263"/>
+        <location filename="../inpututils.cpp" line="264"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>%n héttel ezelőtt</numerusform><numerusform>%n héttel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="268"/>
+        <location filename="../inpututils.cpp" line="269"/>
         <source>%n month(s) ago</source>
         <translation><numerusform>%n hónappal ezelőtt</numerusform><numerusform>%n hónappal ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="273"/>
+        <location filename="../inpututils.cpp" line="274"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>%n évvel ezelőtt</numerusform><numerusform>%n évvel ezelőtt</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2357"/>
+        <location filename="../inpututils.cpp" line="2358"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform>Minden részhez legalább %n pontot kell hozzáadni.</numerusform><numerusform>Minden részhez legalább %n pontot kell hozzáadni.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2361"/>
+        <location filename="../inpututils.cpp" line="2362"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform>Legalább %1 pontot kell hozzáadni.</numerusform><numerusform>Legalább %1 pontot kell hozzáadni.</numerusform></translation>
     </message>
@@ -668,25 +668,25 @@ Nem lesz hozzáadva a projekthez.</translation>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="38"/>
         <source>N</source>
-        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <extracomment>North in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>É</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="40"/>
         <source>E</source>
-        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <extracomment>East in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>K</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="42"/>
         <source>S</source>
-        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <extracomment>South in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>D</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="44"/>
         <source>W</source>
-        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <extracomment>West in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>Ny</translation>
     </message>
 </context>
@@ -1705,89 +1705,94 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>Csatlakozva, nincs pozíció</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="763"/>
+        <location filename="../qml/map/MMMapController.qml" line="765"/>
+        <source>N/A</source>
+        <translation>N/A</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="768"/>
         <source>Unknown accuracy</source>
         <translation>Ismeretlen pontosság</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="967"/>
-        <location filename="../qml/map/MMMapController.qml" line="1344"/>
+        <location filename="../qml/map/MMMapController.qml" line="972"/>
+        <location filename="../qml/map/MMMapController.qml" line="1349"/>
         <source>GPS currently unavailable</source>
         <translation>A GPS jelenleg nem elérhető</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="982"/>
         <source>Device direction currently unavailable</source>
         <translation>Az eszköz irány jelenleg nem érhető el</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1007"/>
+        <location filename="../qml/map/MMMapController.qml" line="1012"/>
         <source>Choose Active Layer</source>
         <translation>Aktív réteg kiválasztása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1038"/>
+        <location filename="../qml/map/MMMapController.qml" line="1043"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>A projektben nem található semmilyen szerkeszthető réteg.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1039"/>
+        <location filename="../qml/map/MMMapController.qml" line="1044"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Nézze meg, hogy lehet engedélyezni a digitalizálást a projektjében.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1065"/>
+        <location filename="../qml/map/MMMapController.qml" line="1070"/>
         <source>More options</source>
         <translation>További lehetőségek</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1070"/>
+        <location filename="../qml/map/MMMapController.qml" line="1075"/>
         <source>Split geometry</source>
         <translation>Geometria felosztása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1082"/>
+        <location filename="../qml/map/MMMapController.qml" line="1087"/>
         <source>Add part</source>
         <translation>Rész hozzáadása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1094"/>
+        <location filename="../qml/map/MMMapController.qml" line="1099"/>
         <source>Redraw geometry</source>
         <translation>Geometria újrarajzolása</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1106"/>
+        <location filename="../qml/map/MMMapController.qml" line="1111"/>
         <source>Streaming mode</source>
         <translation>Folyamatos rögzítés</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1112"/>
+        <location filename="../qml/map/MMMapController.qml" line="1117"/>
         <source>Active</source>
         <translation>Aktív</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1471"/>
+        <location filename="../qml/map/MMMapController.qml" line="1477"/>
         <source>Splitting done successfully</source>
         <translation>A felosztás sikeresen megtörtént</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1574"/>
+        <location filename="../qml/map/MMMapController.qml" line="1580"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Válasszon ki egy pontot a geometria szerkesztésének megkezdéséhez</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1587"/>
+        <location filename="../qml/map/MMMapController.qml" line="1593"/>
         <source>Record new geometry for the feature</source>
         <translation>Új geometria létrehozása az elemhez</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1608"/>
+        <location filename="../qml/map/MMMapController.qml" line="1614"/>
         <source>Add new part to the geometry</source>
         <translation>Új rész hozzáadása a geometriához</translation>
     </message>
     <message>
         <location filename="../qml/map/MMMapController.qml" line="145"/>
-        <location filename="../qml/map/MMMapController.qml" line="1737"/>
+        <location filename="../qml/map/MMMapController.qml" line="1743"/>
         <source>GPS currently unavailable.</source>
         <translation>A GPS jelenleg nem elérhető.</translation>
     </message>
@@ -2908,52 +2913,52 @@ Nem lesz hozzáadva a projekthez.</translation>
         <translation>Válassza ki, hogy mi nyíljon meg az alkalmazás indításakor</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="276"/>
         <source>Map rotation (preview)</source>
         <translation>Térkép forgatása (előnézet)</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="277"/>
         <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
         <translation>Forgassa el a térképet két ujjal, és kövesse az eszköz irányát. Ez a funkció még fejlesztés alatt áll, ezért ez még változhat</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="289"/>
         <source>Send anonymous usage data</source>
         <translation>Névtelen használati adatok küldése</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="291"/>
         <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
         <translation>Segítsen az alkalmazás fejlesztésében. Nem gyűjtenek személyes adatokat. %1További információ%2</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="307"/>
         <source>About</source>
         <translation>Névjegy</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="317"/>
         <source>Changelog</source>
         <translation>Változásnapló</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="327"/>
         <source>Help</source>
         <translation>Segítség</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="337"/>
         <source>Privacy policy</source>
         <translation>Adatvédelmi szabályzat</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="347"/>
         <source>Terms of service</source>
         <translation>Általános Szerződési Feltételek</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="357"/>
         <source>Diagnostic log</source>
         <translation>Diagnosztikai napló</translation>
     </message>
