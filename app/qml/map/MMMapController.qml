@@ -758,11 +758,13 @@ Item {
             {
               return qsTr( "Connected, no position" )
             }
-            else if ( Number.isNaN( PositionKit.horizontalAccuracy ) || PositionKit.horizontalAccuracy < 0 )
+            
+            const gpsText = __inputUtils.formatNumber( PositionKit.antennaHeight, 3 ) + " m"
+            if ( Number.isNaN( PositionKit.horizontalAccuracy ) || PositionKit.horizontalAccuracy < 0 )
             {
               if ( PositionKit.antennaHeight > 0 )
               {
-                return qsTr( "N/A" ) + " / " + __inputUtils.formatNumber( PositionKit.antennaHeight, 3 ) + " m"
+                return gpsText + " / " + qsTr( "N/A" )
               }
 
               return qsTr( "Unknown accuracy" )
@@ -771,7 +773,6 @@ Item {
             const accuracyText = __inputUtils.formatNumber( PositionKit.horizontalAccuracy, PositionKit.horizontalAccuracy > 1 ? 1 : 2 ) + " m"
             if ( PositionKit.antennaHeight > 0 )
             {
-              const gpsText = __inputUtils.formatNumber( PositionKit.antennaHeight, 3 ) + " m"
               return gpsText + " / " + accuracyText
             }
             else
