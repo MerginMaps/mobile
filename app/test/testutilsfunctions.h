@@ -41,6 +41,8 @@ class TestUtilsFunctions: public QObject
     void testDrawerCompensatedExtent();
     void testDistanceBetweenGpsAndFeature();
     void testAngleBetweenGpsAndFeature();
+    void testDistanceBetweenGpsAndFeatureWithEllipsoid();
+    void testAngleBetweenGpsAndFeatureWithEllipsoid();
     void testIsPointLayerFeature();
     void testMapPointToGps();
     void testEquals();

@@ -115,7 +115,6 @@ class PositionTrackingManager : public QObject
     QString mLayerId;
     QgsProject *mQgsProject = nullptr; // not owned
     VariablesManager *mVariablesManager = nullptr; // not owned
-
     QgsGeometry mTrackedGeometry;
 
     QDateTime mTrackingStartTime;
