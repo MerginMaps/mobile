@@ -40,7 +40,6 @@ class ActiveProject: public QObject
     Q_PROPERTY( QString projectRole READ projectRole WRITE setProjectRole NOTIFY projectRoleChanged )
 
     Q_PROPERTY( QString mapTheme READ mapTheme WRITE setMapTheme NOTIFY mapThemeChanged )
-    Q_PROPERTY( bool positionTrackingSupported READ positionTrackingSupported NOTIFY positionTrackingSupportedChanged )
     Q_PROPERTY( bool mapSketchesEnabled READ mapSketchesEnabled NOTIFY mapSketchesEnabledChanged )
     Q_PROPERTY( bool photoSketchingEnabled READ photoSketchingEnabled NOTIFY photoSketchingEnabledChanged )
 
@@ -118,8 +117,6 @@ class ActiveProject: public QObject
 
     const QString &mapTheme() const;
 
-    bool positionTrackingSupported() const;
-
     //! Returns true if the project has at least one layer that allows recording
     Q_INVOKABLE bool projectHasRecordingLayers() const;
 
@@ -177,11 +174,6 @@ class ActiveProject: public QObject
     void syncActiveProject( const LocalProject &project, SyncOptions::RequestOrigin requestOrigin );
 
     void mapThemeChanged( const QString &mapTheme );
-
-    void positionTrackingSupportedChanged();
-
-    // Emitted when the app (UI) should show tracking because there is a running tracking service
-    void startPositionTracking();
 
     void projectRoleChanged();
 

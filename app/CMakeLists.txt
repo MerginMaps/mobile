@@ -35,10 +35,6 @@ set(MM_SRCS
     position/providers/positionprovidersmodel.cpp
     position/providers/simulatedpositionprovider.cpp
     position/providers/nmeaparser.cpp
-    position/tracking/abstracttrackingbackend.cpp
-    position/tracking/internaltrackingbackend.cpp
-    position/tracking/positiontrackinghighlight.cpp
-    position/tracking/positiontrackingmanager.cpp
     position/geoposition.cpp
     position/mapposition.cpp
     position/positiondirection.cpp
@@ -132,10 +128,6 @@ set(MM_HDRS
     position/providers/positionprovidersmodel.h
     position/providers/simulatedpositionprovider.h
     position/providers/nmeaparser.h
-    position/tracking/abstracttrackingbackend.h
-    position/tracking/internaltrackingbackend.h
-    position/tracking/positiontrackinghighlight.h
-    position/tracking/positiontrackingmanager.h
     position/geoposition.h
     position/mapposition.h
     position/positiondirection.h
@@ -300,8 +292,6 @@ if (IOS)
       ${MM_HDRS}
       ios/iosinterface.h
       ios/iosviewdelegate.h
-      position/tracking/iostrackingbackend.h
-      position/tracking/iostrackingbackendimpl.h
   )
 
   set(MM_SRCS
@@ -310,24 +300,17 @@ if (IOS)
       ios/iosviewdelegate.mm
       ios/iosimagepicker.mm
       ios/iosutils.mm
-      position/tracking/iostrackingbackend.cpp
-      position/tracking/iostrackingbackend.mm
-      position/tracking/iostrackingbackendimpl.mm
   )
 endif ()
 
 if (ANDROID)
   set(MM_HDRS
       ${MM_HDRS}
-      position/tracking/androidtrackingbackend.h
-      position/tracking/androidtrackingbroadcast.h
       position/providers/androidpositionprovider.h
   )
 
   set(MM_SRCS
       ${MM_SRCS}
-      position/tracking/androidtrackingbackend.cpp
-      position/tracking/androidtrackingbroadcast.cpp
       position/providers/androidpositionprovider.cpp
   )
 endif ()

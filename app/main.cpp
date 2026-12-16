@@ -113,8 +113,6 @@
 #include "position/mapposition.h"
 #include "position/providers/positionprovidersmodel.h"
 #include "position/providers/abstractpositionprovider.h"
-#include "position/tracking/positiontrackingmanager.h"
-#include "position/tracking/positiontrackinghighlight.h"
 #include "synchronizationmanager.h"
 #include "synchronizationerror.h"
 
@@ -331,8 +329,6 @@ void initDeclarative()
   qmlRegisterType< StaticFeaturesModel >( "mm", 1, 0, "StaticFeaturesModel" );
   qmlRegisterType< LayerFeaturesModel >( "mm", 1, 0, "LayerFeaturesModel" );
   qmlRegisterType< BluetoothDiscoveryModel >( "mm", 1, 0, "BluetoothDiscoveryModel" );
-  qmlRegisterType< PositionTrackingManager >( "mm", 1, 0, "PositionTrackingManager" );
-  qmlRegisterType< PositionTrackingHighlight >( "mm", 1, 0, "PositionTrackingHighlight" );
   qmlRegisterType< MultiEditManager >( "mm", 1, 0, "MultiEditManager" );
   qmlRegisterType< MapSketchingController >( "mm", 1, 0, "MapSketchingController" );
 
