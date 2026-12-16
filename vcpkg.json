@@ -120,7 +120,7 @@
         "qtremoteobjects",
         {
           "name": "qtwebsockets",
-          "platform": "android | ios"
+          "platform": "android | ios | osx"
         },
         {
           "name": "qtsensors",
