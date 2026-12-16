@@ -9,7 +9,7 @@
     },
     "name": "merginmaps-mobile-app",
     "description": "Collect. Share. Publish.",
-    "version": "2026.5.0",
+    "version": "2027.1.0",
     "homepage": "https://github.com/merginmaps/mobile",
     "dependencies": [
         {
