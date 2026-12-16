@@ -15,7 +15,6 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"/> <!-- Reading compass while taking a picture -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/> <!-- To be able to send notifications, Android 13+ -->
     <uses-permission android:name="android.permission.VIBRATE"/>
 
@@ -97,14 +96,6 @@
              <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" >
              </meta-data>
         </provider>
-
-        <service
-            android:process=":trackingThread"
-            android:name=".PositionTrackingService"
-            android:foregroundServiceType="location"
-            android:stopWithTask="true"
-            android:exported="false"
-            />
 
         <service
             android:name=".CameraForegroundService"

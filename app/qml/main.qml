@@ -266,10 +266,6 @@ ApplicationWindow {
       projectController.openChangesPanel( __activeProject.projectFullName(), true )
     }
 
-    onOpenTrackingPanel: {
-      trackingPanelLoader.active = true
-    }
-
     onOpenStreamingPanel: {
       streamingModeDialog.open()
     }
@@ -370,19 +366,6 @@ ApplicationWindow {
         onClicked: {
           stateManager.state = "misc"
           filtersDrawerLoader.active = true
-        }
-      }
-
-      MMToolbarButton {
-        id: positionTrackingButton
-
-        text: qsTr("Position tracking")
-        iconSource: __style.positionTrackingIcon
-        active: map.isTrackingPosition
-        visible: __activeProject.positionTrackingSupported
-
-        onClicked: {
-          trackingPanelLoader.active = true
         }
       }
 
@@ -585,59 +568,6 @@ ApplicationWindow {
 
     onStreamingBtnClicked: {
       map.toggleStreaming()
-    }
-  }
-
-  Loader {
-    id: trackingPanelLoader
-
-    focus: true
-    active: false
-    asynchronous: true
-
-    sourceComponent: Component {
-
-      MMPositionTrackingDialog {
-
-        width: window.width
-
-        trackingActive: map.isTrackingPosition
-
-        distanceTraveled: trackingPrivate.getDistance()
-        trackingStartedAt: trackingPrivate.getStartingTime()
-
-        onTrackingBtnClicked: map.setTracking( !trackingActive )
-
-        onClosed: {
-          trackingPanelLoader.active = false
-        }
-
-        QtObject {
-          id: trackingPrivate
-
-          function getDistance() {
-            if ( map.isTrackingPosition ) {
-              return __inputUtils.geometryLengthAsString( map.trackingManager?.trackedGeometry )
-            }
-            return qsTr( "not tracking" )
-          }
-
-          function getStartingTime() {
-            if ( map.isTrackingPosition )
-            {
-              return map.trackingManager?.elapsedTimeText
-            }
-            return qsTr( "not tracking" )
-          }
-        }
-      }
-    }
-
-    onActiveChanged: {
-      if ( active )
-      {
-        trackingPanelLoader.item?.open()
-      }
     }
   }
 
@@ -1209,11 +1139,6 @@ ApplicationWindow {
     function onProjectReadingFailed( message ) {
       projectErrorDialog.informativeText = qsTr( "Could not read the project file:" ) + "\n" + message
       projectErrorDialog.open()
-    }
-
-    function onPositionTrackingSupportedChanged() {
-      positionTrackingButton.visible = __activeProject.positionTrackingSupported
-      mapToolbar.recalculate()
     }
   }
 

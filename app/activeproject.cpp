@@ -22,10 +22,6 @@
 #include "activeproject.h"
 #include "coreutils.h"
 
-#ifdef ANDROID
-#include "position/tracking/androidtrackingbroadcast.h"
-#endif
-
 const QString ActiveProject::LOADING_FLAG_FILE_PATH = QString( "%1/.input_loading_project" ).arg( QStandardPaths::standardLocations( QStandardPaths::TempLocation ).first() );
 const int ActiveProject::LOADING_FLAG_FILE_EXPIRATION_MS = 5000;
 
@@ -120,12 +116,6 @@ bool ActiveProject::forceLoad( const QString &filePath, bool force )
 
   // clear autosync
   setAutosyncEnabled( false );
-
-  // clear position tracking broadcast listeners
-#ifdef ANDROID
-  disconnect( &AndroidTrackingBroadcast::getInstance() );
-  AndroidTrackingBroadcast::unregisterBroadcast();
-#endif
 
   // clear the authentication configurations from other projects before reloading
   clearAllAuthenticationConfigs();
@@ -224,7 +214,6 @@ bool ActiveProject::forceLoad( const QString &filePath, bool force )
 
     emit localProjectChanged( mLocalProject );
     emit projectReloaded( mQgsProject );
-    emit positionTrackingSupportedChanged();
     emit mapSketchesEnabledChanged();
   }
 
@@ -261,30 +250,6 @@ bool ActiveProject::forceLoad( const QString &filePath, bool force )
     setAutosyncEnabled( true );
     requestSync( SyncOptions::AutomaticRequest );
   }
-
-  // in case tracking is running, we want to show the UI
-#ifdef ANDROID
-  if ( positionTrackingSupported() )
-  {
-    connect(
-      &AndroidTrackingBroadcast::getInstance(),
-      &AndroidTrackingBroadcast::aliveResponse,
-      this,
-      [this]( bool isAlive )
-    {
-      if ( isAlive )
-      {
-        emit startPositionTracking();
-      }
-    },
-    Qt::SingleShotConnection
-    );
-
-    // note: order matters in the following calls
-    AndroidTrackingBroadcast::registerBroadcast();
-    AndroidTrackingBroadcast::sendAliveRequestAsync();
-  }
-#endif
 
   return res;
 }
@@ -580,16 +545,6 @@ void ActiveProject::switchLayerTreeNodeVisibility( QgsLayerTreeNode *node )
 const QString &ActiveProject::mapTheme() const
 {
   return mMapTheme;
-}
-
-bool ActiveProject::positionTrackingSupported() const
-{
-  if ( !isProjectLoaded() )
-  {
-    return false;
-  }
-
-  return mQgsProject->readBoolEntry( QStringLiteral( "Mergin" ), QStringLiteral( "PositionTracking/Enabled" ), false );
 }
 
 bool ActiveProject::projectHasRecordingLayers() const

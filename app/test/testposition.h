@@ -36,9 +36,6 @@ class TestPosition: public QObject
     void testPositionProviderKeysInSettings();
     void testMapPosition();
 
-    void testPositionTracking();
-    void testPositionTrackingHighlight();
-
     void testPositionTransformerAndroidPosition();
     void testPositionTransformerBluetoothPosition();
     void testPositionTransformerInternalAndroidPosition();

@@ -32,7 +32,6 @@ Item {
   readonly property alias mapSettings: mapCanvas.mapSettings
   readonly property alias compass: deviceCompass
 
-  property bool isTrackingPosition: trackingManager?.isTrackingPosition ?? false
   property bool isStreaming: recordingToolsLoader.active ? recordingToolsLoader.item.recordingMapTool.recordingType === MM.RecordingMapTool.StreamMode : false
   property bool centeredToGPS: false
 
@@ -45,8 +44,6 @@ Item {
   property var mapToolComponent: {
     measurementToolsLoader.active ? measurementToolsLoader.item.mapTool : null
   }
-
-  property MM.PositionTrackingManager trackingManager: tracking.item?.manager ?? null
 
   property MM.MultiEditManager multiEditManager:  multiEditLoader.item?.manager ?? null
 
@@ -86,7 +83,6 @@ Item {
 
   signal localChangesPanelRequested()
 
-  signal openTrackingPanel()
   signal openStreamingPanel()
   signal openFiltersPanel()
 
@@ -404,62 +400,6 @@ Item {
     sourceComponent: stakeoutToolsComponent
   }
 
-  Loader {
-    id: tracking
-
-    anchors.fill: mapCanvas
-    asynchronous: true
-    active: false
-
-    sourceComponent: Component {
-      Item {
-        property alias manager: trackingManager
-
-        MM.PositionTrackingManager {
-          id: trackingManager
-
-          variablesManager: __variablesManager
-          qgsProject: __activeProject.qgsProject
-
-          onAbort: () => root.setTracking( false )
-          onTrackingErrorOccured: ( message ) => __notificationModel.addError( message )
-        }
-
-        MM.PositionTrackingHighlight {
-          id: trackingHighlight
-
-          mapPosition: mapPositionSource.mapPosition
-          trackedGeometry: __inputUtils.transformGeometryToMapWithCRS( trackingManager.trackedGeometry, trackingManager.crs(), mapCanvas.mapSettings )
-        }
-
-        MMHighlight {
-          height: mapCanvas.height
-          width: mapCanvas.width
-
-          markerColor: __style.sunsetColor
-          lineColor: __style.sunsetColor
-          lineWidth: MMHighlight.LineWidths.Narrow
-
-          mapSettings: mapCanvas.mapSettings
-          geometry: trackingHighlight.highlightGeometry
-        }
-
-        Component.onCompleted: {
-          trackingManager.trackingBackend = trackingManager.constructTrackingBackend( __activeProject.qgsProject, PositionKit )
-        }
-
-        Connections {
-          target: __activeProject
-
-          function onProjectWillBeReloaded() {
-            // simply stop tracking
-            root.setTracking( false )
-          }
-        }
-      }
-    }
-  }
-
   MMPositionMarker {
     id: positionMarker
 
@@ -476,8 +416,6 @@ Item {
 
     horizontalAccuracy: PositionKit.horizontalAccuracy
     accuracyRingSize: mapPositionSource.screenAccuracy
-
-    trackingMode: root.state !== "inactive" && tracking.active
   }
 
   Loader {
@@ -670,22 +608,6 @@ Item {
           textBgColorInverted: true
 
           onClicked: root.openStreamingPanel()
-        }
-
-        MMMapLabel {
-          visible: root.state !== "inactive" && tracking.active
-          iconSource: __style.positionTrackingIcon
-
-          text: {
-            if (visible) {
-              return root.trackingManager?.elapsedTimeText ?? ""
-            }
-            else
-              return ""
-          }
-          textBgColorInverted: true
-
-          onClicked: root.openTrackingPanel()
         }
 
         MMMapLabel {
@@ -1517,18 +1439,6 @@ Item {
     }
   }
 
-  Connections {
-    target: __activeProject
-
-    function onStartPositionTracking() {
-
-      if ( !tracking.active )
-      {
-        root.setTracking( true )
-      }
-    }
-  }
-
   QtObject {
     id: internal
     // private properties - not accessible by other components
@@ -1807,21 +1717,6 @@ Item {
     // highlights may end up with dangling pointers to map layers and cause crashes)
 
     identifyHighlight.geometry = __inputUtils.emptyGeometry()
-  }
-
-  function setTracking( shouldTrack ) {
-    if ( shouldTrack ) {
-      if ( root.trackingManager ) {
-        root.trackingManager.tryAgain()
-      }
-      else {
-        tracking.active = true
-      }
-    }
-    else {
-      trackingManager?.commitTrackedPath()
-      tracking.active = false
-    }
   }
 
   function showInfoTextMessage( message ) {
