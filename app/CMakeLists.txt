@@ -288,11 +288,7 @@ if (ENABLE_TESTS)
 endif ()
 
 if (IOS)
-  set(MM_HDRS
-      ${MM_HDRS}
-      ios/iosinterface.h
-      ios/iosviewdelegate.h
-  )
+  set(MM_HDRS ${MM_HDRS} ios/iosinterface.h ios/iosviewdelegate.h)
 
   set(MM_SRCS
       ${MM_SRCS}
@@ -304,15 +300,9 @@ if (IOS)
 endif ()
 
 if (ANDROID)
-  set(MM_HDRS
-      ${MM_HDRS}
-      position/providers/androidpositionprovider.h
-  )
+  set(MM_HDRS ${MM_HDRS} position/providers/androidpositionprovider.h)
 
-  set(MM_SRCS
-      ${MM_SRCS}
-      position/providers/androidpositionprovider.cpp
-  )
+  set(MM_SRCS ${MM_SRCS} position/providers/androidpositionprovider.cpp)
 endif ()
 
 qt_add_resources(
