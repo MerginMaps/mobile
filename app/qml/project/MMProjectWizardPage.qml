@@ -41,6 +41,7 @@ MMComponents.MMPage {
 
       MMInputs.MMTextInput {
         id: projectNameField
+        objectName: "projectNameField"
 
         title: qsTr("Project name")
         width: parent.width
@@ -69,6 +70,7 @@ MMComponents.MMPage {
         spacing: __style.margin20
 
         delegate: MMProjectComponents.MMProjectWizardDelegate {
+          objectName: "wizardField_" + index
           required property string widgetType
           required property string attributeName
           required property int index
@@ -95,6 +97,7 @@ MMComponents.MMPage {
 
         footer: MMComponents.MMButton {
           id: addButton
+          objectName: "addFieldButton"
 
           width: ListView.view.width
           height: implicitHeight + topPadding
@@ -123,6 +126,7 @@ MMComponents.MMPage {
 
     model: ObjectModel {
       MMComponents.MMToolbarButton {
+        objectName: "confirmCreateProjectButton"
         text: qsTr("Create project");
         iconSource: __style.doneCircleIcon
         iconColor: toolbar.color

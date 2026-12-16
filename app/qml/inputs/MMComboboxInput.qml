@@ -71,6 +71,7 @@ MMPrivateComponents.MMBaseSingleLineInput {
       list.model: _model
 
       list.delegate: MMComponents.MMListDelegate {
+        objectName: "option_" + model.text
         text: model.text
 
         rightContent: MMComponents.MMIcon {

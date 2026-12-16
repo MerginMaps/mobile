@@ -195,6 +195,7 @@ Item {
       id: polygonToolbarButtons
 
       MMToolbarButton {
+        objectName: "undoButton"
         text: qsTr( "Undo" )
         iconSource: __style.undoIcon
         onClicked: {
@@ -205,6 +206,7 @@ Item {
       }
 
       MMToolbarButton {
+        objectName: "removeButton"
         text: qsTr( "Remove" )
         iconSource: __style.minusIcon
         onClicked: {
@@ -222,6 +224,7 @@ Item {
       }
 
       MMToolbarButton {
+        objectName: "releaseButton"
         text: qsTr( "Release" )
         visible: mapTool.state === MM.RecordingMapTool.Grab
         iconSource: __style.addIcon
@@ -238,6 +241,7 @@ Item {
       }
 
       MMToolbarButton {
+        objectName: "addVertexButton"
         text: qsTr( "Add" )
 
         visible: mapTool.state === MM.RecordingMapTool.View || mapTool.state === MM.RecordingMapTool.Record
@@ -257,6 +261,7 @@ Item {
       }
 
       MMToolbarButton {
+        objectName: "recordPolygonButton"
         text: qsTr( "Record" )
 
         iconSource: __style.doneCircleIcon
@@ -287,6 +292,7 @@ Item {
       id: pointToolbarButtons
 
       MMToolbarButton {
+        objectName: "recordButton"
         text: qsTr( "Record" );
         iconSource: __style.doneCircleIcon;
         iconColor: __style.forestColor

@@ -23,6 +23,7 @@ T.AbstractMonthGrid {
   signal selectedDate(var date)
 
   delegate: Text {
+    objectName: "day_" + model.year + "-" + String( model.month + 1 ).padStart( 2, "0" ) + "-" + String( model.day ).padStart( 2, "0" )
     property bool highlighted: model.day === root.date.getDate()
                                && model.month === root.date.getMonth()
                                && model.year === root.date.getFullYear()

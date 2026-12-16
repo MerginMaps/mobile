@@ -93,6 +93,7 @@ Item {
     // Project delegate
     delegate: MMProjectComponents.MMProjectDelegate {
       id: projectDelegate
+      objectName: "project_" + projectDisplayName
 
       width: ListView.view.width
       height: visible ? implicitHeight : 0
@@ -217,6 +218,7 @@ Item {
       MMComponents.MMButton {
         width: parent.width
         text: qsTr("Create project")
+        objectName: "createProjectButton"
         onClicked: stackView.push(projectWizardComp)
       }
 

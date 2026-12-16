@@ -73,6 +73,7 @@ Rectangle {
 
     list.delegate: MMListDelegate {
       text: model.text
+      objectName: model.btnData.objectName
       leftContent: MMIcon { source: model.iconSource }
       onClicked: {
         menu.close()
@@ -88,6 +89,7 @@ Rectangle {
     MMToolbarLongButton {
       width: ListView.view.width / ListView.view.model.count
       height: ListView.view.height
+      objectName: model.btnData.objectName
 
       enabled: model.btnData.enabled
       bgColor: model.btnData.bgColor
@@ -107,6 +109,7 @@ Rectangle {
     MMToolbarShortButton {
       width: ListView.view.width / ListView.view.model.count
       height: ListView.view.height
+      objectName: model.btnData.objectName
 
       selected: model.index === ListView.view.currentIndex
 

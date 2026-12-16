@@ -65,6 +65,7 @@ Rectangle {
 
       MMComponents.MMSingleClickMouseArea{
         anchors.fill: parent
+        objectName: "capturePhotoButton"
         onSingleClicked: root.capturePhotoClicked()
       }
     }
@@ -104,6 +105,7 @@ Rectangle {
 
       MMComponents.MMSingleClickMouseArea{
         anchors.fill: parent
+        objectName: "galleryButton"
         onSingleClicked: root.chooseFromGalleryClicked()
       }
     }

@@ -121,6 +121,7 @@ Page {
     }
 
     rightItemContent: MMComponents.MMRoundButton {
+      objectName: "saveButton"
 
       anchors.verticalCenter: parent.verticalCenter
 
@@ -219,6 +220,7 @@ Page {
       id: readStateButtons
 
       MMComponents.MMToolbarButton {
+        objectName: "editFeatureButton"
         text: qsTr( "Edit feature" );
 
         iconSource: __style.editCircleIcon
@@ -232,6 +234,7 @@ Page {
       id: addStateButtons // edit buttons are the same
 
       MMComponents.MMToolbarButton {
+        objectName: "deleteFeatureButton"
         text: qsTr( "Delete" )
         iconSource: __style.deleteIcon
         iconColor: root.layerIsSpatial ? __style.polarColor : __style.grapeColor
@@ -241,6 +244,7 @@ Page {
 
       MMComponents.MMToolbarButton {
         id: editGeometry
+        objectName: "editGeometryButton"
         text: qsTr( "Edit geometry" )
         iconSource: __style.editIcon
         visible: root.layerIsSpatial && __activeProject.projectRole !== "reader"
@@ -292,6 +296,7 @@ Page {
 
       Loader {
         id: formEditorsLoader
+        objectName: "field_" + model.Name
 
         //
         // Maybe one day we could use DelegateChooser instead of this hack-ish approach, see:

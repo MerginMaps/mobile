@@ -33,6 +33,7 @@ MMComponents.MMDrawer {
   drawerHeader.topLeftItem.visible: root.showClearButton
   drawerHeader.topLeftItemContent:
     MMComponents.MMButton {
+      objectName: "calendarClearButton"
       text: qsTr("Clear")
       type: MMButton.Types.Tertiary
       fontColor: __style.darkGreyColor
@@ -67,6 +68,7 @@ MMComponents.MMDrawer {
 
         MMComponents.MMButton {
           id: primaryButton
+          objectName: "calendarConfirmButton"
 
           width: parent.width
           visible: text.length > 0

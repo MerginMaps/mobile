@@ -302,6 +302,7 @@ ApplicationWindow {
       MMToolbarButton {
         id: syncButton
 
+        objectName: "syncButton"
         text: qsTr("Sync")
         iconSource: __style.syncIcon
         onClicked: {
@@ -312,6 +313,7 @@ ApplicationWindow {
       MMToolbarButton {
         id: addButton
 
+        objectName: "addButton"
         text: qsTr("Add")
         iconSource: __style.addIcon
         visible: __activeProject.projectRole !== "reader"
@@ -327,6 +329,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "layersButton"
         text: qsTr("Layers")
         iconSource: __style.layersIcon
         onClicked: {
@@ -336,6 +339,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "projectsButton"
         text: qsTr("Projects")
         iconSource: __style.homeIcon
         onClicked: {
@@ -344,6 +348,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "zoomToProjectButton"
         text: qsTr("Zoom to project")
         iconSource: __style.zoomToProjectIcon
         onClicked: {
@@ -353,6 +358,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "mapThemesButton"
         text: qsTr("Map themes")
         iconSource: __style.mapThemesIcon
         onClicked: {
@@ -362,6 +368,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "filtersButton"
         text: qsTr("Filters")
         iconSource: __style.filterIcon
         visible: __activeProject.filterController?.filteringAvailable ?? false
@@ -374,6 +381,7 @@ ApplicationWindow {
       MMToolbarButton {
         id: positionTrackingButton
 
+        objectName: "positionTrackingButton"
         text: qsTr("Position tracking")
         iconSource: __style.positionTrackingIcon
         active: map.isTrackingPosition
@@ -385,12 +393,14 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "measureButton"
         text: qsTr("Measure")
         iconSource: __style.measurementToolIcon
         onClicked: map.measure()
       }
 
       MMToolbarButton {
+        objectName: "localChangesButton"
         text: qsTr("Local changes")
         iconSource: __style.localChangesIcon
         onClicked: {
@@ -400,6 +410,7 @@ ApplicationWindow {
       }
 
       MMToolbarButton {
+        objectName: "settingsButton"
         text: qsTr("Settings")
         iconSource: __style.settingsIcon
         onClicked: {

@@ -236,6 +236,7 @@ Item {
   }
 
   MMMapCanvas {
+    objectName: "mapCanvas"
     id: mapCanvas
 
     anchors.fill: parent

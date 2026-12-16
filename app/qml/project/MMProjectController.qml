@@ -373,6 +373,7 @@ Item {
 
           MMToolbarButton {
             id: localProjectsBtn
+            objectName: "homeTab"
             text: qsTr("Home")
             iconSource: __style.homeIcon
             iconSourceSelected: __style.homeFilledIcon
@@ -382,6 +383,7 @@ Item {
           MMToolbarButton {
             id: createdProjectsBtn
 
+            objectName: "projectsTab"
             text: qsTr("Projects")
             iconSource: __style.projectsIcon
             iconSourceSelected: __style.projectsFilledIcon
@@ -391,6 +393,7 @@ Item {
           MMToolbarButton {
             id: publicProjectsBtn
 
+            objectName: "exploreTab"
             text: qsTr("Explore")
             iconSource: __style.globalIcon
             iconSourceSelected: __style.globalFilledIcon

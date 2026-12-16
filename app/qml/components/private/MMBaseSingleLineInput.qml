@@ -115,6 +115,7 @@ MMBaseInput {
 
         MouseArea {
           id: leftContentMouseAreaGroup
+          objectName: "leftButton"
 
           anchors {
             fill: parent
@@ -137,6 +138,7 @@ MMBaseInput {
 
       TextField {
         id: textFieldControl
+        objectName: "textField"
 
         Layout.fillWidth: true
         Layout.preferredHeight: parent.height
@@ -197,6 +199,7 @@ MMBaseInput {
 
         MouseArea {
           id: rightContentMouseAreaGroup
+          objectName: "rightButton"
 
           anchors {
             fill: parent

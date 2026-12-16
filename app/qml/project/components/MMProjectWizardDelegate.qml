@@ -35,6 +35,7 @@ Item {
 
     MMInputs.MMTextInput {
       id: textField
+      objectName: "fieldName"
 
       Layout.fillWidth: true
 
@@ -45,12 +46,14 @@ Item {
 
     MMInputs.MMComboboxInput {
       id: combobox
+      objectName: "fieldType"
 
       Layout.fillWidth: true
     }
 
     MMComponents.MMRoundButton {
       id: imageBtn
+      objectName: "removeFieldButton"
 
       iconSource: __style.deleteIcon
       iconColor: __style.grapeColor
