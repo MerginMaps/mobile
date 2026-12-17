@@ -80,12 +80,14 @@ QgsCoordinateReferenceSystem PositionKit::positionCrs3DEllipsoidHeight()
 
 void PositionKit::startUpdates()
 {
+  CoreUtils::log( QStringLiteral( "GPS" ), QStringLiteral( "start updates" ) );
   if ( mPositionProvider )
     mPositionProvider->startUpdates();
 }
 
 void PositionKit::stopUpdates()
 {
+  CoreUtils::log( QStringLiteral( "GPS" ), QStringLiteral( "stop updates" ) );
   if ( mPositionProvider )
     mPositionProvider->stopUpdates();
 }

@@ -12,6 +12,7 @@
 
 #include <QDateTime>
 #include <QDebug>
+#include <QLoggingCategory>
 #include <QUuid>
 #include <QSettings>
 #include <QDir>
@@ -31,6 +32,7 @@ const QString CoreUtils::QSETTINGS_APP_GROUP_NAME = QStringLiteral( "inputApp" )
 const QString CoreUtils::LOG_TO_DEVNULL = QStringLiteral();
 const QString CoreUtils::LOG_TO_STDOUT = QStringLiteral( "TO_STDOUT" );
 const QString CoreUtils::AUTH_CONFIG_FILENAME = QStringLiteral( "qgis_cfg.xml" );
+const char *const CoreUtils::LOG_CATEGORY = "mm.log";
 QString CoreUtils::sLogFile = CoreUtils::LOG_TO_DEVNULL;
 int CoreUtils::CHECKSUM_CHUNK_SIZE = 65536;
 
@@ -153,7 +155,8 @@ void CoreUtils::appendLog( const QByteArray &data, const QString &path )
     }
     else
     {
-      qDebug() << data;
+      static const QLoggingCategory category( LOG_CATEGORY );
+      qCDebug( category ) << data;
       QFile file( path );
       if ( path.isEmpty() || !file.open( QIODevice::Append ) )
       {

@@ -30,6 +30,8 @@ RoundButton {
   property color bgndHoverColor: __style.mediumGreenColor
   property color bgndColorDisabled: __style.transparentColor
 
+  onClicked: console.log( "Round button clicked:", root.iconSource )
+
   contentItem: MMIcon {
     anchors.centerIn: parent
     color: root.iconColor

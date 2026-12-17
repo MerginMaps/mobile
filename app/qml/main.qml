@@ -83,6 +83,7 @@ ApplicationWindow {
     ]
 
     onStateChanged: {
+      console.log( "Window state:", stateManager.state )
       if ( stateManager.state === "map" ) {
         map.state = "view"
 

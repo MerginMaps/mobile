@@ -57,6 +57,7 @@ Item {
   signal previewPanelChanged()
 
   function openForm( pair, formState, panelState ) {
+    console.log( "Forms: open form", formState, panelState, "stack depth:", formsStack.depth )
     if ( formsStack.depth === 0 )
     {
       let props = {
@@ -135,6 +136,7 @@ Item {
   }
 
   function reload() {
+    console.log( "Forms: reload, stack depth:", formsStack.depth )
     // Even after formStack.clear() is called,
     // forms in the formStack will still
     // receive and evaluate some signals

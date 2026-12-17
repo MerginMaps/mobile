@@ -66,6 +66,7 @@ void AutosyncController::updateLastUpdateTime()
 
 void AutosyncController::syncLayerChange()
 {
+  CoreUtils::log( QStringLiteral( "Autosync" ), QStringLiteral( "sync triggered, paused=%1" ).arg( mIsSyncPaused ) );
   if ( !mIsSyncPaused )
   {
     mLastUpdateTime = QDateTime::currentDateTime();

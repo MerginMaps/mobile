@@ -36,6 +36,12 @@ Item {
   signal canceled()
   signal done( var featureLayerPair )
 
+  onCanceled: console.log( "Recording tools: canceled" )
+  onDone: console.log( "Recording tools: done" )
+
+  Component.onCompleted: console.log( "Recording tools: created" )
+  Component.onDestruction: console.log( "Recording tools: destroyed" )
+
   function toggleStreaming() {
     if (  mapTool.recordingType === MM.RecordingMapTool.Manual )
     {

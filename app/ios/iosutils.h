@@ -59,6 +59,9 @@ class IosUtils: public QObject
 
     //! Wakes up the haptic hardware so that the following impactFeedback() has no delay
     static Q_INVOKABLE void prepareImpactFeedback();
+
+    //! Starts logging of low memory warnings, thermal and low power state changes and uncaught Objective-C exceptions
+    static void logSystemEvents();
 #endif
 
   signals:

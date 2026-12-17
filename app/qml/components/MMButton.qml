@@ -162,6 +162,8 @@ Button {
 
   state: "default"
 
+  onClicked: console.log( "Button clicked:", root.text )
+
   implicitHeight: buttonContent.height + topPadding + bottomPadding
 
   implicitWidth: {

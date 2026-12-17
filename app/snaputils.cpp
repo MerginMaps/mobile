@@ -11,6 +11,10 @@
 
 #include "snaputils.h"
 #include "inpututils.h"
+#include "coreutils.h"
+#include "debuglogger.h"
+
+#include <QElapsedTimer>
 
 SnapUtils::SnapUtils( QObject *parent )
   : QObject{parent}
@@ -95,7 +99,16 @@ void SnapUtils::getsnap()
     return;
   }
 
+  QElapsedTimer snapTimer;
+  snapTimer.start();
   QgsPointLocator::Match snap = mSnappingUtils.snapToMap( QgsPointXY( recordpoint.x(), recordpoint.y() ) );
+  if ( snapTimer.elapsed() > 20 || snap.isValid() != mSnapped )
+  {
+    CoreUtils::log( QStringLiteral( "Snapping" ), QStringLiteral( "took %1 ms, snapped=%2 layer=%3 | %4" )
+                    .arg( snapTimer.elapsed() )
+                    .arg( snap.isValid() )
+                    .arg( snap.layer() ? snap.layer()->name() : QString(), DebugLogger::memoryInfo() ) );
+  }
   if ( snap.isValid() )
   {
     QgsPoint layerPoint;
@@ -262,6 +275,7 @@ void SnapUtils::setupSnapping()
   }
 
   int mode = mQgsProject->readNumEntry( QStringLiteral( "Mergin" ), QStringLiteral( "Snapping" ), 0 );
+  CoreUtils::log( QStringLiteral( "Snapping" ), QStringLiteral( "setup, mode=%1 (0 off, 1 all layers, 2 from project)" ).arg( mode ) );
   switch ( mode )
   {
     case 0:

@@ -40,6 +40,10 @@ Drawer {
   leftPadding: 0
   rightPadding: 0
 
+  onAboutToShow: console.log( "Drawer opening:", root, mmDrawerHeader.title )
+  onOpened: console.log( "Drawer opened:", root, "height", root.height )
+  onClosed: console.log( "Drawer closed:", root )
+
   // rounded background
   background: Rectangle {
     color: __style.polarColor

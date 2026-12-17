@@ -64,6 +64,7 @@ Item {
   // Animates movement of map canvas from the current center to newPos.
   function jumpTo( newPos )
   {
+    console.log( "Map jumps to", newPos )
     rendererPrivate.freeze('jumpTo')
 
     let newPosMapCRS = mapRenderer.mapSettings.screenToCoordinate( newPos )
@@ -281,6 +282,7 @@ Item {
     anchors.fill: parent
 
     onPinchStarted: {
+      console.log( "Map pinch started" )
       if ( !mapRoot.pinchKeepsFollowing ) mapRoot.userInteractedWithMap()
       rendererPrivate.freeze( freezeId )
       if ( mapRoot.rotationEnabled ) rendererPrivate.prepareVibration()
@@ -290,6 +292,7 @@ Item {
     }
 
     onPinchFinished: {
+      console.log( "Map pinch finished" )
       rendererPrivate.unfreeze( freezeId )
       mapRoot.rotationPreparing = false
     }
@@ -449,6 +452,7 @@ Item {
       }
 
       onIsDraggingChanged: {
+        console.log( "Map dragging:", isDragging )
         if ( isDragging ) {
           mapRoot.userInteractedWithMap()
         }
