@@ -1,0 +1,632 @@
+# Position tracking v2 – delivery step 1: store, controller, desktop tracking provider
+
+Implementation plan for step 1 of the delivery in `position-tracking-plan.md` / `position-tracking-architecture.md`:
+
+> Session store, engine state machine, desktop tracking provider, shared test positions, C++ unit tests.
+
+Branches: step 1 is done on its own branch created from `dev/position-tracking-v2` (the old implementation is already removed there, in #4858), with one pull request into `dev/position-tracking-v2`. Nothing is committed to `dev/position-tracking-v2` directly (§9).
+
+---
+
+## 1. Goal and scope
+
+At the end of step 1 we can, on desktop and in CI:
+
+- start a tracking session, pause, resume and stop it through the controller;
+- have the desktop tracking provider write every position from `PositionKit` (including the simulated provider) into the SQLite store, with the 20 m rule, running distance and recording time;
+- kill the tracking provider without Stop and have the controller detect the orphaned session and mark it interrupted, with a classified cause;
+- read positions and events back from the store, and drain tracking provider diagnostics into `CoreUtils::log`;
+- prove all of that with C++ unit tests, including a 36k-position performance test and the shared test positions.
+
+**In scope**
+- `TrackingStore` (schema v1, migrations, all reads and writes the later steps need).
+- Shared tracking rules in C++: the 20 m filter, the distance formula, recording-time arithmetic.
+- Shared test positions with expected results, written in the C++ tests.
+- `AbstractTrackingProvider` interface and `DesktopTrackingProvider`.
+- `TrackingController` state machine, tracking provider detection, interruption cause classification, outbox draining.
+- `ActiveProject` owns the controller and gives it the project key and layer. No other `ActiveProject` changes.
+- Unit tests.
+
+**Not in this step** (later steps)
+- Start checks, the saver, the final Stop point, Retry: step 2. In step 1, Stop leaves the session in `stopped` and nothing is written to a layer.
+- Track renderer, drawer, events list model, history, recovery prompt, project-opening block, reader gating: step 3.
+- Android and iOS tracking providers, notification, Live Activity: steps 4–7.
+- `@tracking_*` variables in `VariablesManager`: step 2 (needed by the saver).
+
+---
+
+## 1a. Diagrams
+
+### Components and data flow
+
+Solid arrows are calls or signals inside the Qt process; dotted arrows are reads and writes to the SQLite file. The tracking provider and the controller each hold their **own** `TrackingStore` connection, as the Android service (another process) and the iOS tracking provider will later. Commands go one way, controller → tracking provider; everything the tracking provider produces comes back only through the store.
+
+```mermaid
+flowchart LR
+    subgraph Qt["Qt app process"]
+        AP["ActiveProject"]
+        ENG["TrackingController"]
+        CLS["InterruptionClassifier<br/>(pure functions)"]
+        LOG["CoreUtils::log<br/>(diagnostic log)"]
+        QML["QML: drawer, renderer<br/>(step 3)"]
+
+        subgraph REC["Tracking provider (desktop, in-process)"]
+            DR["DesktopTrackingProvider<br/>: AbstractTrackingProvider"]
+            PK["PositionKit<br/>(+ simulated provider)"]
+        end
+
+        RULES["trackingrules<br/>isKept · distanceMeters · RecordingClock"]
+        ES[("TrackingStore<br/>controller connection")]
+        RS[("TrackingStore<br/>tracking provider connection")]
+    end
+
+    DB[("tracking.db<br/>SQLite, WAL<br/>sessions · positions · events · diagnostics_outbox")]
+
+    AP -- "owns, project key on load" --> ENG
+    ENG -- "start / pause / resume / stop<br/>isAlive()" --> DR
+    PK -- "positionChanged(GeoPosition)" --> DR
+    DR -- "appendPosition<br/>setRecordingState<br/>appendEvent · appendOutbox" --> RS
+    RS -. "writes" .-> DB
+    ES -. "reads positions, session, events<br/>writes start / recovery / save events,<br/>markInterrupted · markDiscarded" .-> DB
+    ENG -- "uses" --> ES
+    ENG -- "classify(cause, exitInfo, flags)" --> CLS
+    ENG -- "takeOutbox → log" --> LOG
+    ENG -- "state · distance · positionsAppended" --> QML
+    RS -- "applies" --> RULES
+```
+
+### Classes
+
+```mermaid
+classDiagram
+    direction LR
+
+    class ActiveProject {
+        +trackingController() TrackingController*
+        -onProjectLoaded()
+    }
+
+    class TrackingController {
+        <<QObject>>
+        +state : State
+        +sessionId : qint64
+        +startedAt : QDateTime
+        +recordingTimeBase
+        +distanceMeters : double
+        +interruptionCause
+        +start(projectKey, projectName, layerId, layerName)
+        +pause()
+        +resume()
+        +stop()
+        +resumeInterrupted()
+        +stopInterrupted()
+        +discard()
+        +setProject(projectKey)
+        -poll()
+        -detectProvider()
+        -drainOutbox()
+        positionsAppended(QVector~TrackingPosition~)
+    }
+
+    class AbstractTrackingProvider {
+        <<interface>>
+        +start(sessionId)
+        +pause(origin)
+        +resume(origin)
+        +stop(origin)
+        +isAlive() bool
+    }
+
+    class DesktopTrackingProvider {
+        -mStore : TrackingStore
+        -onPositionChanged(GeoPosition)
+    }
+
+    class TrackingStore {
+        +open(path)
+        +createSession(...) qint64
+        +openSession() optional~TrackingSession~
+        +appendPosition(sessionId, fix) TrackingPosition
+        +setRecordingState(id, state, cause, time)
+        +markInterrupted(id, cause, time) bool
+        +markSaved(id, fid)
+        +markDiscarded(id)
+        +positionsAfter(sessionId, rowId, limit)
+        +eventsOf(sessionId)
+        +sessions()
+        +appendEvent(...)
+        +appendOutbox(...)
+        +takeOutbox()
+        +deletePositions(sessionId)
+        +deletePositionsOfProject(projectKey)
+    }
+
+    class TrackingRules {
+        <<namespace>>
+        +isKept(hAcc) bool
+        +distanceMeters(lon1, lat1, lon2, lat2) double
+        +recordingTime(session, now) qint64
+    }
+
+    class InterruptionClassifier {
+        <<namespace>>
+        +classify(recordedCause, exitInfo, flags) InterruptionCause
+    }
+
+    class PositionKit {
+        positionChanged(GeoPosition)
+    }
+
+    class trackingtypes {
+        <<header>>
+        TrackingSession
+        TrackingPosition
+        TrackingEvent
+        SessionState
+        InterruptionCause
+        EventType
+        EventOrigin
+    }
+
+    ActiveProject *-- TrackingController : owns
+    TrackingController *-- TrackingStore : controller connection
+    TrackingController o-- AbstractTrackingProvider : commands (one way)
+    AbstractTrackingProvider <|.. DesktopTrackingProvider
+    DesktopTrackingProvider *-- TrackingStore : tracking provider connection
+    DesktopTrackingProvider ..> PositionKit : listens
+    TrackingStore ..> TrackingRules : appendPosition applies
+    TrackingController ..> InterruptionClassifier
+    TrackingStore ..> trackingtypes
+    TrackingController ..> trackingtypes
+```
+
+### Start, record, pause, stop
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as QML (step 3) / test
+    participant E as TrackingController
+    participant ES as TrackingStore (controller)
+    participant R as DesktopTrackingProvider
+    participant RS as TrackingStore (tracking provider)
+    participant PK as PositionKit
+    participant DB as tracking.db
+
+    UI->>E: start(project, layer)
+    E->>ES: createSession() + appendEvent(start, app)
+    Note over ES: one transaction: session row + start event
+    ES->>DB: INSERT sessions, events
+    E->>R: start(sessionId)
+    R->>RS: setRecordingState(recording) + appendEvent(provider_started, provider)
+    Note over RS: one transaction<br/>details: location source, fallback reason
+
+    loop every fix
+        PK-->>R: positionChanged(GeoPosition)
+        R->>RS: appendPosition(fix)
+        Note over RS: isKept() · distanceMeters()<br/>one transaction: position + session distance
+        RS->>DB: INSERT positions, UPDATE sessions
+    end
+
+    loop every 1 s while app is active
+        E->>ES: positionsAfter(lastRowId), session(id), takeOutbox()
+        ES->>DB: SELECT / DELETE outbox
+        E-->>UI: positionsAppended, distance, state
+        E->>E: CoreUtils::log(outbox lines)
+    end
+
+    UI->>E: pause()
+    E->>R: pause(app)
+    R->>RS: setRecordingState(paused) + appendEvent(pause, app)
+    UI->>E: resume()
+    E->>R: resume(app)
+    R->>RS: setRecordingState(recording, stretch+1) + appendEvent(resume, app)
+
+    UI->>E: stop()
+    E->>R: stop(app)
+    R->>RS: setRecordingState(stopped) + appendEvent(stop, app)
+    E->>ES: wait until session is stopped
+    Note over E: step 2: final point, saver, markSaved, deletePositions
+```
+
+### Interruption and recovery
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant AP as ActiveProject
+    participant E as TrackingController
+    participant C as InterruptionClassifier
+    participant ES as TrackingStore (controller)
+    participant R as DesktopTrackingProvider
+    participant L as CoreUtils::log
+
+    Note over R: tracking provider destroyed without stop()<br/>session stays "recording" in the store
+
+    AP->>E: setProject(projectKey) after load / app becomes active
+    E->>ES: openSession()
+    alt session recording/paused and R.isAlive()
+        E->>R: attach, keep polling
+    else session recording/paused and tracking provider gone
+        E->>C: classify(recorded cause, exitInfo, context flags)
+        C-->>E: InterruptionCause
+        E->>ES: markInterrupted(cause, last position time) + appendEvent(interruption, controller)
+        E->>L: cause, exit reason, flags, last fix time, position count
+    else session already interrupted
+        E->>E: expose state only
+    end
+
+    alt user picks Resume
+        E->>ES: appendEvent(recovery: resume)
+        E->>R: start(sessionId) → new stretch
+        Note over R: own store connection:<br/>setRecordingState(recording) + appendEvent(provider_started)
+    else Stop & save
+        E->>ES: appendEvent(recovery: stop) + setRecordingState(stopped)
+        Note over E: step 2: save without final point
+    else Discard
+        E->>ES: appendEvent(recovery: discard) + markDiscarded + deletePositions
+    end
+```
+
+---
+
+## 2. Files
+
+New directory `app/position/tracking/` (the old one was removed; the name is free again).
+
+| File | Content |
+|---|---|
+| `trackingstore.h/.cpp` | `TrackingStore`: SQLite connection, schema, migrations, typed reads and writes. No Qt SQL, SQLite C API only. |
+| `trackingtypes.h` | Plain structs and enums shared by store, tracking provider and controller: `TrackingSession`, `TrackingPosition`, `TrackingEvent`, `SessionState`, `InterruptionCause`, `EventType`, `EventOrigin`, string conversions. |
+| `trackingrules.h/.cpp` | Pure functions: `isKept( horizontalAccuracy )`, `distanceMeters( lon1, lat1, lon2, lat2 )`, `RecordingClock` arithmetic. The reference implementation the Java and Swift tracking providers port. |
+| `abstracttrackingprovider.h/.cpp` | Tracking provider interface: `start( sessionId )`, `pause()`, `resume()`, `stop()`, `isAlive()`, plus the command origin. |
+| `desktoptrackingprovider.h/.cpp` | Tracking provider on top of `PositionKit`. |
+| `trackingcontroller.h/.cpp` | `TrackingController` (QObject, exposed to QML later). |
+| `interruptionclassifier.h/.cpp` | Pure function: recorded cause + optional Android exit-reason info + context flags → `InterruptionCause`. |
+| `app/test/testposition.h/.cpp` (existing) | New tracking test slots (§8). |
+| `app/main.cpp` (existing) | Hidden `--trackingStoreWriter` mode for the multi-process test, handled before QGIS and the UI start (§8). |
+
+CMake:
+- Add the sources and headers to `MM_SRCS` / `MM_HDRS` in `app/CMakeLists.txt` (all platforms: the store and controller are used on Android and iOS too; only the desktop tracking provider could be desktop-only, but it's kept on all platforms because the simulated provider is useful on devices).
+- Link SQLite explicitly: `target_link_libraries( MerginMaps PUBLIC unofficial::sqlite3::sqlite3 )`. `find_package(unofficial-sqlite3)` already exists in the top-level `CMakeLists.txt`. Make sure this is the same vcpkg copy QGIS and Spatialite use, and that no system `libsqlite3` gets linked on iOS/macOS (check the link line in the macOS build).
+- No test registration changes: the tests are added to the existing `TestPosition` (`--testPosition`).
+
+---
+
+## 3. Tracking store
+
+### Location
+- `QStandardPaths::AppDataLocation` + `/tracking/tracking.db` on desktop.
+- On Android, Qt's `AppDataLocation` maps to the internal files directory (`Context.getFilesDir()`), which the Java service can compute itself: verify before step 4 and document the exact path.
+- On iOS the tracking provider must compute the path natively (`Library/Application Support/...`), so we fix the relative path now (`tracking/tracking.db`) and confirm Qt resolves to the same directory.
+- Never under the projects directory.
+- `TrackingStore::open()` creates the directory if needed (see "Creation and opening"). The store path is injectable, so tests use a temp dir.
+
+### Connection settings
+Applied on every open, by every process:
+- `PRAGMA journal_mode=WAL;`
+- `PRAGMA synchronous=FULL;` (durability on power loss, per the architecture)
+- `PRAGMA foreign_keys=ON;`
+- `sqlite3_busy_timeout( db, 5000 )` (Android: two processes).
+- Schema version in `PRAGMA user_version` (see "Creation and opening").
+
+### Creation and opening
+
+**Only the C++ `TrackingStore` creates the file and the schema, and only it migrates.**
+- The Java and Swift code (steps 4–5) open the file without the create flag (`SQLITE_OPEN_READWRITE` only) and check `user_version`.
+- If the file is missing, they do nothing: there can't be a session to record or recover. The Android service is only started by the app after the controller has created the session; the boot and update receivers and the iOS launch hook just exit.
+- If `user_version` is one they don't know, they write nothing, and log what they can.
+- So the schema is written once, in C++, never in three languages.
+
+**When:** the controller opens the store when it's constructed, at every app start. It needs it anyway to look for an open session (and later for the history page). An empty database is a few KB, so creating it up front is cheaper than a "no database yet" branch everywhere.
+
+**How `TrackingStore::open()` creates it:**
+1. Create the `tracking/` directory if it's missing.
+2. `sqlite3_open_v2( path, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE )`: creates an empty file if there's none.
+3. Apply the connection settings above. `journal_mode=WAL` is set outside any transaction; it's stored in the file, so later opens keep it.
+4. Create or migrate the schema in one transaction:
+
+   ```sql
+   BEGIN IMMEDIATE;          -- takes the write lock; another connection waits (busy timeout)
+   PRAGMA user_version;      -- 0 = new, empty file
+   -- 0:             CREATE TABLE … (all of v1), PRAGMA user_version = 1
+   -- < current:     run the migrations in order, bump user_version
+   -- = current:     nothing
+   -- > current:     ROLLBACK, log, refuse to open
+   COMMIT;
+   ```
+
+   Because the version is set in the same transaction as the tables, a file never ends up with half a schema. If two connections open at the same time (the controller and the desktop tracking provider, or the multi-process test writer), the second waits for the lock, then sees the current version and does nothing.
+
+**A broken file.** If opening, the schema check or the migration fails (other than a newer schema version):
+1. close the connection and move the file and its `-wal` / `-shm` files aside as `tracking.db.broken-<UTC time>` (same folder);
+2. log it with the SQLite error;
+3. create a fresh store as above.
+
+Tracking keeps working, and the broken file stays on the device for support. A newer schema version (e.g. after a downgrade) is not treated as broken: the store refuses to open and tracking is unavailable until the app is updated, so no data is thrown away.
+
+**iOS file protection (step 5).** The app records in the background with the screen locked. With iOS's strictest data protection class, files can't be opened while the device is locked. The database and its `-wal` / `-shm` files must use `NSFileProtectionCompleteUntilFirstUserAuthentication`, set on the `tracking/` directory so new files inherit it. On Android, `BOOT_COMPLETED` arrives after the user unlocks the phone, so the internal files directory is available to the receivers.
+
+### Schema v1 (draft, names to be confirmed in review)
+
+```sql
+CREATE TABLE sessions (
+  id                      INTEGER PRIMARY KEY,
+  uuid                    TEXT NOT NULL UNIQUE,     -- @tracking_session_id
+  project_key             TEXT NOT NULL,            -- Project::id() / LocalProject::id()
+  layer_id                TEXT NOT NULL,
+  state                   TEXT NOT NULL,            -- recording | paused | interrupted | stopped | saved | discarded
+  state_changed_at        TEXT NOT NULL,            -- UTC timestamp, see "Timestamps" below
+  state_cause             TEXT,                     -- e.g. interruption cause
+  started_at              TEXT NOT NULL,
+  stopped_at              TEXT,
+  recorded_ms             INTEGER NOT NULL DEFAULT 0, -- accumulated, excluding pauses/interruptions
+  stretch_started_at      TEXT,                     -- start of the current recording stretch, NULL when not recording
+  current_stretch         INTEGER NOT NULL DEFAULT 0,
+  distance_m              REAL NOT NULL DEFAULT 0,
+  battery_optimized       BOOLEAN CHECK (battery_optimized IN (0, 1)), -- NULL = unknown
+  power_save              BOOLEAN CHECK (power_save IN (0, 1)),        -- NULL = unknown
+  live_activity_id        TEXT,                     -- iOS
+  saved_fid               INTEGER,
+  labels_json             TEXT,                     -- translated labels for notification / Live Activity
+  distance_format_json    TEXT                      -- unit system, abbreviations, thresholds, precision, separators
+);
+
+CREATE TABLE positions (
+  id            INTEGER PRIMARY KEY,
+  session_id    INTEGER NOT NULL REFERENCES sessions(id),
+  stretch       INTEGER NOT NULL,
+  time          TEXT NOT NULL,                      -- provider time, UTC timestamp
+  lon           REAL NOT NULL,
+  lat           REAL NOT NULL,
+  ellipsoidal_h REAL,                               -- NULL if unknown
+  h_acc         REAL,
+  v_acc         REAL,
+  speed         REAL,
+  kept          BOOLEAN NOT NULL CHECK (kept IN (0, 1)),
+  distance_m    REAL NOT NULL,                      -- running session distance at this position
+  source        INTEGER NOT NULL DEFAULT 0          -- 0 tracking provider, 1 final Stop point (height already converted)
+);
+CREATE INDEX positions_session ON positions(session_id, id);
+
+CREATE TABLE events (
+  id          INTEGER PRIMARY KEY,
+  session_id  INTEGER NOT NULL REFERENCES sessions(id),
+  time        TEXT NOT NULL,
+  type        TEXT NOT NULL,
+  origin      TEXT NOT NULL,                        -- provider | controller | notification | live_activity | receiver | app
+  details     TEXT                                  -- JSON, never coordinates
+);
+CREATE INDEX events_session ON events(session_id, id);
+
+CREATE TABLE diagnostics_outbox (
+  id          INTEGER PRIMARY KEY,
+  session_id  INTEGER,
+  time        TEXT NOT NULL,
+  message     TEXT NOT NULL
+);
+```
+
+**Booleans** are stored as `0` / `1`. SQLite has no real boolean type (`BOOLEAN` is only a numeric affinity), so each boolean column has a `CHECK (… IN (0, 1))`. A value written as `true`, `"1"` or `2` by any of the C++, Java or Swift writers is rejected instead of silently stored. Nullable booleans (`battery_optimized`, `power_save`) use `NULL` for unknown, which the check allows.
+
+**Timestamps** are `TEXT` in one fixed format: ISO 8601, UTC, always with milliseconds and a `Z` suffix, e.g. `2026-12-16T08:10:03.250Z`.
+- The format is fixed-width, so sorting and comparing the strings sorts by time, and SQLite's date functions read them directly.
+- Every writer must produce exactly this format. Java's `Instant.toString()` drops the milliseconds when they are zero, and Swift's `ISO8601DateFormatter` omits them unless `.withFractionalSeconds` is set. So each platform uses an explicit formatter, and the schema reference for steps 4–5 calls this out.
+- Durations stay integers: `recorded_ms` is milliseconds of recording time, not a point in time.
+- The recording-time arithmetic (§4) parses the timestamps; the store exposes them as `QDateTime` (UTC) in C++.
+
+**Start events.** Starting a session writes two different events, never two `start`s:
+
+| Event | Written by | Origin | Details | Shown in the events list |
+|---|---|---|---|---|
+| `start` | the controller, in the same transaction as the new session row | `app` | position provider selected in the app, location and notification permission state, battery-optimised, power-save | "Tracking started" |
+| `provider_started` | the tracking provider, in the same transaction as setting the session to `recording` | `provider` | location source chosen, fallback reason if any, `restart: true` when the provider resumed the session after its own restart (Android) | technical, behind "Show technical details" |
+
+- `start` is "the user started tracking"; `provider_started` is "the tracking provider actually began recording". A `start` with no `provider_started` before an interruption means the provider never came up (e.g. the Android foreground service failed to start), which support has to tell apart from a provider that died later.
+- `provider_started` is also written on every resume after an interruption, and with `restart: true` when the Android service resumes the session after a system restart of its process, so every change to `recording` has its event.
+- The session is created directly as `recording`; there's no separate "starting" state. If the provider never starts, the controller's alive check marks the session interrupted as usual (§7).
+
+Enum values are stored as stable lowercase strings (not ints), so Java and Swift can write them without sharing a header. `trackingtypes.h` owns the canonical list; the same list is copied into a short schema reference in the message of the store commit, for steps 4–5.
+
+### API (sketch)
+
+All writes that belong together run in one transaction.
+
+- **Lifecycle:** `open( path )`, `close()`, `schemaVersion()`.
+- **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markSaved( id, fid )`, `markDiscarded( id )`, `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
+- **Tracking provider writes:** `appendPosition( sessionId, fix ) → TrackingPosition` (applies the rules, updates `distance_m` on the session, all in one transaction), `setRecordingState( id, state, cause, time )` (also updates `recorded_ms`, `stretch_started_at`, `current_stretch`), `setContextFlags( … )`, `appendOutbox( … )`.
+- **Reads:** `openSession()` (the one session in `recording`/`paused`/`interrupted`/`stopped`, at most one), `session( id )`, `positionsAfter( sessionId, rowId, limit )`, `eventsOf( sessionId )`, `sessions()` (history, newest first), `takeOutbox()` (read and delete in one transaction).
+
+The "at most one open session" invariant is enforced in `createSession` (refuses if one exists).
+
+### Retention
+Implemented as store operations now, wired in later steps:
+- after save or Discard: positions deleted, session row and events stay;
+- project removed: positions of its sessions deleted, rows and events stay;
+- nothing ever deletes `sessions` or `events`.
+
+---
+
+## 4. Shared tracking rules
+
+Written once in C++ here and unit-tested there. The Java and Swift tracking providers port the same rules; per the plan, the native code has no unit tests and is checked only in the device field tests.
+
+- **Filter:** a fix is kept if `0 < h_acc <= 20` m. Every fix is stored, kept or not; a fix with unknown (missing or zero) accuracy is stored with `kept = 0`.
+- **Distance:** sum of the distances between consecutive kept positions within the same stretch. The first kept position of a stretch adds 0, so jumps across pauses and interruptions don't count.
+- **Distance formula:** haversine on a sphere with the mean Earth radius 6 371 008.8 m. Chosen because it's trivially identical in C++, Java and Swift. Not `Location.distanceBetween` / `CLLocation.distance`, whose implementations differ. Over a 10 h track the difference to an ellipsoidal length is well under 0.5 %.
+- **Recording time:** `recorded_ms + ( now − stretch_started_at )` while recording, `recorded_ms` otherwise. Pause, stop and interruption fold the open stretch into `recorded_ms`. Resume sets `stretch_started_at = now` and increments `current_stretch`.
+- **Interruption timing:** when the controller marks an orphaned session interrupted, the open stretch is closed at the **time of the last stored position** (or `stretch_started_at` if there is none), not at "now". Otherwise the gap would count as recording time.
+
+---
+
+## 5. Shared test positions
+
+The test positions and their expected results live directly in the C++ test, as a data-driven QTest (`testTrackingSharedPositions_data()` with one `QTest::newRow` per case). There is no separate data file: the native tracking providers aren't unit-tested, so nothing outside the C++ tests reads them.
+
+Each row holds a sequence of fixes (stretch, time, lon, lat, ellipsoidal height, horizontal and vertical accuracy, speed) and, per fix, the expected kept flag and running distance.
+
+Cases (each is a separate sequence, distance restarts per case):
+- straight walk, all accurate;
+- accuracy exactly 20 m (kept) and 20.01 m (dropped);
+- missing or zero accuracy (stored, not kept);
+- a bad fix between two good ones (the bad one doesn't break the distance);
+- a pause: two stretches, the jump between them doesn't count;
+- an interruption with a large jump (same as pause, different stretch);
+- standing still with jitter (documents current behaviour: jitter is counted; the field tests decide on a stationary filter);
+- crossing the antimeridian and a high latitude, to catch formula mistakes;
+- duplicate timestamps.
+
+Expected kept flags and distances are computed once with an independent implementation (e.g. a throwaway Python script), outside our C++ code, so the C++ test doesn't check itself against itself. Only the resulting values go into the test code; the script isn't kept. The commit message says how the values were produced.
+
+---
+
+## 6. Desktop tracking provider
+
+`DesktopTrackingProvider : AbstractTrackingProvider`, in-process.
+
+- Created by the controller on desktop (and as a fallback anywhere a platform tracking provider isn't built yet, so the branch stays testable on devices before steps 4–5).
+- Opens **its own** `TrackingStore` connection, as the platform tracking providers will.
+- Listens to `PositionKit::positionChanged`; for each `GeoPosition`:
+  - converts the elevation back to ellipsoidal height (`altitude + geoidSeparation`, adjusted for antenna height if `PositionKit` applied it);
+  - writes it with `appendPosition`.
+- Commands: `start`, `pause`, `resume`, `stop` update the session state and append the matching event in the same transaction. `start` itself is written by the controller (§3, "Start events"); on `start` the tracking provider writes `provider_started`. It writes `pause`, `resume` and `stop` with the origin passed with the command (`app` here; notification or Live Activity on the platforms).
+- `isAlive()`: true while the object exists and is started. Destroying it without `stop()` leaves the session `recording`, which is exactly how a killed tracking provider looks to the controller. The tests use this.
+- Writes its own diagnostics to the outbox (start, stop, the position provider in use), like the platform tracking providers will, so the outbox path is exercised on desktop.
+- Uses the existing simulated provider for tests; no new provider.
+
+**Why in-process, not a subprocess.** A subprocess would match Android more closely, but:
+- it would need its own position source, so it would no longer see the same position as the map;
+- it would need a command channel (socket or stdin) that no platform uses;
+- it can't run on iOS, whose real tracking provider is in-process anyway;
+- it would make CI slower and more timing-sensitive.
+
+The one Android risk it would cover, two processes sharing the database, is tested directly by `testTrackingStoreMultiProcess` (§8).
+
+---
+
+## 7. Tracking controller
+
+`TrackingController : QObject`, owned by `ActiveProject`.
+
+### States
+`Idle`, `Recording`, `Paused`, `Interrupted`, `StoppedUnsaved`. Derived from the open session's `state` in the store; the controller never keeps its own copy as truth.
+
+### Properties (for QML in step 3, defined now)
+`state`, `sessionId`, `startedAt`, `recordingTimeBase` (recorded ms + stretch start, so QML ticks the clock itself), `distanceMeters`, `interruptionCause`, `interruptedAt`.
+
+### Methods
+- `start( projectKey, projectName, layerId, layerName )`: creates the session and its `start` event (origin `app`) in one transaction, then starts the tracking provider, which writes `provider_started`. Step 2 puts the Start checks in front of it.
+- `pause()`, `resume()`: forwarded to the tracking provider.
+- `stop()`: commands the tracking provider to stop, waits until the store shows `stopped` (desktop: synchronous; platforms: poll with a timeout, designed now, exercised in steps 4–5). Saving comes in step 2.
+- `resumeInterrupted()`: appends the recovery-choice event, starts the tracking provider on the same session (new stretch).
+- `stopInterrupted()`: appends the recovery choice, marks the session `stopped` without a final point.
+- `discard()`: tracking provider stop if alive, `markDiscarded`, delete positions, recovery-choice event if it came from the interrupted state.
+
+### Reading
+- A 1 s timer reads `positionsAfter( lastRowId )` and the session row while `Qt::ApplicationActive`; stopped otherwise. One extra read on becoming active.
+- New kept positions are emitted as a `positionsAppended( QVector<…> )` signal for the step-3 renderer.
+- Every read also drains the outbox into `CoreUtils::log( "PositionTracking", "[session <id>] …" )`.
+
+### Tracking provider detection and interruption
+On controller start (app launch / project load) and on every return to the foreground:
+1. If the open session is `recording`/`paused` and `provider.isAlive()` → attach and continue.
+2. If not alive → `markInterrupted` with the cause from the classifier and an `interruption` event (origin `controller`) holding the cause, the exit-reason fields (if any), the context flags, the time of the last position and the position count. Same data goes to the log.
+3. If the session is already `interrupted` (the tracking provider or a receiver marked it) → only expose it.
+
+### Cause classification
+`InterruptionClassifier::classify( recordedCause, std::optional<ExitInfo>, ContextFlags )`, pure and fully unit-tested now even though Android exit info only arrives in step 4:
+1. A cause recorded by the tracking provider wins: `user_close`, `permission_revoked`, `location_off`.
+2. Android exit reason (`ApplicationExitInfo.REASON_*`):
+   - `CRASH`, `CRASH_NATIVE`, `ANR` → `crash`;
+   - `LOW_MEMORY` → `low_memory`;
+   - `PACKAGE_UPDATED` → `app_update`;
+   - `SIGNALED`, `OTHER`, `EXCESSIVE_RESOURCE_USAGE`, `FREEZER`, `USER_REQUESTED` (without a recorded user close) → `killed_by_system`;
+   - `PERMISSION_CHANGE` → `permission_revoked`;
+   - `USER_STOPPED` (force stop from Settings) → `user_close`;
+   - anything else → `unknown`.
+3. Otherwise → `unknown`.
+
+Reboot is never classified here: the boot receiver records it itself (step 4).
+
+### `ActiveProject` integration (minimal)
+- `ActiveProject` constructs the controller with the store path and a tracking provider factory (desktop tracking provider for now), and exposes it as a `Q_PROPERTY( TrackingController *trackingController … CONSTANT )`.
+- After a project load it tells the controller the current project key, which is whatever `Project::id()` / `LocalProject::id()` returns, so the controller can run tracking provider detection.
+- No project blocking, no layer resolution, no QML: step 3 and step 2.
+
+---
+
+## 8. Tests
+
+All new tests are slots in the existing `TestPosition` class ([app/test/testposition.h](../../../app/test/testposition.h)), so they run with `--testPosition` and need no new test class, `MM_TESTS` entry or `inputtests.cpp` branch. `TestPosition` already gets the app's `PositionKit`, which the tracking provider and controller tests use with the simulated provider. Each tracking test opens its own store in a `QTemporaryDir`, so it doesn't depend on the order of the other position tests.
+
+New private slots, grouped by commit:
+
+**Store and rules** (commit 1)
+- `testTrackingStoreSchema`: creating a missing file and directory, `user_version` set in the same transaction as the tables, WAL mode set, reopening an existing file without changes, two connections opening a new file at the same time, refusing a newer schema without touching the file, a broken file moved aside and replaced by a fresh store; a boolean column rejects a value other than 0, 1 or (where nullable) NULL.
+- `testTrackingStoreSessions`: session round-trip, at most one open session, state transitions and the events they write; timestamps written in the fixed format (including a time with zero milliseconds) and read back as the same UTC `QDateTime`.
+- `testTrackingStorePositions`: `positionsAfter` paging by row id.
+- `testTrackingStoreOutbox`: `takeOutbox` reads and deletes.
+- `testTrackingStoreRetention`: save, discard and project removal delete positions only.
+- `testTrackingRules`: filter boundaries, haversine against known distances, recording-clock arithmetic including the interruption-time rule.
+- `testTrackingSharedPositions`: every case from §5 (data-driven); kept flags and running distance within 1 mm.
+- `testTrackingStoreMultiProcess`: two processes sharing the store, as on Android (see below).
+- `testTrackingStorePerformance`: 36 000 positions appended one transaction each, then read back by row id in pages. Assert generous upper bounds and log the actual times, so CI doesn't flake.
+
+**`testTrackingStoreMultiProcess` in detail**
+
+The desktop tracking provider stays in-process (§6), so this test is what covers the Android setup, where the tracking service writes from its own process while the Qt app reads.
+- **Writer:** the test binary itself, started with `QProcess` and a hidden flag: `MerginMaps --trackingStoreWriter <db path> <session id> <count> <interval ms>`. It's handled in `main()` before QGIS and the UI start, opens a `TrackingStore`, appends `count` positions through the normal `appendPosition` path, and prints the row id to stdout after each commit. It doesn't use Qt SQL, `PositionKit` or anything else from the app.
+- **Concurrent reads:** while the writer runs, the test reads with `positionsAfter` and `session()` on its own connection every few milliseconds. It checks:
+  - row ids only increase;
+  - the session's distance is never behind the last position read;
+  - no read or write fails with `SQLITE_BUSY` (the busy timeout covers it).
+- **Kill mid-write:** a second run is killed with `QProcess::kill()` after about half the positions. The test then reopens the store and checks:
+  - `PRAGMA integrity_check` is `ok`;
+  - every row id the writer printed is in the database (committed means durable);
+  - there are no partial rows, and the session's distance matches the last stored position;
+  - the session is still `recording`, which is what the controller treats as an orphaned session.
+- **Platforms:** desktop only (`QProcess`); skipped with `QSKIP` on Android and iOS builds.
+
+**Desktop tracking provider** (commit 2)
+- `testDesktopTrackingProvider`: start → pause → resume → stop with the simulated provider. Distance and recording time match the store; stretches increase on resume; `start` writes exactly one `provider_started` with the location source in its details, in the same transaction as the state change.
+
+**Controller** (commit 3)
+- `testTrackingControllerLifecycle`: start → pause → resume → stop through the controller; state and properties follow the store. The session has exactly one `start` event (origin `app`), written with the session row, followed by `provider_started`.
+- `testTrackingControllerInterruption`: deleting the tracking provider without stop → the controller marks the session `interrupted`, cause `unknown`, stretch closed at the last position time. A second case uses a provider that never starts: the session has `start` but no `provider_started`, and is marked interrupted by the alive check.
+- `testTrackingControllerRecovery`: `resumeInterrupted` (new stretch), `stopInterrupted`, `discard`, and their recovery-choice events.
+- `testInterruptionClassifier`: a recorded cause wins over exit info; every exit-reason mapping.
+- `testTrackingControllerDiagnostics`: outbox drained into the log (temp log file checked as `testCoreUtils` does); no coordinates in any event `details` or log line (assert on a known coordinate string).
+
+---
+
+## 9. Branch and commits
+
+A new branch from `dev/position-tracking-v2` (name to be agreed, e.g. `feature/tracking-store-controller`), with one pull request targeting `dev/position-tracking-v2`. Commits on that branch, in order:
+
+0. **Plan:** this document, committed first, so the pull request starts with the plan and reviewers can comment on it before the code arrives.
+1. **Store and rules:** `trackingtypes`, `trackingrules`, `trackingstore`, SQLite link, shared test positions with their expected values, the `--trackingStoreWriter` helper mode in `main()`, store and rules tests in `TestPosition`.
+2. **Desktop tracking provider:** tracking provider interface, `DesktopTrackingProvider`, tracking provider tests in `TestPosition`.
+3. **Controller:** `TrackingController`, `InterruptionClassifier`, outbox draining, `ActiveProject` ownership, controller tests in `TestPosition`.
+
+Each implementation commit builds on all platforms (the new code has no platform `#ifdef`s yet) and passes the existing tests, so the branch stays usable after every commit.
+
+---
+
+## 10. Done when
+
+- The plan commit and the three implementation commits are on the step 1 branch, and its pull request is merged into `dev/position-tracking-v2`.
+- `testPosition`, with the new tracking slots, runs in CI on desktop and passes, including the performance test.
+- On a desktop build with the simulated provider, a session can be started, paused, resumed, interrupted (by killing the app) and recovered, with the right rows in the store and lines in the diagnostic log.
+- The schema reference and the enum strings are written down in the store commit's message, ready for the Android and iOS tracking providers.
+
+---
+
+## 11. Decisions
+
+Resolved on 2026-12-17:
+
+1. **Unknown accuracy:** fixes with missing or zero `h_acc` are stored in the database with `kept = 0`, so they never count towards the line or the distance.
+2. **Distance formula:** haversine on the mean Earth radius on all platforms; the small difference to `$length` is accepted.
+3. **Project key:** whatever `Project::id()` / `LocalProject::id()` returns.
+4. **Force stop (`USER_STOPPED`):** mapped to `user_close`; there's no separate `force_stopped` cause.
+5. **Store access thread:** everything stays on the main thread for now, including the desktop tracking provider's writes. Moving writes to a worker thread is a later optimisation, if the performance test or the field tests show a need.
