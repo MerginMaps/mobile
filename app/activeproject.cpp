@@ -149,8 +149,10 @@ bool ActiveProject::forceLoad( const QString &filePath, bool force )
     emit loadingStarted();
 
   QFile flagFile( LOADING_FLAG_FILE_PATH );
-  flagFile.open( QIODevice::WriteOnly );
-  flagFile.close();
+  if ( flagFile.open( QIODevice::WriteOnly ) )
+    flagFile.close();
+  else
+    CoreUtils::log( QStringLiteral( "Project loading" ), QStringLiteral( "Could not create loading flag file: " ) + flagFile.errorString() );
 
   mProjectLoadingLog.clear();
 
@@ -541,7 +543,7 @@ void ActiveProject::updateActiveLayer()
 
 void ActiveProject::clearAllAuthenticationConfigs()
 {
-  for ( const auto configuration : mAuthManager->configIds() )
+  for ( const QString &configuration : mAuthManager->configIds() )
   {
     mAuthManager->removeAuthenticationConfig( configuration );
   }

@@ -58,13 +58,13 @@ constexpr int MerginApi::OAUTH2_LISTEN_PORT = 10042;
 
 MerginApi::MerginApi( LocalProjectsManager &localProjects, QObject *parent )
   : QObject( parent )
+  , mManager( new QNetworkAccessManager( this ) )
   , mLocalProjects( localProjects )
   , mDataDir( localProjects.dataDir() )
   , mUserInfo( new MerginUserInfo )
   , mWorkspaceInfo( new MerginWorkspaceInfo )
   , mSubscriptionInfo( new MerginSubscriptionInfo )
   , mUserAuth( new MerginUserAuth )
-  , mManager( new QNetworkAccessManager( this ) )
 {
   // set transfer timeout (30s) for network manager, so there isn't endless hang in offline mode
   mManager->setTransferTimeout();
@@ -309,7 +309,6 @@ QString MerginApi::listProjectsByName( const QStringList &projectNames )
   if ( projectNamesToRequest.count() > listProjectsByNameApiLimit )
   {
     CoreUtils::log( "list projects by name", QStringLiteral( "Too many local projects: " ) + QString::number( projectNames.count(), 'f', 0 ) );
-    const int projectsToRemoveCount = projectNames.count() - listProjectsByNameApiLimit;
     QString msg = tr( "Please remove some projects as the app currently\nonly allows up to %1 downloaded projects." ).arg( listProjectsByNameApiLimit );
     notifyInfo( msg );
     projectNamesToRequest.erase( projectNamesToRequest.begin() + listProjectsByNameApiLimit, projectNamesToRequest.end() );
@@ -1690,8 +1689,6 @@ void MerginApi::postRegistrationFinished()
   {
     QString serverMsg = extractServerErrorMsg( r->readAll() );
     CoreUtils::log( "post-register", QStringLiteral( "FAILED - %1. %2" ).arg( r->errorString(), serverMsg ) );
-    QVariant statusCode = r->attribute( QNetworkRequest::HttpStatusCodeAttribute );
-    int status = statusCode.toInt();
     emit postRegistrationFailed( QStringLiteral( "Post-registation failed %1" ).arg( serverMsg ) );
   }
   emit notifySuccess( tr( "Workspace created" ) );
@@ -4573,7 +4570,7 @@ void MerginApi::startSsoFlow( const QString &clientId )
 
     mOauth2Flow.setReplyHandler( mOauth2ReplyHandler );
 
-    connect( &mOauth2Flow, &QAbstractOAuth::authorizeWithBrowser, this, [this]( const QUrl & url )
+    connect( &mOauth2Flow, &QAbstractOAuth::authorizeWithBrowser, this, []( const QUrl & url )
     {
       CoreUtils::log( "SSO", QStringLiteral( "Opening browser to authorize: %1" ).arg( url.toString() ) );
       QDesktopServices::openUrl( url );

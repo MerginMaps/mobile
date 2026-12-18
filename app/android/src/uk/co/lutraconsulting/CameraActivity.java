@@ -169,7 +169,7 @@ public class CameraActivity extends Activity {
 
     private int getValueByTime(HashMap<Long, Integer> data, long time) {
         List<Integer> result = data.entrySet().stream()
-                .filter(x -> Math.abs(x.getKey() - time) <= orientationSensor.DATA_FREQUENCY)
+                .filter(x -> Math.abs(x.getKey() - time) <= OrientationSensor.DATA_FREQUENCY)
                 .map(x->x.getValue())
                 .collect(Collectors.toList());
         if (result.isEmpty()) return -1;

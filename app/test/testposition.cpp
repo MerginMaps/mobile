@@ -201,7 +201,7 @@ void TestPosition::testBluetoothProviderPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -225,7 +225,7 @@ void TestPosition::testBluetoothProviderPosition()
   // full file contains position, accuracy, fix, speed, hdop and similar
   QString fullNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_full.txt";
   QFile fullNmeaFile( fullNmeaPositionFilePath );
-  fullNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( fullNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( fullNmeaFile.isOpen() );
 
@@ -511,7 +511,7 @@ void TestPosition::testPositionTransformerAndroidPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -570,7 +570,7 @@ void TestPosition::testPositionTransformerBluetoothPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -636,7 +636,7 @@ void TestPosition::testPositionTransformerInternalAndroidPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -672,7 +672,7 @@ void TestPosition::testPositionTransformerInternalIosPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -749,7 +749,7 @@ void TestPosition::testPositionTransformerInternalDesktopPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -784,7 +784,7 @@ void TestPosition::testPositionTransformerNetworkPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 
@@ -850,7 +850,7 @@ void TestPosition::testPositionTransformerSimulatedPosition()
   // mini file contains only minimal info like position and date
   QString miniNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile miniNmeaFile( miniNmeaPositionFilePath );
-  miniNmeaFile.open( QFile::ReadOnly );
+  QVERIFY( miniNmeaFile.open( QFile::ReadOnly ) );
 
   QVERIFY( miniNmeaFile.isOpen() );
 

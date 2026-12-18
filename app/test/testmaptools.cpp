@@ -3086,7 +3086,7 @@ void TestMapTools::testSmallTracking()
   NmeaParser parser;
   QString nmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_mini.txt";
   QFile nmeaFile( nmeaPositionFilePath );
-  nmeaFile.open( QFile::ReadOnly );
+  QVERIFY( nmeaFile.open( QFile::ReadOnly ) );
   QVERIFY( nmeaFile.isOpen() );
   QgsGpsInformation position = parser.parseNmeaString( nmeaFile.readAll() );
   GeoPosition pos = GeoPosition::fromQgsGpsInformation( position );

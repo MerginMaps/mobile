@@ -55,7 +55,7 @@ public class CameraForegroundService extends Service {
         Notification notification = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Waiting for photo")
-                .setColor(getResources().getColor(R.color.grassColor))
+                .setColor(getColor(R.color.grassColor))
                 .setContentIntent(pendingIntent)
                 .build();
 

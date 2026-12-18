@@ -8,7 +8,7 @@ buildscript {
 
     dependencies {
         //noinspection AndroidGradlePluginVersion
-        classpath 'com.android.tools.build:gradle:8.11.1'
+        classpath 'com.android.tools.build:gradle:8.13.2'
     }
 }
 
@@ -25,7 +25,7 @@ dependencies {
     implementation "androidx.core:core:1.16.0"
     implementation "androidx.core:core-splashscreen:1.2.0"
     implementation "androidx.exifinterface:exifinterface:1.4.2"
-    implementation "com.google.android.gms:play-services-location:21.3.0"
+    implementation "com.google.android.gms:play-services-location:21.4.0"
 }
 
 android {
@@ -43,12 +43,12 @@ android {
      * Changing them manually might break the compilation!
      *******************************************************/
 
-    namespace 'uk.co.lutraconsulting'
+    namespace = 'uk.co.lutraconsulting'
     compileSdkVersion androidCompileSdkVersion
     buildToolsVersion androidBuildToolsVersion
     ndkVersion = androidNdkVersion
     // don't get rid of this line as it inflates the final bundle size 5x
-    ndkPath '@MM_ANDROID_NDK_PATH@'
+    ndkPath = '@MM_ANDROID_NDK_PATH@'
 
     sourceSets {
         main {

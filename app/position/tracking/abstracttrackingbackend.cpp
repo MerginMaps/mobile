@@ -17,8 +17,8 @@ AbstractTrackingBackend::AbstractTrackingBackend(
 )
   : QObject( parent )
   , mUpdateFrequency( updateFrequency )
-  , mTrackingMethod( trackingMethod )
   , mSignalSlotSupport( signalSlotSupport )
+  , mTrackingMethod( trackingMethod )
 {
 
 }

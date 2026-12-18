@@ -27,8 +27,8 @@
 */
 @interface IOSInterface : NSObject
 +( void )showImagePicker:( int )sourceType : ( IOSImagePicker * )hander;
-+( QString )handleCameraPhoto:( NSDictionary * )info:( NSString * )imagePath;
-+( NSString * )readExif:( NSString * ) imageFileURL:( NSString * )tag;
++( QString )handleCameraPhoto:( NSDictionary * )info :( NSString * )imagePath;
++( NSString * )readExif:( NSString * ) imageFileURL :( NSString * )tag;
 
 extern NSMutableDictionary *mGpsData;
 @end

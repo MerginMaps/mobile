@@ -160,7 +160,7 @@ public class PositionTrackingService extends Service implements LocationListener
         Notification.Builder notificationBuilder = new Notification.Builder( this, CHANNEL_ID )
             .setSmallIcon( R.drawable.ic_notification )
             .setContentTitle( "Tracking in progress" )
-            .setColor( getResources().getColor( R.color.grassColor ) )
+            .setColor( getColor( R.color.grassColor ) )
             .setContentIntent( pendingIntent );
 
         if ( Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ) {  // only Android >= 12
@@ -201,7 +201,7 @@ public class PositionTrackingService extends Service implements LocationListener
         if ( !isGPSAvailable ) {
             sendStatusUpdateMessage( "ERROR #GPS_UNAVAILABLE: GPS is not available!" );
             stopSelf();
-            stopForeground( true );
+            stopForeground( STOP_FOREGROUND_REMOVE );
 
             return START_NOT_STICKY; // do not bother recreating it
         }
@@ -212,7 +212,7 @@ public class PositionTrackingService extends Service implements LocationListener
             if ( !fineLocationAccessGranted || !coarseLocationAccessGranted ) {
                 sendStatusUpdateMessage( "ERROR #PERMISSIONS: missing location permissions!" );
                 stopSelf();
-                stopForeground(true);
+                stopForeground( STOP_FOREGROUND_REMOVE );
 
                 return START_NOT_STICKY; // do not bother recreating it
             }
