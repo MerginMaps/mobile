@@ -47,6 +47,8 @@ class TestPosition: public QObject
     void testPositionTransformerNetworkPosition();
     void testPositionTransformerSimulatedPosition();
 
+    void testNmeaParserSplitSentences();
+
 #if WITH_TRIMBLE_PROVIDERS
     void testTrimbleMessageParser();
     void testTrimbleFrameResolver();

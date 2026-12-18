@@ -134,7 +134,7 @@ void NetworkPositionProvider::positionUpdateReceived()
 
   const QByteArray rawNmeaData = socket->readAll();
 
-  if ( rawNmeaData.isEmpty() || !rawNmeaData.contains( '$' ) )
+  if ( rawNmeaData.isEmpty() )
   {
     return;
   }

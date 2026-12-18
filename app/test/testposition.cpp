@@ -24,6 +24,7 @@
 #endif
 
 #include "position/providers/internalpositionprovider.h"
+#include "position/providers/nmeaparser.h"
 #include "position/providers/positionprovidersmodel.h"
 #include "position/mapposition.h"
 
@@ -768,6 +769,34 @@ void TestPosition::testPositionTransformerInternalDesktopPosition()
 
   GeoPosition newPosition = positionTransformer.processInternalDesktopPosition( geoPosition );
   QVERIFY( qgsDoubleNear( newPosition.elevation, 171.3 ) );
+}
+
+void TestPosition::testNmeaParserSplitSentences()
+{
+  // devices can send the sentence and its "\r\n" terminator in separate chunks
+  NmeaParser parser;
+
+  QgsGpsInformation info = parser.parseNmeaString( QStringLiteral( "$GPGGA,144412.00,4542.83079247,N,07337.12883166,W,1,34,0.4,-3.002,M,-32.4420,M,,*4B" ) );
+  QCOMPARE( info.latitude, 0.0 ); // not terminated yet
+
+  info = parser.parseNmeaString( QStringLiteral( "\r\n" ) );
+  QVERIFY( qgsDoubleNear( info.latitude, 45.7138, 0.0001 ) );
+
+  info = parser.parseNmeaString( QStringLiteral( "$GLGSV,2,1,08,69,32,042,50,70,74,332,51,71,26,244,46,78,09,022,47,2*78" ) );
+  QCOMPARE( info.satellitesInView.size(), 0 );
+  info = parser.parseNmeaString( QStringLiteral( "\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 4 );
+
+  // sentence split in the middle
+  info = parser.parseNmeaString( QStringLiteral( "$GLGSV,2,2,08,79,10,071,45,84,30,16" ) );
+  QCOMPARE( info.satellitesInView.size(), 4 );
+  info = parser.parseNmeaString( QStringLiteral( "5,48,85,70,208,50,86,30,323,45,2*71\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 8 );
+
+  // empty lines between sentences must not stop the processing
+  info = parser.parseNmeaString( QStringLiteral( "\r\n$GAGSV,3,1,09,03,55,199,41,05,62,066,40,08,06,215,,09,13,044,31,3*7F\r\n\r\n"
+                                 "$GAGSV,3,2,09,13,05,311,,15,57,308,41,32,28,209,37,34,66,137,42,3*73\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 16 );
 }
 
 void TestPosition::testPositionTransformerNetworkPosition()
