@@ -60,6 +60,9 @@ class TestAttributeController: public QObject
 
     //! A NULL numeric field must be settable to 0 through the model
     void testNullNumericFieldCanBeSetToZeroThroughModel();
+    void testDeleteFeatureWithCompositionChildren();
+    void testDeleteFeatureWithAssociationChildren();
+    void testDiscardNewFeatureDeletesLinkedFeatures();
 };
 
 #endif // TESTATTRIBUTECONTROLLER_H

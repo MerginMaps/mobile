@@ -85,6 +85,17 @@ namespace TestUtils
                                          const QString &fieldType,
                                          const QString &layerName = QStringLiteral( "FilterTestLayer" ) );
 
+  //! Layers of the project_relations test project
+  struct RelationTestLayers
+  {
+    QgsVectorLayer *main = nullptr;
+    QgsVectorLayer *sub = nullptr;
+    QgsVectorLayer *subsub = nullptr;
+  };
+
+  //! Copies and loads the project_relations test project into \a testName, with main->sub->subsub related at \a strength (1 main, 1 sub, 2 subsub features)
+  RelationTestLayers loadRelationsTestProject( const QString &testName, Qgis::RelationshipStrength strength );
+
   //! Appends a single feature to layer via the data provider; value is stored in the named field. Returns false if addFeatures() fails.
   bool addFeatureToLayer( QgsVectorLayer *layer, const QString &fieldName, const QVariant &value );
 
