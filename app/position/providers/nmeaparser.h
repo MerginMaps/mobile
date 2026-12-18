@@ -24,8 +24,14 @@ class NmeaParser : public QgsNmeaConnection
   public:
     NmeaParser();
 
-// Takes nmea string and returns gps position
+    /**
+     * Appends the nmea string to the not yet processed data from previous calls and returns gps position.
+     * Incomplete sentences (without "\r\n" terminator) are kept and processed once the rest arrives.
+     */
     QgsGpsInformation parseNmeaString( const QString &nmeaString );
+
+  private:
+    static constexpr int MAX_BUFFER_SIZE = 64 * 1024;
 };
 
 
