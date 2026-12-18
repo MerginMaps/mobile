@@ -12,7 +12,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Shapes
 
 import mm 1.0 as MM
 import MMInput
@@ -36,6 +35,10 @@ Dialog {
   height: parent.height
   anchors.centerIn: parent
 
+  // prevents interaction with underlying content
+  modal: true
+  dim: false
+
   background: Rectangle {
     color: __style.lightGreenColor
   }
@@ -45,31 +48,33 @@ Dialog {
     MMComponents.MMRoundButton {
       id: backButton
 
-      Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+      Layout.alignment: Qt.AlignVCenter
       Layout.topMargin: __style.pageMargins + __style.safeAreaTop
       Layout.leftMargin: __style.pageMargins + __style.safeAreaLeft
 
-      onClicked: {
-        root.close()
-        root.controller.clear()
-      }
+      onClicked: root.reject()
     }
+
+    // keeps the undo button centered
+    Item { Layout.fillWidth: true }
 
     MMComponents.MMRoundButton {
       iconSource: __style.undoIcon
 
       enabled: root.controller.canUndo
 
-      Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+      Layout.alignment: Qt.AlignVCenter
       Layout.topMargin: __style.pageMargins + __style.safeAreaTop
 
       onClicked: root.controller.undo()
     }
 
+    Item { Layout.fillWidth: true }
+
     MMComponents.MMRoundButton {
       id: doneButton
 
-      Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+      Layout.alignment: Qt.AlignVCenter
       Layout.topMargin: __style.pageMargins + __style.safeAreaTop
       Layout.rightMargin: __style.pageMargins + __style.safeAreaRight
 
@@ -78,7 +83,7 @@ Dialog {
       bgndColor: __style.grassColor
 
       onClicked: {
-        root.close()
+        root.accept()
         root.controller.backupSketches()
       }
     }
@@ -93,105 +98,11 @@ Dialog {
       Layout.leftMargin: __style.pageMargins + __style.safeAreaLeft
       Layout.rightMargin: __style.pageMargins + __style.safeAreaRight
 
-      MMComponents.MMPhoto {
-        id: photo
-
+      MMSketchingCanvas {
         anchors.fill: parent
 
         photoUrl: root.photoUrl
-        fillMode: Image.PreserveAspectFit
-
-        onPaintedWidthChanged: updateScaleRatio()
-        onPaintedHeightChanged: updateScaleRatio()
-        onStatusChanged: {
-          if (status === Image.Ready) updateScaleRatio()
-        }
-
-        function updateScaleRatio() {
-          if ( status === Image.Ready && sourceSize.width > 0 && sourceSize.height > 0 ) {
-            root.controller.setPhotoScale( sourceSize.width / paintedWidth )
-          }
-        }
-      }
-
-      Shape {
-        id: shape
-        anchors.centerIn: parent
-        width: photo.paintedWidth
-        height: photo.paintedHeight
-        property var shapePaths: []
-
-        Component.onCompleted: {
-          root.controller.redrawPaths()
-        }
-
-        Connections {
-          target: root.controller
-
-          function onPathUpdated( indexArray ) {
-            for ( const index of indexArray ) {
-              const modelData = root.controller.getPath(index)
-              const stringArray = shape.data.toString().split(",")
-              const firstIndex = stringArray.findIndex(element => element.toString().includes("QQuickShapePath"));
-              const itemIndex =  firstIndex + index
-              shape.data[itemIndex].modelData = modelData
-            }
-          }
-
-          function onNewPathAdded( pathIndex ) {
-            const modelData = root.controller.getPath( pathIndex );
-            const newObject = shapePathComponent.createObject( shape, {
-              modelData: modelData,
-            });
-            if ( newObject ) {
-              shape.data.push( newObject )
-              shape.shapePaths.push( newObject )
-            }
-          }
-
-          function onLastPathRemoved() {
-            const stringArray = shape.data.toString().split(",")
-            stringArray.reverse()
-            let itemReverseIndex = stringArray.findIndex( element => element.toString().includes("QQuickShapePath") )
-            const itemIndex = shape.data.length - itemReverseIndex - 1
-            removeItemByIndex( itemIndex )
-          }
-
-          function onPathsReset() {
-            // we delete all the paths in Shape
-            while ( shape.data.findIndex( element => element.toString().includes("QQuickShapePath") ) > -1 )
-            {
-              const itemIndex = shape.data.findIndex( element => element.toString().includes("QQuickShapePath") )
-              removeItemByIndex( itemIndex )
-            }
-          }
-
-          function removeItemByIndex( index ) {
-            const removedItem = shape.data.splice( index, 1, ...shape.data.slice( index + 1 ) )
-            const shapePathsIndex = shape.shapePaths.findIndex( element => element.toString() === removedItem.toString() )
-            shape.shapePaths[shapePathsIndex].destroy()
-            shape.shapePaths.splice( shapePathsIndex, 1 )
-          }
-        }
-
-        DragHandler {
-          id: dragHandler
-          target: null
-
-          onCentroidChanged: {
-            // the drag handler gets notified even when drag continues outside parent
-            const outsideImageBounds = centroid.position.x > parent.width || centroid.position.x < 0 || centroid.position.y > parent.height || centroid.position.y < 0
-            if (!outsideImageBounds) {
-              // centroid gets set to (0, 0) when drag stops
-              if ( dragHandler.centroid.position === Qt.point( 0, 0 ) ) {
-                root.controller.newSketch()
-              }
-              else {
-                root.controller.addPoint( dragHandler.centroid.position )
-              }
-            }
-          }
-        }
+        controller: root.controller
       }
     }
 
@@ -211,22 +122,6 @@ Dialog {
     }
   }
 
-  Component {
-    id: shapePathComponent
-
-    ShapePath {
-      id: shapePathElement
-      required property var modelData
-
-      strokeColor: modelData.color
-      strokeWidth: root.controller.sketchWidth
-      fillColor: __style.transparentColor
-      startX: modelData.points[0]?.x ?? 0
-      startY: modelData.points[0]?.y ?? 0
-
-      PathPolyline {
-        path: shapePathElement.modelData.points
-      }
-    }
-  }
+  // also covers closing with Android back or Escape
+  onRejected: root.controller.clear()
 }

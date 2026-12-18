@@ -594,6 +594,11 @@ class InputUtils: public QObject
     Q_INVOKABLE static bool rescaleImage( const QString &path, QgsProject *activeProject );
 
     /**
+     * Returns true if the external resource field holds a drawn signature instead of a photo.
+     */
+    static bool isSignatureField( const QgsField &field );
+
+    /**
      * Creates an empty geometry matching layer WKB type
      */
     Q_INVOKABLE static QgsGeometry createGeometryForLayer( QgsVectorLayer *layer );

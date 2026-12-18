@@ -22,6 +22,11 @@ class TestImageUtils : public QObject
 
     void testRescale();
     void testClearOrientationMetadata();
+    void testWriteGpsAndTimestamp();
+    void testWriteGpsAndTimestampWithoutPosition();
+    void testWriteGpsRoundsUpToWholeMinute();
+    void testCreateBlankImage();
+    void testCropWithPadding();
 };
 
 #endif // TESTIMAGEUTILS_H

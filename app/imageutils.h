@@ -10,13 +10,24 @@
 #ifndef IMAGEUTILS_H
 #define IMAGEUTILS_H
 
+#include <QDateTime>
+#include <QImage>
+#include <QObject>
+#include <QRect>
 #include <QString>
+#include <QtQml/qqmlregistration.h>
 
-class ImageUtils
+#include <limits>
+
+class ImageUtils : public QObject
 {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+
   public:
-    explicit ImageUtils( ) = default;
-    ~ImageUtils() = default;
+    explicit ImageUtils( QObject *parent = nullptr ) : QObject( parent ) {}
+    ~ImageUtils() override = default;
 
     /**
      * Copies EXIF metadata from sourceImage to targetImage.
@@ -36,6 +47,31 @@ class ImageUtils
      * \return bool if successful
      */
     static bool clearOrientationMetadata( const QString &sourceImage );
+
+    /**
+     * Saves a white PNG image of the given size, creates the directory if needed.
+     * \return bool if successful
+     */
+    Q_INVOKABLE static bool createBlankImage( const QString &path, int width, int height );
+
+    /**
+     * Returns the part of the image inside the rectangle, with a white padding around it relative to its size.
+     * Returns the image unchanged if the rectangle does not overlap it.
+     */
+    static QImage cropWithPadding( const QImage &image, const QRect &rect );
+
+    /**
+     * Writes a timestamp in UTC and the GPS position to the image's EXIF metadata. An unknown position or altitude is NaN and is not written.
+     * \return bool if successful
+     */
+    Q_INVOKABLE static bool writeGpsAndTimestamp( const QString &path, const QDateTime &dateTime,
+        double latitude = std::numeric_limits<double>::quiet_NaN(),
+        double longitude = std::numeric_limits<double>::quiet_NaN(),
+        double altitude = std::numeric_limits<double>::quiet_NaN() );
+
+  private:
+    // converts decimal degrees to the degrees, minutes and seconds rationals used by GPS EXIF tags
+    static QString degreesToExifDms( double value );
 };
 
 #endif // IMAGEUTILS_H

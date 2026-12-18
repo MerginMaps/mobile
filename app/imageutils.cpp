@@ -11,8 +11,13 @@
 
 #include "coreutils.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QImage>
+#include <QPainter>
+
+#include <algorithm>
+#include <cmath>
 
 #include <exiv2/exiv2.hpp>
 
@@ -184,7 +189,136 @@ bool ImageUtils::clearOrientationMetadata( const QString &sourceImage )
   }
   catch ( const Exiv2::Error &e )
   {
-    CoreUtils::log( "Editing EXIF", QStringLiteral( "Failed to clear orientation: " ).arg( e.what() ) );
+    CoreUtils::log( "Editing EXIF", QStringLiteral( "Failed to clear orientation: %1" ).arg( e.what() ) );
+    return false;
+  }
+}
+
+bool ImageUtils::createBlankImage( const QString &path, int width, int height )
+{
+  if ( width <= 0 || height <= 0 || !QDir().mkpath( QFileInfo( path ).absolutePath() ) )
+  {
+    CoreUtils::log( "Blank image", QStringLiteral( "Could not create %1x%2 image: %3" ).arg( width ).arg( height ).arg( path ) );
+    return false;
+  }
+
+  QImage image( width, height, QImage::Format_RGB32 );
+  image.fill( Qt::white );
+
+  if ( !image.save( path, "PNG" ) )
+  {
+    CoreUtils::log( "Blank image", QStringLiteral( "Failed to save image to: %1" ).arg( path ) );
+    return false;
+  }
+
+  return true;
+}
+
+QImage ImageUtils::cropWithPadding( const QImage &image, const QRect &rect )
+{
+  const QRect content = rect.intersected( image.rect() );
+  if ( content.isEmpty() )
+  {
+    return image;
+  }
+
+  // padding relative to the content, so the result looks the same on every screen
+  const int padding = std::max( content.width(), content.height() ) / 20;
+
+  QImage cropped( content.size() + QSize( 2 * padding, 2 * padding ), QImage::Format_RGB32 );
+  cropped.fill( Qt::white );
+
+  QPainter painter( &cropped );
+  painter.drawImage( QPoint( padding, padding ), image, content );
+  painter.end();
+
+  return cropped;
+}
+
+QString ImageUtils::degreesToExifDms( double value )
+{
+  value = std::fabs( value );
+  int degrees = static_cast<int>( value );
+  value = ( value - degrees ) * 60.0;
+  int minutes = static_cast<int>( value );
+  value = ( value - minutes ) * 60.0;
+  // seconds in hundredths to keep the position precise
+  int centiseconds = static_cast<int>( std::round( value * 100.0 ) );
+
+  // e.g. 59.996 seconds round up to a whole minute
+  if ( centiseconds >= 6000 )
+  {
+    centiseconds = 0;
+    ++minutes;
+  }
+  if ( minutes >= 60 )
+  {
+    minutes = 0;
+    ++degrees;
+  }
+
+  return QStringLiteral( "%1/1 %2/1 %3/100" ).arg( degrees ).arg( minutes ).arg( centiseconds );
+}
+
+bool ImageUtils::writeGpsAndTimestamp( const QString &path, const QDateTime &dateTime, double latitude, double longitude, double altitude )
+{
+  // QML passes local time
+  const QDateTime dateTimeUtc = dateTime.toUTC();
+
+  if ( !QFileInfo::exists( path ) )
+  {
+    CoreUtils::log( "Writing EXIF", QStringLiteral( "Image does not exist: %1" ).arg( path ) );
+    return false;
+  }
+
+  try
+  {
+    const std::unique_ptr image( Exiv2::ImageFactory::open( path.toStdString() ) );
+    if ( !image )
+    {
+      CoreUtils::log( "Writing EXIF", QStringLiteral( "Failed to open image: %1" ).arg( path ) );
+      return false;
+    }
+
+    image->readMetadata();
+    Exiv2::ExifData &exifData = image->exifData();
+
+    const std::string exifDateTime = dateTimeUtc.toString( QStringLiteral( "yyyy:MM:dd HH:mm:ss" ) ).toStdString();
+    exifData["Exif.Image.DateTime"] = exifDateTime;
+    exifData["Exif.Photo.DateTimeOriginal"] = exifDateTime;
+    exifData["Exif.Photo.DateTimeDigitized"] = exifDateTime;
+
+    if ( !std::isnan( latitude ) && !std::isnan( longitude ) )
+    {
+      exifData["Exif.GPSInfo.GPSVersionID"] = "2 2 0 0";
+      exifData["Exif.GPSInfo.GPSMapDatum"] = "WGS-84";
+
+      exifData["Exif.GPSInfo.GPSLatitude"] = degreesToExifDms( latitude ).toStdString();
+      exifData["Exif.GPSInfo.GPSLatitudeRef"] = latitude >= 0.0 ? "N" : "S";
+
+      exifData["Exif.GPSInfo.GPSLongitude"] = degreesToExifDms( longitude ).toStdString();
+      exifData["Exif.GPSInfo.GPSLongitudeRef"] = longitude >= 0.0 ? "E" : "W";
+
+      if ( !std::isnan( altitude ) )
+      {
+        exifData["Exif.GPSInfo.GPSAltitude"] = QStringLiteral( "%1/1" ).arg( static_cast<int>( std::round( std::fabs( altitude ) ) ) ).toStdString();
+        exifData["Exif.GPSInfo.GPSAltitudeRef"] = altitude < 0.0 ? "1" : "0";
+      }
+
+      exifData["Exif.GPSInfo.GPSDateStamp"] = dateTimeUtc.toString( QStringLiteral( "yyyy:MM:dd" ) ).toStdString();
+      exifData["Exif.GPSInfo.GPSTimeStamp"] = QStringLiteral( "%1/1 %2/1 %3/1" )
+                                              .arg( dateTimeUtc.time().hour() )
+                                              .arg( dateTimeUtc.time().minute() )
+                                              .arg( dateTimeUtc.time().second() )
+                                              .toStdString();
+    }
+
+    image->writeMetadata();
+    return true;
+  }
+  catch ( const Exiv2::Error &e )
+  {
+    CoreUtils::log( "Writing EXIF", QStringLiteral( "Failed to write GPS/timestamp metadata: %1" ).arg( e.what() ) );
     return false;
   }
 }
