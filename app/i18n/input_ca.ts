@@ -312,48 +312,48 @@ No s&apos;afegirà al projecte.</translation>
 <context>
     <name>InputUtils</name>
     <message>
-        <location filename="../inpututils.cpp" line="239"/>
+        <location filename="../inpututils.cpp" line="240"/>
         <source>just now</source>
         <translation>ara mateix</translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="244"/>
+        <location filename="../inpututils.cpp" line="245"/>
         <source>%n minute(s) ago</source>
         <translation><numerusform>fa %n minut(s)</numerusform><numerusform>fa %n minut(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="249"/>
+        <location filename="../inpututils.cpp" line="250"/>
         <source>%n hour(s) ago</source>
         <translation><numerusform>fa %n hora(es)</numerusform><numerusform>fa %n hora(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="253"/>
-        <location filename="../inpututils.cpp" line="258"/>
+        <location filename="../inpututils.cpp" line="254"/>
+        <location filename="../inpututils.cpp" line="259"/>
         <source>%n day(s) ago</source>
         <translation><numerusform>fa %n dia(es)</numerusform><numerusform>fa %n dia(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="263"/>
+        <location filename="../inpututils.cpp" line="264"/>
         <source>%n week(s) ago</source>
         <translation><numerusform>fa %n setmana(es)</numerusform><numerusform>fa %n setmana(es)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="268"/>
+        <location filename="../inpututils.cpp" line="269"/>
         <source>%n month(s) ago</source>
         <translation><numerusform> fa %n mes(os)</numerusform><numerusform>fa %n mes(os)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="273"/>
+        <location filename="../inpututils.cpp" line="274"/>
         <source>%n year(s) ago</source>
         <translation><numerusform>fa %n any(s)</numerusform><numerusform>fa %n any(s)</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2357"/>
+        <location filename="../inpututils.cpp" line="2358"/>
         <source>You need to add at least %n point(s) to every part.</source>
         <translation><numerusform> </numerusform><numerusform>Cal que afegiu com a mínim %n punt(s) a cada part.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../inpututils.cpp" line="2361"/>
+        <location filename="../inpututils.cpp" line="2362"/>
         <source>You need to add at least %n point(s).</source>
         <translation><numerusform> 25</numerusform><numerusform>Cal que afegiu com a mínim %n punt(s).</numerusform></translation>
     </message>
@@ -668,25 +668,25 @@ No s&apos;afegirà al projecte.</translation>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="38"/>
         <source>N</source>
-        <extracomment>Short name of the north, shown in the compass on the map</extracomment>
+        <extracomment>North in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>N</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="40"/>
         <source>E</source>
-        <extracomment>Short name of the east, shown in the compass on the map</extracomment>
+        <extracomment>East in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>E</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="42"/>
         <source>S</source>
-        <extracomment>Short name of the south, shown in the compass on the map</extracomment>
+        <extracomment>South in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>S</translation>
     </message>
     <message>
         <location filename="../qml/map/components/MMCompass.qml" line="44"/>
         <source>W</source>
-        <extracomment>Short name of the west, shown in the compass on the map</extracomment>
+        <extracomment>West in the map compass: one letter, two if another direction starts with the same one (e.g. Polish Pn, Pd)</extracomment>
         <translation>O</translation>
     </message>
 </context>
@@ -1704,89 +1704,94 @@ No s&apos;afegirà al projecte.</translation>
         <translation>Connectat, sense posició</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="763"/>
+        <location filename="../qml/map/MMMapController.qml" line="767"/>
+        <source>N/A</source>
+        <translation>N/D</translation>
+    </message>
+    <message>
+        <location filename="../qml/map/MMMapController.qml" line="770"/>
         <source>Unknown accuracy</source>
         <translation>Precisió desconeguda</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="967"/>
-        <location filename="../qml/map/MMMapController.qml" line="1344"/>
+        <location filename="../qml/map/MMMapController.qml" line="973"/>
+        <location filename="../qml/map/MMMapController.qml" line="1350"/>
         <source>GPS currently unavailable</source>
         <translation>GPS no disponible ara mateix</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="977"/>
+        <location filename="../qml/map/MMMapController.qml" line="983"/>
         <source>Device direction currently unavailable</source>
         <translation>La direcció del dispositiu no està disponible actualment</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1007"/>
+        <location filename="../qml/map/MMMapController.qml" line="1013"/>
         <source>Choose Active Layer</source>
         <translation>Escolliu capa activa</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1038"/>
+        <location filename="../qml/map/MMMapController.qml" line="1044"/>
         <source>Could not find any editable layers in the project.</source>
         <translation>No hem pogut trobar cap capa editable en el projecte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1039"/>
+        <location filename="../qml/map/MMMapController.qml" line="1045"/>
         <source>See how to enable digitizing in your project.</source>
         <translation>Vegeu com activar la digitalització al vostre projecte.</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1065"/>
+        <location filename="../qml/map/MMMapController.qml" line="1071"/>
         <source>More options</source>
         <translation>Més opcions</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1070"/>
+        <location filename="../qml/map/MMMapController.qml" line="1076"/>
         <source>Split geometry</source>
         <translation>Dividir la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1082"/>
+        <location filename="../qml/map/MMMapController.qml" line="1088"/>
         <source>Add part</source>
         <translation>Afegeix un tros</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1094"/>
+        <location filename="../qml/map/MMMapController.qml" line="1100"/>
         <source>Redraw geometry</source>
         <translation>Redibuixar la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1106"/>
+        <location filename="../qml/map/MMMapController.qml" line="1112"/>
         <source>Streaming mode</source>
         <translation>Mode de transmissió</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1112"/>
+        <location filename="../qml/map/MMMapController.qml" line="1118"/>
         <source>Active</source>
         <translation>Activa</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1471"/>
+        <location filename="../qml/map/MMMapController.qml" line="1478"/>
         <source>Splitting done successfully</source>
         <translation>Divisió realitzada amb èxit</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1574"/>
+        <location filename="../qml/map/MMMapController.qml" line="1581"/>
         <source>Select some point to start editing the geometry</source>
         <translation>Seleccioneu algun punt per començar a editar la geometria</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1587"/>
+        <location filename="../qml/map/MMMapController.qml" line="1594"/>
         <source>Record new geometry for the feature</source>
         <translation>Enregistreu una geometria nova per a la característica</translation>
     </message>
     <message>
-        <location filename="../qml/map/MMMapController.qml" line="1608"/>
+        <location filename="../qml/map/MMMapController.qml" line="1615"/>
         <source>Add new part to the geometry</source>
         <translation>Afegeix un nou tros a la geometria</translation>
     </message>
     <message>
         <location filename="../qml/map/MMMapController.qml" line="145"/>
-        <location filename="../qml/map/MMMapController.qml" line="1737"/>
+        <location filename="../qml/map/MMMapController.qml" line="1744"/>
         <source>GPS currently unavailable.</source>
         <translation>El GPS no està disponible ara mateix.</translation>
     </message>
@@ -2908,52 +2913,52 @@ No s&apos;afegirà al projecte.</translation>
         <translation>Trieu què s&apos;obre quan inicieu l&apos;aplicació</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="274"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="276"/>
         <source>Map rotation (preview)</source>
         <translation>Rotació del mapa (vista prèvia)</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="275"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="277"/>
         <source>Rotate the map with two fingers and follow the direction of your device. This feature is in preview and may change</source>
         <translation>Gireu el mapa amb dos dits i seguiu la direcció del dispositiu. Aquesta funció està en versió preliminar i pot canviar.</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="285"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="289"/>
         <source>Send anonymous usage data</source>
         <translation>Enviar dades d&apos;ús anònimes</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="287"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="291"/>
         <source>Helps us improve the app. No personal data is collected. %1Learn more%2</source>
         <translation>Ajudeu-nos a millorar l&apos;aplicació. No es recopilen dades personals. %1Més informació%2</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="303"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="307"/>
         <source>About</source>
         <translation>Sobre</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="313"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="317"/>
         <source>Changelog</source>
         <translation>Registre de canvis</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="323"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="327"/>
         <source>Help</source>
         <translation>Ajuda</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="333"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="337"/>
         <source>Privacy policy</source>
         <translation>Política de privacitat</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="343"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="347"/>
         <source>Terms of service</source>
         <translation>Termes del servei</translation>
     </message>
     <message>
-        <location filename="../qml/settings/MMSettingsPage.qml" line="353"/>
+        <location filename="../qml/settings/MMSettingsPage.qml" line="357"/>
         <source>Diagnostic log</source>
         <translation>Registre de diagnòstic</translation>
     </message>
