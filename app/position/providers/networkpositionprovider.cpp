@@ -8,9 +8,11 @@
  ***************************************************************************/
 
 #include "networkpositionprovider.h"
+#include "coreutils.h"
 
 #include <QApplication>
 #include <QNetworkDatagram>
+#include <qobject.h>
 
 constexpr int ONE_SECOND_MS = 1000;
 
@@ -112,8 +114,11 @@ void NetworkPositionProvider::positionUpdateReceived()
       peerPort = datagram.senderPort();
       const QByteArray rawNmeaData = datagram.data();
       const QString nmeaData( rawNmeaData );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Received NMEA message: %1" ).arg( nmeaData ) );
       const QgsGpsInformation gpsInfo = mNmeaParser.parseNmeaString( nmeaData );
       GeoPosition transformedPosition = mPositionTransformer->processNetworkPosition( GeoPosition::fromQgsGpsInformation( gpsInfo ) );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites visible: %1" ).arg( QString::number( transformedPosition.satellitesVisible ) ) );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites used: %1" ).arg( QString::number( transformedPosition.satellitesUsed ) ) );
 
       emit positionChanged( transformedPosition );
     }
@@ -144,8 +149,11 @@ void NetworkPositionProvider::positionUpdateReceived()
   setState( tr( "Connected" ), State::Connected );
 
   const QString nmeaData( rawNmeaData );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Received NMEA message: %1" ).arg( nmeaData ) );
   const QgsGpsInformation gpsInfo = mNmeaParser.parseNmeaString( nmeaData );
   GeoPosition transformedPosition = mPositionTransformer->processNetworkPosition( GeoPosition::fromQgsGpsInformation( gpsInfo ) );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites visible: %1" ).arg( QString::number( transformedPosition.satellitesVisible ) ) );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites used: %1" ).arg( QString::number( transformedPosition.satellitesUsed ) ) );
 
   emit positionChanged( transformedPosition );
 }
