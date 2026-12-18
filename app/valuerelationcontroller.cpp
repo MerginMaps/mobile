@@ -86,17 +86,22 @@ void ValueRelationController::lookupDisplayTextOnValueChanged( const QString &cu
   lookupDisplayTextAsync( currentValue );
 }
 
-void ValueRelationController::lookupDisplayTextOnHotreload( const QString &currentValue, const QgsFeature &feature )
+void ValueRelationController::lookupDisplayTextOnHotreload( const QString &currentValue, const QgsFeature &feature, const QgsFeature &parentFeature )
 {
   if ( mFilterExpression.isEmpty() )
   {
     return; // no hotreload for fields without filter expression
   }
 
-  lookupDisplayTextAsync( currentValue, true, feature );
+  if ( !parentFeature.isValid() && QgsValueRelationFieldFormatter::expressionRequiresParentFormScope( mFilterExpression ) )
+  {
+    return; // filter needs parent form, keep the current value
+  }
+
+  lookupDisplayTextAsync( currentValue, true, feature, parentFeature );
 }
 
-void ValueRelationController::lookupDisplayTextAsync( const QString &currentValue, bool useFilterExpression, const QgsFeature &feature )
+void ValueRelationController::lookupDisplayTextAsync( const QString &currentValue, bool useFilterExpression, const QgsFeature &feature, const QgsFeature &parentFeature )
 {
   if ( !mIsInitialized || !mTargetLayer )
   {
@@ -151,6 +156,11 @@ void ValueRelationController::lookupDisplayTextAsync( const QString &currentValu
     if ( feature.isValid() && QgsValueRelationFieldFormatter::expressionRequiresFormScope( mFilterExpression ) )
     {
       ctx.appendScope( QgsExpressionContextUtils::formScope( feature ) );
+    }
+
+    if ( parentFeature.isValid() && QgsValueRelationFieldFormatter::expressionRequiresParentFormScope( mFilterExpression ) )
+    {
+      ctx.appendScope( QgsExpressionContextUtils::parentFormScope( parentFeature ) );
     }
 
     request.setExpressionContext( ctx );

@@ -26,6 +26,7 @@ class TestModels : public QObject
     void testValueRelationOrdering();
     void testValueRelationSearch();
     void testValueRelationHotreload();
+    void testValueRelationParentFilter();
     void testProjectsModel();
     void testProjectsProxyModel();
     void testProjectsModelOnProjectRenamed();

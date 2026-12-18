@@ -23,6 +23,7 @@
 #include <QMap>
 #include <QHash>
 #include <QPair>
+#include <QPointer>
 #include <QVector>
 #include <QUuid>
 
@@ -85,6 +86,7 @@ class  AttributeController : public QObject
     /**
      * If the featureLayerPair in this controller is a child feature in relation, it will have associated parent AttributeController saved in this property.
      * parent together with linkedRelation is used to automatically prefill fields containing foreign key to parent table (relation reference fields)
+     * parent alone is used to build parent form scope for expressions (current_parent_value())
      */
     Q_PROPERTY( AttributeController *parentController READ parentController WRITE setParentController NOTIFY parentControllerChanged )
 
@@ -259,7 +261,7 @@ class  AttributeController : public QObject
     RememberAttributesController *mRememberAttributesController = nullptr; // not owned
     VariablesManager *mVariablesManager = nullptr; // not owned
 
-    AttributeController *mParentController = nullptr; // not owned
+    QPointer<AttributeController> mParentController;
     QgsRelation mLinkedRelation;
 
     //! files copied from remembered values for the current feature, per form item: field value and absolute path

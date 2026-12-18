@@ -42,7 +42,7 @@ Item {
   signal closed()
   signal saveRequested()
   signal editGeometry( var pair )
-  signal openLinkedFeature( var linkedFeature )
+  signal openLinkedFeature( var linkedFeature, var parentController )
   signal createLinkedFeature( var targetLayer, var parentPair )
   signal multiSelectFeature( var feature )
   signal stakeoutFeature( var feature )
@@ -218,8 +218,8 @@ Item {
         root.editGeometry( pair )
       }
 
-      onOpenLinkedFeature: function( linkedFeature ) {
-        root.openLinkedFeature( linkedFeature )
+      onOpenLinkedFeature: function( linkedFeature, parentController ) {
+        root.openLinkedFeature( linkedFeature, parentController )
       }
 
       onCreateLinkedFeature: function( parentController, relation ) {
@@ -236,8 +236,10 @@ Item {
       }
 
       Component.onCompleted: {
-        if ( root.parentController && root.linkedRelation ) {
+        if ( root.parentController ) {
           featureForm.controller.parentController = root.parentController
+        }
+        if ( root.linkedRelation ) {
           featureForm.controller.linkedRelation = root.linkedRelation
         }
       }

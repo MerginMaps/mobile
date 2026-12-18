@@ -19,6 +19,7 @@
 #include "qgsapplication.h"
 #include "qgsvectorlayer.h"
 #include "qgsproject.h"
+#include "qgsdefaultvalue.h"
 
 #include "attributecontroller.h"
 #include "attributetabproxymodel.h"
@@ -1572,6 +1573,52 @@ void TestAttributeController::testPrefillRelationReferenceField()
   // compare that the rawValue is updated after setting the linked relation
   QVERIFY( fkItem );
   QCOMPARE( fkItem->rawValue(), parentFeature.attribute( QStringLiteral( "fid" ) ) );
+}
+
+void TestAttributeController::testDefaultValueWithParentFormScope()
+{
+  std::unique_ptr<QgsVectorLayer> parentLayer(
+    new QgsVectorLayer( QStringLiteral( "None?field=habitat:string" ),
+                        QStringLiteral( "parent" ),
+                        QStringLiteral( "memory" )
+                      )
+  );
+  QVERIFY( parentLayer && parentLayer->isValid() );
+
+  std::unique_ptr<QgsVectorLayer> childLayer(
+    new QgsVectorLayer( QStringLiteral( "None?field=habitat:string" ),
+                        QStringLiteral( "child" ),
+                        QStringLiteral( "memory" )
+                      )
+  );
+  QVERIFY( childLayer && childLayer->isValid() );
+  childLayer->setDefaultValueDefinition( 0, QgsDefaultValue( QStringLiteral( "current_parent_value('habitat')" ) ) );
+
+  QgsFeature parentFeature( parentLayer->fields(), 1 );
+  parentFeature.setAttribute( QStringLiteral( "habitat" ), QStringLiteral( "forest" ) );
+
+  AttributeController parentController;
+  parentController.setFeatureLayerPair( FeatureLayerPair( parentFeature, parentLayer.get() ) );
+
+  // new child feature, the parent is assigned after the feature same as in the form
+  QgsFeature childFeature( childLayer->fields() );
+  childFeature.setValid( true );
+
+  AttributeController childController;
+  childController.setFeatureLayerPair( FeatureLayerPair( childFeature, childLayer.get() ) );
+  childController.setParentController( &parentController );
+
+  QCOMPARE( childController.featureLayerPair().feature().attribute( QStringLiteral( "habitat" ) ).toString(), QStringLiteral( "forest" ) );
+
+  // existing child feature, assigning the parent must not overwrite its stored value with the default
+  QgsFeature existingChildFeature( childLayer->fields(), 1 );
+  existingChildFeature.setAttribute( QStringLiteral( "habitat" ), QStringLiteral( "meadow" ) );
+
+  AttributeController existingChildController;
+  existingChildController.setFeatureLayerPair( FeatureLayerPair( existingChildFeature, childLayer.get() ) );
+  existingChildController.setParentController( &parentController );
+
+  QCOMPARE( existingChildController.featureLayerPair().feature().attribute( QStringLiteral( "habitat" ) ).toString(), QStringLiteral( "meadow" ) );
 }
 
 void TestAttributeController::testNullNumericFieldCanBeSetToZeroThroughModel()

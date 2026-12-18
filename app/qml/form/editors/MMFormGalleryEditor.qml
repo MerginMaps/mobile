@@ -26,7 +26,7 @@ MMPrivateComponents.MMBaseInput {
   property bool _fieldShouldShowTitle: parent.fieldShouldShowTitle
   property string _fieldTitle: parent.fieldTitle
 
-  signal openLinkedFeature( var linkedFeature )
+  signal openLinkedFeature( var linkedFeature, var parentController )
   signal createLinkedFeature( var parentFeature, var relation )
 
   title: _fieldShouldShowTitle ? _fieldTitle : ""
@@ -71,7 +71,7 @@ MMPrivateComponents.MMBaseInput {
 
       onClicked: function( path ) {
         root.forceActiveFocus()
-        root.openLinkedFeature( model.FeaturePair )
+        root.openLinkedFeature( model.FeaturePair, root._fieldController )
       }
     }
 
