@@ -21,6 +21,10 @@
 #import <AVFoundation/AVFoundation.h>
 #include <QString>
 #include "iosutils.h"
+#include "coreutils.h"
+#include "debuglogger.h"
+
+static NSUncaughtExceptionHandler *sPreviousExceptionHandler = nullptr;
 
 void IosUtils::setIdleTimerDisabled()
 {
@@ -124,6 +128,41 @@ void IosUtils::impactFeedback()
   UIImpactFeedbackGenerator *generator = impactGenerator();
   [generator impactOccurred];
   [generator prepare];
+}
+
+void IosUtils::logSystemEvents()
+{
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+
+  [center addObserverForName:UIApplicationDidReceiveMemoryWarningNotification object:nil queue:nil usingBlock: ^ ( NSNotification * )
+  {
+    CoreUtils::log( QStringLiteral( "iOS" ), QStringLiteral( "LOW MEMORY WARNING | %1" ).arg( DebugLogger::memoryInfo() ) );
+  }];
+
+  [center addObserverForName:NSProcessInfoThermalStateDidChangeNotification object:nil queue:nil usingBlock: ^ ( NSNotification * )
+  {
+    const int state = static_cast<int>( [[NSProcessInfo processInfo] thermalState] );
+    CoreUtils::log( QStringLiteral( "iOS" ), QStringLiteral( "thermal state=%1 (0 nominal, 1 fair, 2 serious, 3 critical)" ).arg( state ) );
+  }];
+
+  [center addObserverForName:NSProcessInfoPowerStateDidChangeNotification object:nil queue:nil usingBlock: ^ ( NSNotification * )
+  {
+    const bool enabled = [[NSProcessInfo processInfo] isLowPowerModeEnabled];
+    CoreUtils::log( QStringLiteral( "iOS" ), QStringLiteral( "low power mode=%1" ).arg( enabled ) );
+  }];
+
+  sPreviousExceptionHandler = NSGetUncaughtExceptionHandler();
+  NSSetUncaughtExceptionHandler( []( NSException * exception )
+  {
+    CoreUtils::log( QStringLiteral( "Crash" ), QStringLiteral( "Uncaught NSException %1: %2\n%3" )
+                    .arg( QString::fromNSString( exception.name ),
+                          QString::fromNSString( exception.reason ),
+                          QString::fromNSString( [exception.callStackSymbols componentsJoinedByString:@"\n"] ) ) );
+    if ( sPreviousExceptionHandler )
+    {
+      sPreviousExceptionHandler( exception );
+    }
+  } );
 }
 
 void IosUtils::vibrate()

@@ -18,6 +18,7 @@
 #include "attributetabmodel.h"
 #include "fieldvalidator.h"
 
+#include <QElapsedTimer>
 #include <QDateTime>
 #include <QDebug>
 #include <QSet>
@@ -37,6 +38,7 @@
 #include "qgsrelation.h"
 #include "inpututils.h"
 #include "coreutils.h"
+#include "debuglogger.h"
 #include "mixedattributevalue.h"
 
 AttributeController::AttributeController( QObject *parent )
@@ -67,6 +69,12 @@ void AttributeController::setFeatureLayerPair( const FeatureLayerPair &pair )
     // featureLayerPairChanged & attributeTabProxyModelChanged signals
     blockSignals( true );
 
+    QElapsedTimer formTimer;
+    formTimer.start();
+    CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "feature is being set, layer=%1 fid=%2 | %3" )
+                    .arg( pair.layer() ? pair.layer()->name() : QStringLiteral( "none" ) )
+                    .arg( pair.feature().id() ).arg( DebugLogger::memoryInfo() ) );
+
     bool hasLayerChanged = mFeatureLayerPair.layer() != pair.layer();
     // Set new active pair
     mFeatureLayerPair = pair;
@@ -89,6 +97,9 @@ void AttributeController::setFeatureLayerPair( const FeatureLayerPair &pair )
     emit featureLayerPairChanged();
     emit hasAnyChangesChanged();
     emit hasValidationErrorsChanged();
+
+    CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "feature set in %1 ms, tabs=%2 items=%3 | %4" )
+                    .arg( formTimer.elapsed() ).arg( mTabItems.size() ).arg( mFormItems.size() ).arg( DebugLogger::memoryInfo() ) );
   }
 }
 
@@ -1200,6 +1211,8 @@ bool AttributeController::deleteFeature()
   if ( !mFeatureLayerPair.layer() )
     return false;
 
+  CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "delete feature, layer=%1 fid=%2" ).arg( mFeatureLayerPair.layer()->name() ).arg( mFeatureLayerPair.feature().id() ) );
+
   if ( !startEditing() )
   {
     return false;
@@ -1239,6 +1252,8 @@ bool AttributeController::rollback()
   if ( !mFeatureLayerPair.layer() )
     return false;
 
+  CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "rollback, layer=%1 fid=%2" ).arg( mFeatureLayerPair.layer()->name() ).arg( mFeatureLayerPair.feature().id() ) );
+
   if ( !mFeatureLayerPair.layer()->isEditable() )
   {
     return false;
@@ -1257,6 +1272,8 @@ bool AttributeController::save()
 {
   if ( !mFeatureLayerPair.layer() )
     return false;
+
+  CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "SAVE, layer=%1 fid=%2" ).arg( mFeatureLayerPair.layer()->name() ).arg( mFeatureLayerPair.feature().id() ) );
 
   moveClonedExternalResources();
   saveSketches();
@@ -1300,10 +1317,12 @@ bool AttributeController::save()
   }
 
   bool featureIsNew = isNewFeature();
+  CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "save prepared, new feature=%1" ).arg( featureIsNew ) );
 
   // This calls lower-level I/O functions which shouldn't be used
   // in a Q_INVOKABLE because they can make the UI unresponsive.
   rv = commit();
+  CoreUtils::log( QStringLiteral( "Form" ), QStringLiteral( "save finished, success=%1" ).arg( rv ) );
 
   if ( rv )
   {

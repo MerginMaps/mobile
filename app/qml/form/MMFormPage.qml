@@ -446,6 +446,7 @@ Page {
   }
 
   function save() {
+    console.log( "Forms: save requested, has validation errors:", controller.hasValidationErrors )
     if ( controller.hasValidationErrors )
     {
       __notificationModel.addError( qsTr( 'Feature could not be saved, please check all required fields' ) )
@@ -459,6 +460,7 @@ Page {
   }
 
   function rollbackAndClose() {
+    console.log( "Forms: rollback and close" )
     // remove feature if we are in "add" mode and it already has valid ID
     // it was saved to prefill relation reference field in child layer
     let featureId = root.controller.featureLayerPair.feature.id

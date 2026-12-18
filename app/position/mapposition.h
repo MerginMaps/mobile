@@ -70,6 +70,7 @@ class MapPosition : public QObject
     QgsPoint mMapPosition;
     QgsPointXY mScreenPosition;
     double mScreenAccuracy = 2;
+    double mLoggedScreenAccuracy = 1;
 
     PositionKit *mPositionKit = nullptr; // not owned
     InputMapSettings *mMapSettings = nullptr; // not owned

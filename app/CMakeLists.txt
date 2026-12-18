@@ -54,6 +54,7 @@ set(MM_SRCS
     qrcodedecoder.cpp
     changelogmodel.cpp
     compass.cpp
+    debuglogger.cpp
     featurelayerpair.cpp
     featuresmodel.cpp
     fieldsmodel.cpp
@@ -151,6 +152,7 @@ set(MM_HDRS
     qrcodedecoder.h
     changelogmodel.h
     compass.h
+    debuglogger.h
     enumhelper.h
     featurelayerpair.h
     featuresmodel.h

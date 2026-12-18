@@ -102,6 +102,7 @@ Item {
       ]
 
       onStateChanged: {
+        console.log( "Forms: panel state", state, "form state:", featureForm.state )
         switch( state ) {
           case "form":
           case "preview":
@@ -142,7 +143,10 @@ Item {
     edge: Qt.BottomEdge
     closePolicy: Popup.CloseOnEscape // prevents the drawer closing while moving canvas
 
+    onOpened: console.log( "Forms: drawer opened" )
+
     onClosed: {
+      console.log( "Forms: drawer closed, panel state:", statesManager.state )
       if ( statesManager.state !== "hidden" )
         statesManager.state = "closed"
     }

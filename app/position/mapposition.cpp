@@ -9,6 +9,7 @@
 
 #include "mapposition.h"
 #include "inpututils.h"
+#include "coreutils.h"
 
 MapPosition::MapPosition( QObject *parent ) : QObject( parent )
 {
@@ -160,6 +161,14 @@ void MapPosition::recalculateScreenAccuracy()
 
   if ( !qgsDoubleNear( mScreenAccuracy, newScreenAccuracy ) )
   {
+    // the accuracy circle gets huge when zoomed in close, log every time it doubles or halves
+    const double ratio = newScreenAccuracy / mLoggedScreenAccuracy;
+    if ( ratio > 2 || ratio < 0.5 )
+    {
+      mLoggedScreenAccuracy = newScreenAccuracy;
+      CoreUtils::log( QStringLiteral( "GPS" ), QStringLiteral( "accuracy circle on screen=%1 px" ).arg( newScreenAccuracy, 0, 'f', 0 ) );
+    }
+
     mScreenAccuracy = newScreenAccuracy;
     emit screenAccuracyChanged( mScreenAccuracy );
   }

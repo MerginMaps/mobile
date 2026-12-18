@@ -75,6 +75,8 @@ class CoreUtils
     static const QString LOG_TO_DEVNULL;
     static const QString LOG_TO_STDOUT;
     static const QString AUTH_CONFIG_FILENAME;
+    //! Qt logging category used when log entries are printed to the console
+    static const char *const LOG_CATEGORY;
     static void setLogFilename( const QString &value );
 
     static QString logFilename();

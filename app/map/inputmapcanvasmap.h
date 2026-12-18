@@ -275,6 +275,13 @@ class InputMapCanvasMap : public QQuickItem
     //! Returns the remaining pause before the next rotation rendering, all times in milliseconds
     static qint64 rotationRenderRest( qint64 lastRenderDuration, qint64 lastRenderStartDuration, qint64 sinceRenderFinished );
 
+    //! Logs start of mJob and watches it until it is deleted, also when it gets cancelled
+    void logJobStarted();
+    //! Logs duration, labels, slowest layers and size of the rendering cache, needs to be called before mJob is released
+    void logJobFinished( qsizetype errorsCount ) const;
+    //! Returns size of all images stored in the rendering cache in bytes
+    qint64 cacheSize() const;
+
     std::unique_ptr<InputMapSettings> mMapSettings;
     bool mPinching = false;
     QPoint mPinchStartPoint;
@@ -306,6 +313,11 @@ class InputMapCanvasMap : public QQuickItem
     QElapsedTimer mRenderRestTimer; // time since the last rendering job finished
     qint64 mLastRenderDuration = 0; // how long the last finished rendering took (in milliseconds)
     qint64 mLastRenderStartDuration = 0; // how long the start of the last rendering blocked the UI (in milliseconds)
+
+    int mJobId = 0; // id of the last started job
+    int mAliveJobs = 0; // jobs that still hold their images in memory, including the cancelled ones
+    QElapsedTimer mJobTimer;
+    QElapsedTimer mExtentLogTimer;
 
     QQuickWindow *mWindow = nullptr;
 

@@ -32,6 +32,8 @@
 
 #include "inputmapcanvasmap.h"
 #include "inputmapsettings.h"
+#include "coreutils.h"
+#include "debuglogger.h"
 
 // the picture is not rendered again when the map is rotated less than this angle (in degrees) from it
 static constexpr double ROTATION_TOLERANCE = 0.5;
@@ -206,9 +208,14 @@ void InputMapCanvasMap::refreshMap()
   connect( mJob, &QgsMapRendererJob::finished, this, &InputMapCanvasMap::renderJobFinished );
   mJob->setCache( mCache.get() );
 
+  // time spent by logging must not affect pauses between renderings, see rotationRenderRest()
+  const qint64 beforeLog = startDuration.elapsed();
+  logJobStarted();
+  const qint64 logDuration = startDuration.elapsed() - beforeLog;
   mJob->start();
   mRenderTimer.start();
-  mLastRenderStartDuration = startDuration.elapsed();
+  mLastRenderStartDuration = startDuration.elapsed() - logDuration;
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 images allocated | %2" ).arg( mJobId ).arg( DebugLogger::memoryInfo() ) );
 
   if ( !mSilentRefresh )
   {
@@ -259,6 +266,7 @@ void InputMapCanvasMap::renderJobFinished()
   // connected to signal work with correct results
   delete mLabelingResults;
   mLabelingResults = mJob->takeLabelingResults();
+  logJobFinished( errors.size() );
 
   setImageFromJob();
 
@@ -361,6 +369,17 @@ void InputMapCanvasMap::onScreenChanged( QScreen *screen )
 
 void InputMapCanvasMap::onExtentChanged()
 {
+  // extent changes with every frame when the map is moving
+  if ( !mExtentLogTimer.isValid() || mExtentLogTimer.elapsed() > 250 )
+  {
+    mExtentLogTimer.start();
+    CoreUtils::log( QStringLiteral( "Map" ), QStringLiteral( "extent changed, scale=1:%1 center=%2 frozen=%3 rotation=%4" )
+                    .arg( mMapSettings->mapSettings().scale(), 0, 'f', 1 )
+                    .arg( mMapSettings->extent().center().toString( 3 ) )
+                    .arg( mFreeze )
+                    .arg( mMapSettings->mapSettings().rotation(), 0, 'f', 1 ) );
+  }
+
   updateTransform();
 
   if ( mRotating )
@@ -600,6 +619,7 @@ void InputMapCanvasMap::setOverscan( bool overscan )
     return;
 
   mOverscan = overscan;
+  CoreUtils::log( QStringLiteral( "Map" ), QStringLiteral( "overscan=%1 | %2" ).arg( mOverscan ).arg( DebugLogger::memoryInfo() ) );
 
   // render the picture with the new size, it replaces the old one when it is finished
   refreshForRotation();
@@ -659,6 +679,7 @@ void InputMapCanvasMap::setFreeze( bool freeze )
     return;
 
   mFreeze = freeze;
+  CoreUtils::log( QStringLiteral( "Map" ), QStringLiteral( "freeze=%1 scale=1:%2" ).arg( mFreeze ).arg( mMapSettings->mapSettings().scale(), 0, 'f', 1 ) );
 
   if ( mFreeze )
     stopRendering();
@@ -687,6 +708,11 @@ QSGNode *InputMapCanvasMap::updatePaintNode( QSGNode *oldNode, QQuickItem::Updat
   {
     node = new QSGSimpleTextureNode();
     QSGTexture *texture = window()->createTextureFromImage( mImage );
+    if ( !texture || mImage.isNull() )
+    {
+      CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "map texture problem, texture created=%1 image=%2x%3 | %4" )
+                      .arg( texture != nullptr ).arg( mImage.width() ).arg( mImage.height() ).arg( DebugLogger::memoryInfo() ) );
+    }
     node->setTexture( texture );
     node->setOwnsTexture( true );
   }
@@ -714,6 +740,7 @@ void InputMapCanvasMap::geometryChange( const QRectF &newGeometry, const QRectF 
 #endif
   if ( newGeometry.size() != oldGeometry.size() )
   {
+    CoreUtils::log( QStringLiteral( "Map" ), QStringLiteral( "canvas resized to %1x%2" ).arg( newGeometry.width() ).arg( newGeometry.height() ) );
     mMapSettings->setOutputSize( newGeometry.size().toSize() );
 
     if ( !mMapSettings->outputSize().isNull() )
@@ -737,6 +764,7 @@ void InputMapCanvasMap::onLayersChanged()
   mLayerConnections.clear();
 
   const QList<QgsMapLayer *> layers = mMapSettings->layers();
+  CoreUtils::log( QStringLiteral( "Map" ), QStringLiteral( "visible layers changed, count=%1" ).arg( layers.size() ) );
   for ( QgsMapLayer *layer : layers )
   {
     mLayerConnections << connect( layer, &QgsMapLayer::repaintRequested, this, &InputMapCanvasMap::layerRepaintRequested );
@@ -765,6 +793,8 @@ void InputMapCanvasMap::stopRendering()
     else
       connect( mJob, &QgsMapRendererJob::finished, mJob, &QObject::deleteLater );
 
+    CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 CANCELLED after %2 ms, still active=%3, jobs alive=%4 | %5" )
+                    .arg( mJobId ).arg( mJobTimer.elapsed() ).arg( mJob->isActive() ).arg( mAliveJobs ).arg( DebugLogger::memoryInfo() ) );
     mJob->cancelWithoutBlocking();
     mJob = nullptr;
   }
@@ -810,8 +840,107 @@ void InputMapCanvasMap::refresh()
   }
 }
 
+void InputMapCanvasMap::logJobStarted()
+{
+  ++mJobId;
+  ++mAliveJobs;
+  mJobTimer.start();
+
+  const QgsMapSettings settings = mJob->mapSettings();
+  const double scale = settings.scale();
+  QStringList layers;
+  const QList<QgsMapLayer *> allLayers = settings.layers();
+  for ( const QgsMapLayer *layer : allLayers )
+  {
+    if ( layer && layer->isInScaleRange( scale ) )
+    {
+      const QString cached = mCache->hasCacheImage( layer->id() ) ? QStringLiteral( "(c)" ) : QString();
+      layers << layer->name() + cached;
+    }
+  }
+
+  const QSize size = settings.deviceOutputSize();
+  const double imageSize = 4.0 * size.width() * size.height() / ( 1024 * 1024 );
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 START scale=1:%2 image=%3x%4 (%5MB each) layers=%6 of %7 jobs alive=%8 silent=%9" )
+                  .arg( mJobId )
+                  .arg( scale, 0, 'f', 1 )
+                  .arg( size.width() ).arg( size.height() )
+                  .arg( imageSize, 0, 'f', 1 )
+                  .arg( layers.size() ).arg( allLayers.size() )
+                  .arg( mAliveJobs )
+                  .arg( mSilentRefresh )
+                  + QStringLiteral( " rotation=%1 overscan=%2 started by rotation=%3 cache=%4MB | %5" )
+                  .arg( settings.rotation(), 0, 'f', 1 )
+                  .arg( mJobOverscan )
+                  .arg( mRotationRender )
+                  .arg( cacheSize() / ( 1024 * 1024 ) )
+                  .arg( DebugLogger::memoryInfo() ) );
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 layers, (c) is cached: %2" ).arg( mJobId ).arg( layers.join( QStringLiteral( ", " ) ) ) );
+
+  connect( mJob, &QgsMapRendererJob::renderingLayersFinished, this, [this, id = mJobId]()
+  {
+    CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 layers done, labels start | %2" ).arg( id ).arg( DebugLogger::memoryInfo() ) );
+  } );
+
+  QElapsedTimer lifetime;
+  lifetime.start();
+  connect( mJob, &QObject::destroyed, this, [this, id = mJobId, lifetime]()
+  {
+    --mAliveJobs;
+    CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 deleted, lived %2 ms, jobs alive=%3 | %4" )
+                    .arg( id ).arg( lifetime.elapsed() ).arg( mAliveJobs ).arg( DebugLogger::memoryInfo() ) );
+  } );
+}
+
+void InputMapCanvasMap::logJobFinished( qsizetype errorsCount ) const
+{
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 FINISHED in %2 ms labels=%3 errors=%4 cache=%5MB | %6" )
+                  .arg( mJobId )
+                  .arg( mJob->renderingTime() )
+                  .arg( mLabelingResults ? mLabelingResults->allLabels().size() : 0 )
+                  .arg( errorsCount )
+                  .arg( cacheSize() / ( 1024 * 1024 ) )
+                  .arg( DebugLogger::memoryInfo() ) );
+
+  QStringList times;
+  const QHash<QgsMapLayer *, int> layerTimes = mJob->perLayerRenderingTime();
+  for ( auto it = layerTimes.constBegin(); it != layerTimes.constEnd(); ++it )
+  {
+    if ( it.key() && it.value() > 0 )
+    {
+      times << QStringLiteral( "%1=%2ms" ).arg( it.key()->name() ).arg( it.value() );
+    }
+  }
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "job %1 layer times: %2" ).arg( mJobId ).arg( times.join( QStringLiteral( ", " ) ) ) );
+}
+
+qint64 InputMapCanvasMap::cacheSize() const
+{
+  QStringList keys = { QStringLiteral( "_labels_" ) };
+  const QList<QgsMapLayer *> layers = mMapSettings->layers();
+  for ( const QgsMapLayer *layer : layers )
+  {
+    if ( layer )
+    {
+      keys << layer->id();
+    }
+  }
+
+  qint64 size = 0;
+  for ( const QString &key : std::as_const( keys ) )
+  {
+    // previews share the image data, no need to count them
+    if ( mCache->hasCacheImage( key ) )
+    {
+      size += mCache->cacheImage( key ).sizeInBytes();
+    }
+  }
+  return size;
+}
+
 void InputMapCanvasMap::clearCache()
 {
+  CoreUtils::log( QStringLiteral( "Render" ), QStringLiteral( "cache cleared, had %1MB" ).arg( cacheSize() / ( 1024 * 1024 ) ) );
   if ( mCache )
     mCache->clear();
 }

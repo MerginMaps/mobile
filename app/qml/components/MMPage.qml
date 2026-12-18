@@ -39,6 +39,8 @@ Page {
 
   focus: true
 
+  onVisibleChanged: console.log( "Page visible:", root.visible, root, mmheader.title )
+
   background: Rectangle {
     color: __style.lightGreenColor
   }

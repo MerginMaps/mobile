@@ -180,7 +180,8 @@ bool InputHelp::submitReportPending() const
 
 QString InputHelp::fullLog( const bool isHtml ) const
 {
-  constexpr qint64 limit = 5000000;
+  // showing megabytes of rich text needs a lot of memory, low-end devices would not survive it
+  const qint64 limit = isHtml ? 200000 : 5000000;
   QVector<QString> retLines = logHeader( isHtml );
 
   QFile file( CoreUtils::logFilename() );

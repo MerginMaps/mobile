@@ -24,6 +24,8 @@ QtObject {
 
   signal clicked
 
+  onClicked: console.log( "Toolbar button clicked:", root.text )
+
   /* required */ property var iconSource // The icon to be used in main toolbar for button
   /* required */ property string text // Text of the button in main toolbar and drawer menu
 

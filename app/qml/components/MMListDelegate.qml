@@ -24,6 +24,8 @@ Item {
   property string text
   property string secondaryText
 
+  onClicked: console.log( "List item clicked" ) // no text, it can be an attribute value
+
   property alias leftContent: leftContentGroup.children
   property alias rightContent: rightContentGroup.children
 

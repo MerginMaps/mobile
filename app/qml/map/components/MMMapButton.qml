@@ -23,6 +23,8 @@ Item {
   signal clicked
   signal clickAndHold
 
+  onClicked: console.log( "Map button clicked:", control.iconSource )
+
   Rectangle {
     width: parent.width
     height: parent.height

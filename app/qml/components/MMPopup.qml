@@ -16,6 +16,9 @@ Popup {
   modal: true
   dim: false
 
+  onOpened: console.log( "Popup opened:", root )
+  onClosed: console.log( "Popup closed:", root )
+
   background: Rectangle {
     color: __style.polarColor
     radius: __style.radius20

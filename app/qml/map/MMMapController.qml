@@ -126,12 +126,17 @@ Item {
   ]
 
   onCenteredToGPSChanged: {
+    console.log( "Map centered to GPS:", root.centeredToGPS )
     if ( !centeredToGPS ) {
       headingUp = false
     }
   }
+  onHeadingUpChanged: console.log( "Map heading up:", root.headingUp )
+  onIsStreamingChanged: console.log( "Map streaming mode:", root.isStreaming )
 
   onStateChanged: {
+    console.log( "Map state:", root.state, "centered to GPS:", root.centeredToGPS, "GPS state:", gpsStateGroup.state )
+
     // We call this first because when previous state is 'view' and `centeredToGPS` is true
     // the map may still not be centered. It's only centered after a certain threshold is exceeded.
     updatePosition()
@@ -1675,6 +1680,7 @@ Item {
   }
 
   function centerToPair( pair ) {
+    console.log( "Map centers to feature" )
     __inputUtils.setExtentToFeature( pair, mapCanvas.mapSettings )
   }
 
@@ -1729,6 +1735,7 @@ Item {
   }
 
   function centerToPosition( animate = false ) {
+    console.log( "Map centers to GPS position, animate:", animate, "state:", root.state, "marker:", mapPositionSource.screenPosition.x, mapPositionSource.screenPosition.y )
     if ( PositionKit.hasPosition ) {
       if ( animate )
       {

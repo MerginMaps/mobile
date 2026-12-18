@@ -72,6 +72,7 @@
 #include "qgsunittypes.h"
 #include "mmstyle.h"
 #include "notificationmodel.h"
+#include "debuglogger.h"
 
 #include "rememberattributescontroller.h"
 #include "attributecontroller.h"
@@ -433,6 +434,17 @@ int main( int argc, char *argv[] )
   CoreUtils::setLogFilename( projectDir + "/.logs" );
   CoreUtils::log( QStringLiteral( "AppState" ), QStringLiteral( "Application has started: %1 (%2)" ).arg( version ).arg( CoreUtils::appVersionCode() ) );
 
+  std::unique_ptr<DebugLogger> debugLogger;
+#ifdef MM_TEST
+  const bool useDebugLogger = !tests.testingRequested();
+#else
+  const bool useDebugLogger = true;
+#endif
+  if ( useDebugLogger )
+  {
+    debugLogger = std::make_unique<DebugLogger>( projectDir );
+  }
+
   setEnvironmentQgisPrefixPath();
 
   // Initialize translations
@@ -734,6 +746,16 @@ int main( int argc, char *argv[] )
                     &iu,
                     &InputUtils::onQgsLogMessageReceived );
 
+  if ( debugLogger )
+  {
+    debugLogger->logSettings( *as );
+    debugLogger->watchProject( &activeProject );
+    debugLogger->watchActiveLayer( &al );
+    debugLogger->watchPosition( pk );
+    debugLogger->watchSync( &syncManager );
+    debugLogger->watchNetwork();
+  }
+
   QFile projectLoadingFile( ActiveProject::LOADING_FLAG_FILE_PATH );
   if ( projectLoadingFile.exists() )
   {
@@ -903,6 +925,10 @@ int main( int argc, char *argv[] )
   if ( QQuickWindow *quickWindow = qobject_cast<QQuickWindow *>( object ) )
   {
     quickWindow->setIcon( QIcon( logoUrl ) );
+    if ( debugLogger )
+    {
+      debugLogger->watchWindow( quickWindow );
+    }
 
 #if defined( ANDROID ) || defined( Q_OS_IOS )
     // Qt 6.9+ provides QWindow::safeAreaMargins() natively for both Android and iOS.

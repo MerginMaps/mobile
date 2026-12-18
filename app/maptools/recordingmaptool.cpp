@@ -41,6 +41,9 @@ RecordingMapTool::~RecordingMapTool() = default;
 
 void RecordingMapTool::addPoint( const QgsPoint &point )
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "add point, layer=%1 state=%2 recording type=%3 centered to gps=%4" )
+                  .arg( mActiveLayer ? mActiveLayer->name() : QStringLiteral( "none" ) )
+                  .arg( static_cast<int>( mState ) ).arg( static_cast<int>( mRecordingType ) ).arg( mCenteredToGPS ) );
   if ( !mActiveLayer )
   {
     return;
@@ -233,6 +236,7 @@ void RecordingMapTool::addPointAtPosition( Vertex vertex, const QgsPoint &point 
 
 void RecordingMapTool::removePoint()
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "remove point, state=%1" ).arg( static_cast<int>( mState ) ) );
   if ( !mActiveLayer )
   {
     return;
@@ -609,6 +613,9 @@ void RecordingMapTool::onPositionChanged()
 
 void RecordingMapTool::prepareEditing()
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "prepare editing, layer=%1 fid=%2 valid=%3" )
+                  .arg( mActiveLayer ? mActiveLayer->name() : QStringLiteral( "none" ) )
+                  .arg( mActiveFeature.id() ).arg( mActiveFeature.isValid() ) );
   if ( mActiveLayer && mActiveFeature.isValid() && !mActiveFeature.geometry().isEmpty() )
   {
     mActiveLayer->startEditing();
@@ -994,6 +1001,7 @@ void RecordingMapTool::lookForVertex( const QPointF &clickedPoint, double search
 
 void RecordingMapTool::releaseVertex( const QgsPoint &point )
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "release vertex, state=%1" ).arg( static_cast<int>( mState ) ) );
   if ( !mActiveVertex.isValid() )
   {
     return;
@@ -1083,6 +1091,10 @@ void RecordingMapTool::releaseVertex( const QgsPoint &point )
 
 FeatureLayerPair RecordingMapTool::getFeatureLayerPair()
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "get recorded feature, layer=%1 fid=%2 valid=%3 vertices=%4" )
+                  .arg( mActiveLayer ? mActiveLayer->name() : QStringLiteral( "none" ) )
+                  .arg( mActiveFeature.id() ).arg( mActiveFeature.isValid() )
+                  .arg( mRecordedGeometry.isNull() ? 0 : mRecordedGeometry.constGet()->nCoordinates() ) );
   bool featureIsValid = FID_IS_NEW( mActiveFeature.id() ) || mActiveFeature.isValid();
 
   if ( mActiveLayer && featureIsValid )
@@ -1101,6 +1113,7 @@ FeatureLayerPair RecordingMapTool::getFeatureLayerPair()
 
 void RecordingMapTool::discardChanges()
 {
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "discard changes" ) );
   if ( mActiveLayer && mActiveLayer->isEditable() )
   {
     if ( mActiveLayer->undoStack() )
@@ -1586,6 +1599,7 @@ void RecordingMapTool::setState( const MapToolState &newState )
   if ( mState == newState )
     return;
   mState = newState;
+  CoreUtils::log( QStringLiteral( "Recording" ), QStringLiteral( "tool state=%1" ).arg( static_cast<int>( mState ) ) );
   emit stateChanged( mState );
 }
 

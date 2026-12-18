@@ -16,4 +16,6 @@ StackView {
   id: root
 
   visible: !empty
+
+  onDepthChanged: console.log( "Stack depth:", root.depth, "current:", root.currentItem )
 }
