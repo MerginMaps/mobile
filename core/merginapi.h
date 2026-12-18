@@ -735,6 +735,7 @@ class MerginApi: public QObject
     void notifyError( const QString &message );
     void authRequested();
     void ssoLoginExpired();
+    void sessionExpired();
     void authChanged();
     void authFailed();
     void registrationSucceeded();
@@ -940,6 +941,10 @@ class MerginApi: public QObject
     //! Refreshes auth token if it is expired. It does a blocking call to authorize.
     //! Works only when login, password and token is set in UserAuth. Does nothing if using SSO.
     void refreshAuthToken();
+
+    //! Reacts to the server rejecting a token that has not expired yet with 401, like after a password change.
+    //! Signs out a user logged in with password and emits sessionExpired(), or asks for a new SSO login.
+    void handleRejectedToken();
 
     /**
      * Checks if a network error should trigger a retry attempt.

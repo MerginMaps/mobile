@@ -27,6 +27,11 @@ SynchronizationError::ErrorType SynchronizationError::errorType( int errorCode, 
       return ErrorType::VersionMismatch;
     }
   }
+  else if ( errorCode == 401 )
+  {
+    // Token is missing, expired or revoked, like after a password change
+    return ErrorType::Unauthorized;
+  }
   else if ( errorCode == 403 )
   {
     // Cannot sync project
