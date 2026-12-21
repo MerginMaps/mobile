@@ -931,7 +931,21 @@ ApplicationWindow {
   MMMissingAuthDialog {
     id: missingAuthDialog
 
+    onAboutToShow: () => {
+      if (sessionExpiredDialog.visible)
+        sessionExpiredDialog.close()
+    }
+
     onSingInRequested: {
+      stateManager.state = "projects"
+      projectController.showLogin()
+    }
+  }
+
+  MMSessionExpiredDialog {
+    id: sessionExpiredDialog
+
+    onSignInRequested: {
       stateManager.state = "projects"
       projectController.showLogin()
     }
@@ -1040,6 +1054,10 @@ ApplicationWindow {
         {
           noPermissionsDialog.open()
         }
+        else if ( errorType === MM.SyncError.Unauthorized )
+        {
+          // the session expired dialog or the SSO login is shown instead
+        }
         else if ( errorType === MM.SyncError.AnotherProcessIsRunning && willRetry )
         {
           // just banner that we will try again
@@ -1130,6 +1148,11 @@ ApplicationWindow {
     function onSsoLoginExpired()
     {
       ssoExpiredTokenDialog.open()
+    }
+
+    function onSessionExpired()
+    {
+      sessionExpiredDialog.open()
     }
   }
 
