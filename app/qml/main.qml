@@ -931,6 +931,11 @@ ApplicationWindow {
   MMMissingAuthDialog {
     id: missingAuthDialog
 
+    onAboutToShow: () => {
+      if (sessionExpiredDialog.visible)
+        sessionExpiredDialog.close()
+    }
+
     onSingInRequested: {
       stateManager.state = "projects"
       projectController.showLogin()
