@@ -13,7 +13,7 @@ Branches: step 1 is done on its own branch created from `dev/position-tracking-v
 At the end of step 1 we can, on desktop and in CI:
 
 - start a tracking session, pause, resume and stop it through the controller;
-- have the desktop tracking provider write every position from `PositionKit` (including the simulated provider) into the SQLite store, with the 20 m rule, running distance and recording time;
+- have the desktop tracking provider generate simulated positions internally and write them into the SQLite store, with the 20 m rule, running distance and recording time;
 - kill the tracking provider without Stop and have the controller detect the orphaned session and mark it interrupted, with a classified cause;
 - read positions and events back from the store, and drain tracking provider diagnostics into `CoreUtils::log`;
 - prove all of that with C++ unit tests, including a 36k-position performance test and the shared test positions.
@@ -24,11 +24,11 @@ At the end of step 1 we can, on desktop and in CI:
 - Shared test positions with expected results, written in the C++ tests.
 - `AbstractTrackingProvider` interface and `DesktopTrackingProvider`.
 - `TrackingController` state machine, tracking provider detection, interruption cause classification, outbox draining.
-- `ActiveProject` owns the controller and gives it the project key and layer. No other `ActiveProject` changes.
+- `ActiveProject` owns the controller and gives it the current project key. No other `ActiveProject` changes.
 - Unit tests.
 
 **Not in this step** (later steps)
-- Start checks, the saver, the final Stop point, Retry: step 2. In step 1, Stop leaves the session in `stopped` and nothing is written to a layer.
+- Start checks (including the project's `PositionTracking/Enabled` setting), the saver, the final Stop point, Retry: step 2. In step 1, Stop leaves the session in `stopped` and nothing is written to a layer.
 - Track renderer, drawer, events list model, history, recovery prompt, project-opening block, reader gating: step 3.
 - Android and iOS tracking providers, notification, Live Activity: steps 4–7.
 - `@tracking_*` variables in `VariablesManager`: step 2 (needed by the saver).
@@ -52,7 +52,7 @@ flowchart LR
 
         subgraph REC["Tracking provider (desktop, in-process)"]
             DR["DesktopTrackingProvider<br/>: AbstractTrackingProvider"]
-            PK["PositionKit<br/>(+ simulated provider)"]
+            SIM["SimulatedTrackSource<br/>(internal generator)"]
         end
 
         RULES["trackingrules<br/>isKept · distanceMeters · RecordingClock"]
@@ -64,7 +64,7 @@ flowchart LR
 
     AP -- "owns, project key on load" --> ENG
     ENG -- "start / pause / resume / stop<br/>isAlive()" --> DR
-    PK -- "positionChanged(GeoPosition)" --> DR
+    SIM -- "next fix (timer or step())" --> DR
     DR -- "appendPosition<br/>setRecordingState<br/>appendEvent · appendOutbox" --> RS
     RS -. "writes" .-> DB
     ES -. "reads positions, session, events<br/>writes start / recovery / save events,<br/>markInterrupted · markDiscarded" .-> DB
@@ -94,7 +94,7 @@ classDiagram
         +recordingTimeBase
         +distanceMeters : double
         +interruptionCause
-        +start(projectKey, projectName, layerId, layerName)
+        +start(projectKey, layerId)
         +pause()
         +resume()
         +stop()
@@ -119,7 +119,8 @@ classDiagram
 
     class DesktopTrackingProvider {
         -mStore : TrackingStore
-        -onPositionChanged(GeoPosition)
+        -mSource : SimulatedTrackSource
+        -onFix(TrackingPosition)
     }
 
     class TrackingStore {
@@ -129,6 +130,7 @@ classDiagram
         +appendPosition(sessionId, fix) TrackingPosition
         +setRecordingState(id, state, cause, time)
         +markInterrupted(id, cause, time) bool
+        +markStopped(id, time)
         +markSaved(id, fid)
         +markDiscarded(id)
         +positionsAfter(sessionId, rowId, limit)
@@ -153,8 +155,12 @@ classDiagram
         +classify(recordedCause, exitInfo, flags) InterruptionCause
     }
 
-    class PositionKit {
-        positionChanged(GeoPosition)
+    class SimulatedTrackSource {
+        +SimulatedTrackSource(Settings)
+        +start()
+        +stop()
+        +step(count)
+        fix(TrackingPosition)
     }
 
     class trackingtypes {
@@ -173,7 +179,7 @@ classDiagram
     TrackingController o-- AbstractTrackingProvider : commands (one way)
     AbstractTrackingProvider <|.. DesktopTrackingProvider
     DesktopTrackingProvider *-- TrackingStore : tracking provider connection
-    DesktopTrackingProvider ..> PositionKit : listens
+    DesktopTrackingProvider *-- SimulatedTrackSource : generates fixes
     TrackingStore ..> TrackingRules : appendPosition applies
     TrackingController ..> InterruptionClassifier
     TrackingStore ..> trackingtypes
@@ -190,7 +196,7 @@ sequenceDiagram
     participant ES as TrackingStore (controller)
     participant R as DesktopTrackingProvider
     participant RS as TrackingStore (tracking provider)
-    participant PK as PositionKit
+    participant SIM as SimulatedTrackSource
     participant DB as tracking.db
 
     UI->>E: start(project, layer)
@@ -202,7 +208,7 @@ sequenceDiagram
     Note over RS: one transaction<br/>details: location source, fallback reason
 
     loop every fix
-        PK-->>R: positionChanged(GeoPosition)
+        SIM-->>R: fix(TrackingPosition)
         R->>RS: appendPosition(fix)
         Note over RS: isKept() · distanceMeters()<br/>one transaction: position + session distance
         RS->>DB: INSERT positions, UPDATE sessions
@@ -243,7 +249,7 @@ sequenceDiagram
 
     Note over R: tracking provider destroyed without stop()<br/>session stays "recording" in the store
 
-    AP->>E: setProject(projectKey) after load / app becomes active
+    Note over AP,E: controller constructed at app start, or app becomes active
     E->>ES: openSession()
     alt session recording/paused and R.isAlive()
         E->>R: attach, keep polling
@@ -258,10 +264,10 @@ sequenceDiagram
 
     alt user picks Resume
         E->>ES: appendEvent(recovery: resume)
-        E->>R: start(sessionId) → new stretch
+        E->>R: new provider from factory, start(sessionId) → new stretch
         Note over R: own store connection:<br/>setRecordingState(recording) + appendEvent(provider_started)
     else Stop & save
-        E->>ES: appendEvent(recovery: stop) + setRecordingState(stopped)
+        E->>ES: markStopped(id, time) + appendEvent(recovery: stop)
         Note over E: step 2: save without final point
     else Discard
         E->>ES: appendEvent(recovery: discard) + markDiscarded + deletePositions
@@ -279,15 +285,15 @@ New directory `app/position/tracking/` (the old one was removed; the name is fre
 | `trackingstore.h/.cpp` | `TrackingStore`: SQLite connection, schema, migrations, typed reads and writes. No Qt SQL, SQLite C API only. |
 | `trackingtypes.h` | Plain structs and enums shared by store, tracking provider and controller: `TrackingSession`, `TrackingPosition`, `TrackingEvent`, `SessionState`, `InterruptionCause`, `EventType`, `EventOrigin`, string conversions. |
 | `trackingrules.h/.cpp` | Pure functions: `isKept( horizontalAccuracy )`, `distanceMeters( lon1, lat1, lon2, lat2 )`, `RecordingClock` arithmetic. The reference implementation the Java and Swift tracking providers port. |
-| `abstracttrackingprovider.h/.cpp` | Tracking provider interface: `start( sessionId )`, `pause()`, `resume()`, `stop()`, `isAlive()`, plus the command origin. |
-| `desktoptrackingprovider.h/.cpp` | Tracking provider on top of `PositionKit`. |
+| `abstracttrackingprovider.h/.cpp` | Tracking provider interface: `start( sessionId )`, `pause( origin )`, `resume( origin )`, `stop( origin )`, `isAlive()`. |
+| `desktoptrackingprovider.h/.cpp` | Tracking provider with an internal position generator, `SimulatedTrackSource` (§6). No dependency on `PositionKit`. |
 | `trackingcontroller.h/.cpp` | `TrackingController` (QObject, exposed to QML later). |
 | `interruptionclassifier.h/.cpp` | Pure function: recorded cause + optional Android exit-reason info + context flags → `InterruptionCause`. |
 | `app/test/testposition.h/.cpp` (existing) | New tracking test slots (§8). |
 | `app/main.cpp` (existing) | Hidden `--trackingStoreWriter` mode for the multi-process test, handled before QGIS and the UI start (§8). |
 
 CMake:
-- Add the sources and headers to `MM_SRCS` / `MM_HDRS` in `app/CMakeLists.txt` (all platforms: the store and controller are used on Android and iOS too; only the desktop tracking provider could be desktop-only, but it's kept on all platforms because the simulated provider is useful on devices).
+- Add the sources and headers to `MM_SRCS` / `MM_HDRS` in `app/CMakeLists.txt` (all platforms: the store and controller are used on Android and iOS too; only the desktop tracking provider could be desktop-only, but it's kept on all platforms so the branch stays testable on devices before steps 4–5).
 - Link SQLite explicitly: `target_link_libraries( MerginMaps PUBLIC unofficial::sqlite3::sqlite3 )`. `find_package(unofficial-sqlite3)` already exists in the top-level `CMakeLists.txt`. Make sure this is the same vcpkg copy QGIS and Spatialite use, and that no system `libsqlite3` gets linked on iOS/macOS (check the link line in the macOS build).
 - No test registration changes: the tests are added to the existing `TestPosition` (`--testPosition`).
 
@@ -428,12 +434,14 @@ CREATE TABLE diagnostics_outbox (
 
 Enum values are stored as stable lowercase strings (not ints), so Java and Swift can write them without sharing a header. `trackingtypes.h` owns the canonical list; the same list is copied into a short schema reference in the message of the store commit, for steps 4–5.
 
+The JSON keys of each event type's `details` are defined during implementation, next to the event types in `trackingtypes.h`, and listed in the same schema reference. They hold machine-readable facts (causes, flags, sources, counts), never coordinates; the events list builds its translated text from them (step 3).
+
 ### API (sketch)
 
 All writes that belong together run in one transaction.
 
 - **Lifecycle:** `open( path )`, `close()`, `schemaVersion()`.
-- **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markSaved( id, fid )`, `markDiscarded( id )`, `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
+- **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markStopped( id, time )` ("Stop & save" from the interrupted state, where no tracking provider runs), `markSaved( id, fid )`, `markDiscarded( id )`, `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
 - **Tracking provider writes:** `appendPosition( sessionId, fix ) → TrackingPosition` (applies the rules, updates `distance_m` on the session, all in one transaction), `setRecordingState( id, state, cause, time )` (also updates `recorded_ms`, `stretch_started_at`, `current_stretch`), `setContextFlags( … )`, `appendOutbox( … )`.
 - **Reads:** `openSession()` (the one session in `recording`/`paused`/`interrupted`/`stopped`, at most one), `session( id )`, `positionsAfter( sessionId, rowId, limit )`, `eventsOf( sessionId )`, `sessions()` (history, newest first), `takeOutbox()` (read and delete in one transaction).
 
@@ -474,7 +482,7 @@ Cases (each is a separate sequence, distance restarts per case):
 - an interruption with a large jump (same as pause, different stretch);
 - standing still with jitter (documents current behaviour: jitter is counted; the field tests decide on a stationary filter);
 - crossing the antimeridian and a high latitude, to catch formula mistakes;
-- duplicate timestamps.
+- duplicate timestamps (both stored and evaluated like any other fix; there's no de-duplication rule).
 
 Expected kept flags and distances are computed once with an independent implementation (e.g. a throwaway Python script), outside our C++ code, so the C++ test doesn't check itself against itself. Only the resulting values go into the test code; the script isn't kept. The commit message says how the values were produced.
 
@@ -486,16 +494,21 @@ Expected kept flags and distances are computed once with an independent implemen
 
 - Created by the controller on desktop (and as a fallback anywhere a platform tracking provider isn't built yet, so the branch stays testable on devices before steps 4–5).
 - Opens **its own** `TrackingStore` connection, as the platform tracking providers will.
-- Listens to `PositionKit::positionChanged`; for each `GeoPosition`:
-  - converts the elevation back to ellipsoidal height (`altitude + geoidSeparation`, adjusted for antenna height if `PositionKit` applied it);
-  - writes it with `appendPosition`.
+- Doesn't use `PositionKit`. It owns its position source, `SimulatedTrackSource`, and writes every fix the source produces with `appendPosition`. This mirrors the platform tracking providers, which also get positions from their own location API and not from `PositionKit`.
+- **`SimulatedTrackSource`** (a small class in `desktoptrackingprovider.h/.cpp`, not the existing `SimulatedPositionProvider`):
+  - Produces `TrackingPosition` values directly in the store's terms: WGS84 lon/lat, **ellipsoidal** height, `h_acc`, `v_acc`, speed and a UTC timestamp. No geoid or antenna-height conversion, no `PositionTransformer`, no QGIS.
+  - Moves along a circle at a constant speed around a start point. `Settings`: start lon/lat (default: the point `SimulatedPositionProvider` uses), start time (for `step()`), timer on/off, radius, speed, interval (default 1 s), base height, random seed, and an accuracy pattern.
+  - The accuracy pattern mixes good fixes with some above 20 m and some with unknown accuracy, so the kept rule is exercised in every run, not just in the unit tests.
+  - Two ways to run: `start()`/`stop()` drive a `QTimer` with the interval and stamp fixes with the current UTC time (manual testing in the app); `step( count )` produces fixes synchronously, with timestamps advancing by the interval from `Settings::startTime` and continuing from the last fix on the next call (tests). The same seed gives the same track, so tests are deterministic and fast.
+  - `pause` stops the source, `resume` restarts it; the position continues from where it was, so the gap between stretches is visible.
 - Commands: `start`, `pause`, `resume`, `stop` update the session state and append the matching event in the same transaction. `start` itself is written by the controller (§3, "Start events"); on `start` the tracking provider writes `provider_started`. It writes `pause`, `resume` and `stop` with the origin passed with the command (`app` here; notification or Live Activity on the platforms).
-- `isAlive()`: true while the object exists and is started. Destroying it without `stop()` leaves the session `recording`, which is exactly how a killed tracking provider looks to the controller. The tests use this.
-- Writes its own diagnostics to the outbox (start, stop, the position provider in use), like the platform tracking providers will, so the outbox path is exercised on desktop.
-- Uses the existing simulated provider for tests; no new provider.
+- `isAlive()`: true while the object exists and is started. Its destructor writes nothing, so destroying it without `stop()` leaves the session `recording`, which is exactly how a killed tracking provider looks to the controller. The tests use this.
+- Writes its own diagnostics to the outbox (start, stop, the source settings without the start point, since diagnostics never hold coordinates), like the platform tracking providers will, so the outbox path is exercised on desktop.
+- `provider_started` details name the location source as `simulated`.
+- **Why not `PositionKit`:** it emits `positionChanged` on any field change, so fixes would need de-duplicating; the existing simulated provider gives random accuracy (including 0) and local-time timestamps; its heights are already geoid- and antenna-corrected and would have to be converted back. None of that is what the platform tracking providers will do, and all of it would make the tests flaky.
+- **Consequence:** on desktop the recorded track doesn't follow the position marker on the map, which still comes from `PositionKit`. That's accepted: the desktop tracking provider exists to exercise the store, controller and UI, not to record real tracks. Step 2's final Stop point, taken from the map's position, is checked against the same freshness and 20 m rules, and the saver tests feed it explicitly.
 
 **Why in-process, not a subprocess.** A subprocess would match Android more closely, but:
-- it would need its own position source, so it would no longer see the same position as the map;
 - it would need a command channel (socket or stdin) that no platform uses;
 - it can't run on iOS, whose real tracking provider is in-process anyway;
 - it would make CI slower and more timing-sensitive.
@@ -508,6 +521,18 @@ The one Android risk it would cover, two processes sharing the database, is test
 
 `TrackingController : QObject`, owned by `ActiveProject`.
 
+### Lifetime
+The controller is created once at app start and lives as long as the app runs. Whether the loaded project has tracking enabled doesn't create or destroy it, because:
+- At startup it has to read the store before any project is loaded, so `ActiveProject` can open the project of the open session (step 3).
+- An open session must stay controllable (stop, save, discard, recover) even if the project's `PositionTracking/Enabled` setting is turned off, e.g. by a sync that reloads the project while recording.
+- An interrupted session must be detected and offered for recovery whatever the project's setting is now.
+- Some of its work belongs to no project: tracking history, outbox draining, retention.
+- On Android the tracking provider's service can already be running when the app process starts, and the controller has to reattach to it (step 4).
+
+When no session is open, it holds one open store connection and nothing else: the 1 s timer runs only while a session is open, and a tracking provider is created only on start or reattach, through the factory. `trackingController` is therefore a `CONSTANT` property and never null in QML.
+
+The project's `PositionTracking/Enabled` setting gates starting a new session, not the controller: step 2 adds it as a Start check (`start()` refuses when disabled), and step 3's UI hides the toolbar button for disabled projects unless a session is open. If tracking is disabled, or the tracking layer removed, while a session is open, the session can still be stopped; step 2's saver then fails and keeps the positions until the user discards them.
+
 ### States
 `Idle`, `Recording`, `Paused`, `Interrupted`, `StoppedUnsaved`. Derived from the open session's `state` in the store; the controller never keeps its own copy as truth.
 
@@ -515,20 +540,20 @@ The one Android risk it would cover, two processes sharing the database, is test
 `state`, `sessionId`, `startedAt`, `recordingTimeBase` (recorded ms + stretch start, so QML ticks the clock itself), `distanceMeters`, `interruptionCause`, `interruptedAt`.
 
 ### Methods
-- `start( projectKey, projectName, layerId, layerName )`: creates the session and its `start` event (origin `app`) in one transaction, then starts the tracking provider, which writes `provider_started`. Step 2 puts the Start checks in front of it.
+- `start( projectKey, layerId )`: creates the session and its `start` event (origin `app`) in one transaction, then starts the tracking provider, which writes `provider_started`. Step 2 puts the Start checks in front of it.
 - `pause()`, `resume()`: forwarded to the tracking provider.
 - `stop()`: commands the tracking provider to stop, waits until the store shows `stopped` (desktop: synchronous; platforms: poll with a timeout, designed now, exercised in steps 4–5). Saving comes in step 2.
 - `resumeInterrupted()`: appends the recovery-choice event, starts the tracking provider on the same session (new stretch).
-- `stopInterrupted()`: appends the recovery choice, marks the session `stopped` without a final point.
+- `stopInterrupted()`: appends the recovery choice and marks the session `stopped` with `markStopped`, without a final point.
 - `discard()`: tracking provider stop if alive, `markDiscarded`, delete positions, recovery-choice event if it came from the interrupted state.
 
 ### Reading
-- A 1 s timer reads `positionsAfter( lastRowId )` and the session row while `Qt::ApplicationActive`; stopped otherwise. One extra read on becoming active.
+- A 1 s timer reads `positionsAfter( lastRowId )` and the session row while a session is open and the app is `Qt::ApplicationActive`; stopped otherwise. One extra read on becoming active.
 - New kept positions are emitted as a `positionsAppended( QVector<…> )` signal for the step-3 renderer.
 - Every read also drains the outbox into `CoreUtils::log( "PositionTracking", "[session <id>] …" )`.
 
 ### Tracking provider detection and interruption
-On controller start (app launch / project load) and on every return to the foreground:
+On controller construction (app start, before any project is loaded) and on every return to the foreground. It doesn't depend on the loaded project:
 1. If the open session is `recording`/`paused` and `provider.isAlive()` → attach and continue.
 2. If not alive → `markInterrupted` with the cause from the classifier and an `interruption` event (origin `controller`) holding the cause, the exit-reason fields (if any), the context flags, the time of the last position and the position count. Same data goes to the log.
 3. If the session is already `interrupted` (the tracking provider or a receiver marked it) → only expose it.
@@ -550,14 +575,19 @@ Reboot is never classified here: the boot receiver records it itself (step 4).
 
 ### `ActiveProject` integration (minimal)
 - `ActiveProject` constructs the controller with the store path and a tracking provider factory (desktop tracking provider for now), and exposes it as a `Q_PROPERTY( TrackingController *trackingController … CONSTANT )`.
-- After a project load it tells the controller the current project key, which is whatever `Project::id()` / `LocalProject::id()` returns, so the controller can run tracking provider detection.
-- No project blocking, no layer resolution, no QML: step 3 and step 2.
+- After a project load it tells the controller the current project key (`setProject()`), which is whatever `Project::id()` / `LocalProject::id()` returns. Step 1 only stores it; step 3 uses it for the project-opening block and to open the session's project at startup.
+- The store path is an `ActiveProject` constructor parameter, defaulting to `AppDataLocation` + `/tracking/tracking.db`. Tests that construct an `ActiveProject` pass a temp path, so no test writes to the real app data.
+- The controller's destructor doesn't stop the tracking provider: quitting the app is an interruption (§3), not a Stop.
+- The controller is constructed in the `ActiveProject` constructor, not on project load, and isn't recreated when another project is loaded (see "Lifetime").
+- No project blocking, no layer resolution, no `PositionTracking/Enabled` check, no QML: step 3 and step 2.
 
 ---
 
 ## 8. Tests
 
-All new tests are slots in the existing `TestPosition` class ([app/test/testposition.h](../../../app/test/testposition.h)), so they run with `--testPosition` and need no new test class, `MM_TESTS` entry or `inputtests.cpp` branch. `TestPosition` already gets the app's `PositionKit`, which the tracking provider and controller tests use with the simulated provider. Each tracking test opens its own store in a `QTemporaryDir`, so it doesn't depend on the order of the other position tests.
+All new tests are slots in the existing `TestPosition` class ([app/test/testposition.h](../../../app/test/testposition.h)), so they run with `--testPosition` and need no new test class, `MM_TESTS` entry or `inputtests.cpp` branch. The tracking provider and controller tests don't use the app's `PositionKit`: they drive the desktop tracking provider's `SimulatedTrackSource` with `step()` and a fixed seed. Each tracking test opens its own store in a `QTemporaryDir`, so it doesn't depend on the order of the other position tests.
+
+Controller tests give the controller a test factory: it returns a `DesktopTrackingProvider` with the timer off and a fixed seed, and keeps a `QPointer` to it so the test can call `step()`. For the "never starts" case it returns a stub provider whose `start()` does nothing and whose `isAlive()` is false.
 
 New private slots, grouped by commit:
 
@@ -575,7 +605,7 @@ New private slots, grouped by commit:
 **`testTrackingStoreMultiProcess` in detail**
 
 The desktop tracking provider stays in-process (§6), so this test is what covers the Android setup, where the tracking service writes from its own process while the Qt app reads.
-- **Writer:** the test binary itself, started with `QProcess` and a hidden flag: `MerginMaps --trackingStoreWriter <db path> <session id> <count> <interval ms>`. It's handled in `main()` before QGIS and the UI start, opens a `TrackingStore`, appends `count` positions through the normal `appendPosition` path, and prints the row id to stdout after each commit. It doesn't use Qt SQL, `PositionKit` or anything else from the app.
+- **Writer:** the test binary itself, started with `QProcess` (path from `QCoreApplication::applicationFilePath()`) and a hidden flag: `MerginMaps --trackingStoreWriter <db path> <session id> <count> <interval ms>`. It's found by scanning the raw `argv` at the top of `main()`, before `QgsApplication` is constructed (today `parseArgs` runs after it), then it opens a `TrackingStore`, appends `count` positions through the normal `appendPosition` path, and prints the row id to stdout after each commit. It doesn't use Qt SQL, `PositionKit` or anything else from the app.
 - **Concurrent reads:** while the writer runs, the test reads with `positionsAfter` and `session()` on its own connection every few milliseconds. It checks:
   - row ids only increase;
   - the session's distance is never behind the last position read;
@@ -588,11 +618,11 @@ The desktop tracking provider stays in-process (§6), so this test is what cover
 - **Platforms:** desktop only (`QProcess`); skipped with `QSKIP` on Android and iOS builds.
 
 **Desktop tracking provider** (commit 2)
-- `testDesktopTrackingProvider`: start → pause → resume → stop with the simulated provider. Distance and recording time match the store; stretches increase on resume; `start` writes exactly one `provider_started` with the location source in its details, in the same transaction as the state change.
+- `testDesktopTrackingProvider`: start → `step()` → pause → resume → `step()` → stop with a fixed seed. The stored positions match the generated ones (ellipsoidal height, UTC timestamps, `kept` per the accuracy pattern), the same seed gives the same track; distance and recording time match the store; stretches increase on resume; `start` writes exactly one `provider_started` with the location source in its details, in the same transaction as the state change.
 
 **Controller** (commit 3)
-- `testTrackingControllerLifecycle`: start → pause → resume → stop through the controller; state and properties follow the store. The session has exactly one `start` event (origin `app`), written with the session row, followed by `provider_started`.
-- `testTrackingControllerInterruption`: deleting the tracking provider without stop → the controller marks the session `interrupted`, cause `unknown`, stretch closed at the last position time. A second case uses a provider that never starts: the session has `start` but no `provider_started`, and is marked interrupted by the alive check.
+- `testTrackingControllerLifecycle`: start → pause → resume → stop through the controller; state and properties follow the store. The session has exactly one `start` event (origin `app`), written with the session row, followed by `provider_started`. The controller exists and reads the store with no project set; calling `setProject()` with another key while a session is open doesn't affect the session.
+- `testTrackingControllerInterruption`: a simulated app restart (the controller and its provider destroyed without stop, then a new controller constructed on the same store) → the new controller marks the session `interrupted`, cause `unknown`, stretch closed at the last position time. A second case uses a provider that never starts: the session has `start` but no `provider_started`, and is marked interrupted by the alive check.
 - `testTrackingControllerRecovery`: `resumeInterrupted` (new stretch), `stopInterrupted`, `discard`, and their recovery-choice events.
 - `testInterruptionClassifier`: a recorded cause wins over exit info; every exit-reason mapping.
 - `testTrackingControllerDiagnostics`: outbox drained into the log (temp log file checked as `testCoreUtils` does); no coordinates in any event `details` or log line (assert on a known coordinate string).
@@ -616,7 +646,7 @@ Each implementation commit builds on all platforms (the new code has no platform
 
 - The plan commit and the three implementation commits are on the step 1 branch, and its pull request is merged into `dev/position-tracking-v2`.
 - `testPosition`, with the new tracking slots, runs in CI on desktop and passes, including the performance test.
-- On a desktop build with the simulated provider, a session can be started, paused, resumed, interrupted (by killing the app) and recovered, with the right rows in the store and lines in the diagnostic log.
+- On a desktop build, with the desktop tracking provider's internal simulation, a session can be started, paused, resumed, interrupted (by killing the app) and recovered, with the right rows in the store and lines in the diagnostic log.
 - The schema reference and the enum strings are written down in the store commit's message, ready for the Android and iOS tracking providers.
 
 ---
@@ -630,3 +660,7 @@ Resolved on 2026-12-17:
 3. **Project key:** whatever `Project::id()` / `LocalProject::id()` returns.
 4. **Force stop (`USER_STOPPED`):** mapped to `user_close`; there's no separate `force_stopped` cause.
 5. **Store access thread:** everything stays on the main thread for now, including the desktop tracking provider's writes. Moving writes to a worker thread is a later optimisation, if the performance test or the field tests show a need.
+
+Resolved on 2026-12-21:
+
+6. **Desktop position source:** the desktop tracking provider generates positions with its own `SimulatedTrackSource` and doesn't listen to `PositionKit` (§6).
