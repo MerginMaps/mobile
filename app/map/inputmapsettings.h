@@ -327,6 +327,12 @@ class InputMapSettings : public QObject
     void layersChanged();
 
     /**
+     * Emitted when layers of the project are about to be deleted (the project is cleared or reloaded, or layers are removed).
+     * Anything that uses the layers outside of the main thread (e.g. map rendering) must stop before this returns.
+     */
+    void layersWillBeDeleted();
+
+    /**
      * Emitted when the temporal state has changed.
      * \see isTemporal()
      * \see temporalBegin()

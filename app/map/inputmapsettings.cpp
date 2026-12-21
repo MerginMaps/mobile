@@ -55,6 +55,8 @@ void InputMapSettings::setProject( QgsProject *project )
   {
     connect( mProject, &QgsProject::readProject, this, &InputMapSettings::onReadProject );
     connect( mProject, &QgsProject::crsChanged, this, &InputMapSettings::onCrsChanged );
+    connect( mProject, &QgsProject::aboutToBeCleared, this, &InputMapSettings::layersWillBeDeleted );
+    connect( mProject, qOverload<const QStringList &>( &QgsProject::layersWillBeRemoved ), this, &InputMapSettings::layersWillBeDeleted );
     setDestinationCrs( mProject->crs() );
     mMapSettings.setTransformContext( mProject->transformContext() );
     mMapSettings.setPathResolver( mProject->pathResolver() );
