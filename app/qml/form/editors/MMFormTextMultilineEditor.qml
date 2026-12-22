@@ -93,6 +93,7 @@ MMPrivateComponents.MMBaseInput {
     // Read-only text area doesn't take focus, so it has no native selection, which is broken in read-only fields
     // (QTBUG-141929). Read-only fields copy the whole value on long press instead
     activeFocusOnPress: !readOnly // Important due to crashes on iOS, see https://github.com/MerginMaps/mobile/pull/4561
+    activeFocusOnTab: !readOnly
 
     // Android long press selects a word in a focused field, but TextArea holds the press back and delivers it
     // on release, where Qt takes it as a tap on the selection and clears it (QTBUG-128808). So restore the selection.

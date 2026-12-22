@@ -24,6 +24,7 @@ MMComponents.MMDrawer {
   onClosed: {
     closeTimer.stop()
     copyDelegate.state = ""
+    parent.focus = true
   }
 
   drawerContent: MMComponents.MMListDelegate {

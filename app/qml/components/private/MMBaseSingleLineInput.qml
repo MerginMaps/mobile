@@ -158,6 +158,7 @@ MMBaseInput {
 
         readOnly: root.editState === "readOnly" || root.editState === "disabled"
         activeFocusOnPress: !readOnly // Important due to crashes on iOS, see https://github.com/MerginMaps/mobile/pull/4561
+        activeFocusOnTab: !readOnly
 
         // Ensure the text is scrolled to the beginning
         Component.onCompleted: ensureVisible( 0 )
