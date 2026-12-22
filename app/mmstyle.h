@@ -119,6 +119,7 @@ class MMStyle: public QObject
     Q_PROPERTY( QUrl briefcaseIcon READ briefcaseIcon CONSTANT )
     Q_PROPERTY( QUrl calendarIcon READ calendarIcon CONSTANT )
     Q_PROPERTY( QUrl checkmarkIcon READ checkmarkIcon CONSTANT )
+    Q_PROPERTY( QUrl cloneIcon READ cloneIcon CONSTANT )
     Q_PROPERTY( QUrl closeIcon READ closeIcon CONSTANT )
     Q_PROPERTY( QUrl deleteIcon READ deleteIcon CONSTANT )
     Q_PROPERTY( QUrl downloadIcon READ downloadIcon CONSTANT )
@@ -436,6 +437,7 @@ class MMStyle: public QObject
     static QUrl briefcaseIcon() {return QUrl( "qrc:/Briefcase.svg" );}
     static QUrl calendarIcon() {return QUrl( "qrc:/Calendar.svg" );}
     static QUrl checkmarkIcon() {return QUrl( "qrc:/Checkmark.svg" );}
+    static QUrl cloneIcon() {return QUrl( "qrc:/Clone.svg" );}
     static QUrl closeIcon() {return QUrl( "qrc:/Close.svg" );}
     static QUrl deleteIcon() {return QUrl( "qrc:/Delete.svg" );}
     static QUrl featuresIcon() {return QUrl( "qrc:/Features.svg" );}
