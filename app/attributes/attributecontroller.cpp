@@ -29,7 +29,6 @@
 #include "qgsattributeeditorrelation.h"
 #include "qgsattributeeditorcontainer.h"
 #include "qgsvectorlayerutils.h"
-#include "qgsvectorlayerjoininfo.h"
 #include "qgsattributeeditorspacerelement.h"
 #include "qgsattributeeditortextelement.h"
 #include "qgsattributeeditorhtmlelement.h"
@@ -1208,7 +1207,6 @@ bool AttributeController::deleteFeature( bool deleteAssociatedChildren )
   }
 
   bool featureIsNotYetAdded = FID_IS_NULL( mFeatureLayerPair.feature().id() );
-  bool isDeleted = true;
   bool rv = true;
 
   if ( featureIsNotYetAdded )
@@ -1218,26 +1216,29 @@ bool AttributeController::deleteFeature( bool deleteAssociatedChildren )
   else if ( deleteAssociatedChildren )
   {
     // QGIS's cascade delete only covers composition relations, so discarding stays custom
-    if ( !FeaturesUtils::deleteAssociatedChildren( mFeatureLayerPair.layer(), { mFeatureLayerPair.feature().id() } ) )
-    {
-      rv = false;
-    }
-    else
-    {
-      isDeleted = mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id() );
-      rv = commit();
-    }
+    rv = FeaturesUtils::deleteFeatureAndAssociatedChildren( mFeatureLayerPair.layer(), mFeatureLayerPair.feature().id() );
   }
   else
   {
     QgsVectorLayer::DeleteContext ctx( true, QgsProject::instance() );
-    mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id(), &ctx );
-    // the return value above is unreliable with diamond-shaped relations, so don't check it
+    const bool deleted = mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id(), &ctx );
+    const QList<QgsVectorLayer *> layers = FeaturesUtils::getLayers( mFeatureLayerPair.layer(), ctx );
 
-    rv = FeaturesUtils::commitCascadedChildren( mFeatureLayerPair.layer(), FeaturesUtils::cascadeDeletedLayers( ctx ) ) && commit();
+    if ( deleted )
+    {
+      rv = FeaturesUtils::commitLayers( layers );
+    }
+    else
+    {
+      for ( QgsVectorLayer *layer : layers )
+      {
+        layer->rollBack();
+      }
+      rv = false;
+    }
   }
 
-  if ( !isDeleted || !rv )
+  if ( !rv )
   {
     CoreUtils::log( QStringLiteral( "Attribute Controller" ), QStringLiteral( "Cannot delete feature" ) );
     emit commitFailed();
@@ -1258,16 +1259,8 @@ bool AttributeController::hasCompositionChildren() const
   if ( !layer || !InputUtils::isFeatureIdValid( mFeatureLayerPair.feature().id() ) )
     return false;
 
-  // impactsCascadeFeatures() also flags joins with cascade delete, so skip it when one is set up
-  const QList<QgsVectorLayerJoinInfo> joins = layer->vectorJoins();
-  for ( const QgsVectorLayerJoinInfo &join : joins )
-  {
-    if ( join.hasCascadedDelete() )
-      return FeaturesUtils::hasCompositionChildren( layer, mFeatureLayerPair.feature().id() );
-  }
-
   QgsVectorLayerUtils::QgsDuplicateFeatureContext ctx;
-  return QgsVectorLayerUtils::impactsCascadeFeatures( layer, { mFeatureLayerPair.feature().id() }, QgsProject::instance(), ctx );
+  return QgsVectorLayerUtils::impactsCascadeFeatures( layer, { mFeatureLayerPair.feature().id() }, QgsProject::instance(), ctx, QgsVectorLayerUtils::IgnoreAuxiliaryLayers );
 }
 
 bool AttributeController::rollback()

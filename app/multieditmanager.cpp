@@ -176,19 +176,22 @@ void MultiEditManager::deleteSelectedFeatures()
   }
 
   QgsVectorLayer::DeleteContext ctx( true, QgsProject::instance() );
-  mLayer->deleteFeatures( fids, &ctx );
-  // the return value above is unreliable with diamond-shaped relations, so don't check it
+  const bool deleted = mLayer->deleteFeatures( fids, &ctx );
+  const QList<QgsVectorLayer *> layers = FeaturesUtils::getLayers( mLayer, ctx );
 
-  if ( !FeaturesUtils::commitCascadedChildren( mLayer, FeaturesUtils::cascadeDeletedLayers( ctx ) ) )
+  if ( !deleted )
   {
-    CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Could not delete linked features of selected features from %1" ).arg( mLayer->name() ) );
+    for ( QgsVectorLayer *layer : layers )
+    {
+      layer->rollBack();
+    }
+    CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Could not delete selected features from %1" ).arg( mLayer->name() ) );
     return;
   }
 
-  if ( mLayer->commitChanges() )
+  if ( FeaturesUtils::commitLayers( layers ) )
   {
     mModel->populate( {} );
-    mLayer->triggerRepaint();
     CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Deleted %1 features from %2" ).arg( fids.size() ).arg( mLayer->name() ) );
   }
 }
@@ -202,23 +205,8 @@ bool MultiEditManager::selectedFeaturesHaveCompositionChildren() const
   if ( fids.isEmpty() )
     return false;
 
-  // impactsCascadeFeatures() also flags joins with cascade delete, so skip it when one is set up
-  const QList<QgsVectorLayerJoinInfo> joins = mLayer->vectorJoins();
-  for ( const QgsVectorLayerJoinInfo &join : joins )
-  {
-    if ( join.hasCascadedDelete() )
-    {
-      for ( QgsFeatureId fid : fids )
-      {
-        if ( FeaturesUtils::hasCompositionChildren( mLayer, fid ) )
-          return true;
-      }
-      return false;
-    }
-  }
-
   QgsVectorLayerUtils::QgsDuplicateFeatureContext ctx;
-  return QgsVectorLayerUtils::impactsCascadeFeatures( mLayer, fids, QgsProject::instance(), ctx );
+  return QgsVectorLayerUtils::impactsCascadeFeatures( mLayer, fids, QgsProject::instance(), ctx, QgsVectorLayerUtils::IgnoreAuxiliaryLayers );
 }
 
 QgsFeatureIds MultiEditManager::selectedFeatureIds() const

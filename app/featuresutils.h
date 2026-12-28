@@ -22,24 +22,21 @@
 class FeaturesUtils
 {
   public:
-    //! Returns TRUE if the feature has at least one child linked to it by a composition relation
-    static bool hasCompositionChildren( QgsVectorLayer *layer, QgsFeatureId fid );
-
-    //! Commits every layer in \a handledLayers other than \a layer itself, rolling all back if one is not editable or fails to commit
-    static bool commitCascadedChildren( QgsVectorLayer *layer, const QList<QgsVectorLayer *> &handledLayers );
+    //! Commits every layer in \a layers, rolling back the ones that fail. Returns TRUE if all were committed
+    static bool commitLayers( const QList<QgsVectorLayer *> &layers );
 
     /**
-     * Returns the layers a cascade delete with \a context deleted features from: DeleteContext::handledLayers()
-     * and the layers it misses, see https://github.com/qgis/QGIS/issues/68495
+     * Returns the layers a cascade delete from \a layer with \a context deleted features from, \a layer last:
+     * DeleteContext::handledLayers() and the layers it misses, see https://github.com/qgis/QGIS/issues/68495
      */
-    static QList<QgsVectorLayer *> cascadeDeletedLayers( const QgsVectorLayer::DeleteContext &context );
+    static QList<QgsVectorLayer *> getLayers( QgsVectorLayer *layer, const QgsVectorLayer::DeleteContext &context );
 
-    //! Deletes the children of \a fids from \a layer through every relation; used only when discarding a new feature
-    static bool deleteAssociatedChildren( QgsVectorLayer *layer, const QgsFeatureIds &fids );
+    //! Deletes the feature \a fid from \a layer and its children through every relation, then commits all edited layers; used only when discarding a new feature
+    static bool deleteFeatureAndAssociatedChildren( QgsVectorLayer *layer, QgsFeatureId fid );
 
   private:
     //! Adds the features and, recursively, their children to \a features
-    static void collectFeatures( QgsVectorLayer *layer, const QgsFeatureIds &fids, QHash<QgsVectorLayer *, QgsFeatureIds> &features );
+    static void collectChildFeatures( QgsVectorLayer *layer, const QgsFeatureIds &fids, QHash<QgsVectorLayer *, QgsFeatureIds> &features );
 };
 
 #endif // FEATURESUTILS_H
