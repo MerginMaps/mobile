@@ -16,7 +16,6 @@ import MMInput
 
 import "../inputs"
 import "../components" as MMComponents
-import "../filters/components" as MMFilterComponents
 
 MMComponents.MMPage {
   id: root
@@ -27,6 +26,7 @@ MMComponents.MMPage {
 
   signal featureClicked( var featurePair )
   signal addFeatureClicked( var toLayer )
+  signal resumeDraftClicked()
 
   pageHeader.title: root.selectedLayer ? root.selectedLayer.name + " (" + featuresModel.layerFeaturesCount + ")": ""
   pageBottomMargin: 0
@@ -51,56 +51,76 @@ MMComponents.MMPage {
       }
     }
 
-    MMFilterComponents.MMFilterBanner {
-      id: filterBanner
+    ColumnLayout {
+      id: contentColumn
 
       anchors.top: searchBar.bottom
       anchors.topMargin: __style.spacing20
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
 
-      width: parent.width
+      spacing: __style.spacing10
 
-      visible: root.selectedLayer && __activeProject.filterController?.filteringAvailable && __activeProject.filterController?.hasActiveFilterOnLayer(root.selectedLayer?.id)
+      MMComponents.MMListBanner {
+        id: draftBanner
 
-      text: qsTr("Active filters applied")
-      actionText: qsTr("Reset")
+        Layout.fillWidth: true
 
-      onActionClicked: {
-        __activeProject.filterController?.clearLayerFilters( root.selectedLayer.id )
-        featuresModel.reloadFeatures()
-        visible = false
-      }
-    }
+        visible: root.selectedLayer && __activeProject.featureDraftController.hasDraft && __activeProject.featureDraftController.draftLayer === root.selectedLayer
 
-    MMComponents.MMListView {
-      id: listView
+        variant: MMComponents.MMListBanner.Warning
+        text: __activeProject.featureDraftController.draftIsExistingFeature
+              ? qsTr( "Unsaved changes on %1" ).arg( __activeProject.featureDraftController.draftFeatureTitle )
+              : qsTr( "There is an unsaved feature" )
+        actionText: qsTr( "Resume" )
 
-      width: parent.width
-
-      anchors {
-        top: filterBanner.visible ? filterBanner.bottom : searchBar.bottom
-        bottom: parent.bottom
-        topMargin: filterBanner.visible ? __style.spacing10 : __style.spacing20
+        onActionClicked: () => root.resumeDraftClicked()
       }
 
-      model: MM.LayerFeaturesModel {
-        id: featuresModel
+      MMComponents.MMListBanner {
+        id: filterBanner
 
-        useAttributeTableSortOrder: true
-        layer: root.selectedLayer
-        attributeList: __inputUtils.referencedAttributeIndexes( layer, layer.displayExpression )
+        Layout.fillWidth: true
+
+        visible: root.selectedLayer && __activeProject.filterController?.filteringAvailable && __activeProject.filterController?.hasActiveFilterOnLayer(root.selectedLayer?.id)
+
+        text: qsTr("Active filters applied")
+        actionText: qsTr("Reset")
+
+        onActionClicked: () => {
+          __activeProject.filterController?.clearLayerFilters( root.selectedLayer.id )
+          featuresModel.reloadFeatures()
+          visible = false
+        }
       }
 
-      clip: true
+      MMComponents.MMListView {
+        id: listView
 
-      delegate: MMComponents.MMListDelegate {
-        text: model.display?.toString()?.replace(/\n/g, ' ') ?? ''
-        secondaryText: model.Description + ( model.SearchResult ? ", " + model.SearchResult.replace(/\n/g, ' ') : "" )
+        Layout.fillWidth: true
+        Layout.fillHeight: true
 
-        onClicked: root.featureClicked( model.FeaturePair )
-      }
+        model: MM.LayerFeaturesModel {
+          id: featuresModel
 
-      footer: MMComponents.MMListSpacer {
-        height: __style.margin20 + ( root.hasToolbar ? 0 : __style.safeAreaBottom ) + ( addButton.visible ? addButton.height : 0 )
+          useAttributeTableSortOrder: true
+          layer: root.selectedLayer
+          attributeList: __inputUtils.referencedAttributeIndexes( layer, layer.displayExpression )
+        }
+
+        clip: true
+
+        delegate: MMComponents.MMListDelegate {
+          text: model.display?.toString()?.replace(/\n/g, ' ') ?? ''
+          secondaryText: model.Description + ( model.SearchResult ? ", " + model.SearchResult.replace(/\n/g, ' ') : "" )
+
+          onClicked: root.featureClicked( model.FeaturePair )
+        }
+
+        footer: MMComponents.MMListSpacer {
+          height: __style.margin20 + ( root.hasToolbar ? 0 : __style.safeAreaBottom ) + ( addButton.visible ? addButton.height : 0 )
+        }
       }
     }
 

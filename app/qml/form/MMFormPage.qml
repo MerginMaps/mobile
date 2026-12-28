@@ -55,6 +55,11 @@ Page {
   signal editGeometryRequested( var layerPair )
 
   /**
+   * When the user taps Edit feature. The form controller decides whether editing can start.
+   */
+  signal editRequested()
+
+  /**
    * Active project.
    */
   property QGS.Project project
@@ -224,7 +229,7 @@ Page {
         iconSource: __style.editCircleIcon
         iconColor: __style.forestColor
 
-        onClicked: root.state = "edit"
+        onClicked: () => root.editRequested()
       }
     }
 

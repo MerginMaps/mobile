@@ -11,6 +11,7 @@ import QtQuick
 import QtQuick.Controls
 
 import "../components" as MMComponents
+import "../dialogs"
 
 import mm 1.0 as MM
 import MMInput
@@ -21,6 +22,7 @@ Item {
 
   property var project
   property var featureLayerPair
+  property alias restoringDraft: attributeController.restoringDraft
 
   // child features in relations need to have these set in order to prefill their foreign keys
   property var linkedRelation
@@ -42,6 +44,7 @@ Item {
   signal closed()
   signal saveRequested()
   signal editGeometry( var pair )
+  signal resumeDraft()
   signal openLinkedFeature( var linkedFeature )
   signal createLinkedFeature( var targetLayer, var parentPair )
   signal multiSelectFeature( var feature )
@@ -167,9 +170,9 @@ Item {
 
       onOpenFormClicked: root.panelState = "form"
 
+      // an arrow function handler is never called for this signal, keep the block
       onEditClicked: {
-        root.panelState = "form"
-        featureForm.state = "edit"
+        internal.requestEdit()
       }
 
       onCloseClicked: drawer.close()
@@ -188,14 +191,17 @@ Item {
       project: root.project
 
       controller: MM.AttributeController {
+        id: attributeController
+
         variablesManager: __variablesManager
+        draftController: __activeProject.featureDraftController
 
         rememberAttributesController: MM.RememberAttributesController {
           rememberValuesAllowed: AppSettings.reuseLastEnteredValues
           activeProjectId: __activeProject.localProject.id()
         }
-        // NOTE: order matters, we want to init variables manager before
-        // assigning FeatureLayerPair, as VariablesManager is required
+        // NOTE: order matters, we want to init variables manager and restoringDraft
+        // before assigning FeatureLayerPair, as VariablesManager is required
         // for correct expression evaluation
         featureLayerPair: root.featureLayerPair
       }
@@ -212,6 +218,11 @@ Item {
         drawer.close()
       }
       onCanceled: drawer.close()
+
+      // an arrow function handler is never called for this signal, keep the block
+      onEditRequested: {
+        internal.requestEdit()
+      }
 
       onEditGeometryRequested: function( pair ) {
         root.panelState = "hidden"
@@ -241,6 +252,54 @@ Item {
           featureForm.controller.linkedRelation = root.linkedRelation
         }
       }
+    }
+  }
+
+  MMResumeDraftDialog {
+    id: resumeDraftDialog
+
+    featureTitle: __activeProject.featureDraftController.draftFeatureTitle
+    layerName: __activeProject.featureDraftController.draftLayer?.name ?? ""
+
+    // an arrow function handler is never called for this signal, keep the block
+    onResumeClicked: {
+      root.resumeDraft()
+    }
+
+    // an arrow function handler is never called for this signal, keep the block
+    onDiscardClicked: {
+      discardDraftDialog.open()
+    }
+  }
+
+  MMDiscardDraftDialog {
+    id: discardDraftDialog
+
+    layerName: __activeProject.featureDraftController.draftLayer?.name ?? ""
+
+    // an arrow function handler is never called for this signal, keep the block
+    onDiscardDraft: {
+      __activeProject.featureDraftController.discardDraft()
+      internal.startEditing()
+    }
+  }
+
+  QtObject {
+    id: internal
+
+    // editing another feature would overwrite the offered draft, so the user decides about it first
+    function requestEdit() {
+      if ( __activeProject.featureDraftController.hasDraft ) {
+        resumeDraftDialog.open()
+      }
+      else {
+        startEditing()
+      }
+    }
+
+    function startEditing() {
+      root.panelState = "form"
+      featureForm.state = "edit"
     }
   }
 }

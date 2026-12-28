@@ -30,6 +30,7 @@ set(MM_TESTS
     testMultiEditManager
     testFilterController
     testUsageReportController
+    testFeatureDraftController
 )
 
 foreach (test ${MM_TESTS})
