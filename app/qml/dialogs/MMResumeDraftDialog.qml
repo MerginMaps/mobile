@@ -23,7 +23,7 @@ MMDrawerDialog {
   imageSource: __style.neutralMMSymbolImage
   title: featureTitle
          ? qsTr( "You have unsaved changes on feature %1" ).arg( featureTitle )
-         : qsTr( "You have unsaved changes on a new feature" )
+         : qsTr( "You have unsaved changes" )
   description: qsTr( "The app closed before saving your changes on %1, click resume to start editing them again. If not, click discard." ).arg( layerName )
 
   primaryButton.text: qsTr( "Resume editing" )

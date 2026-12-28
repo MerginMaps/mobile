@@ -32,6 +32,8 @@ class TestFeatureDraftController : public QObject
     void draftsAreStoredPerProject();
     void newFeatureGeometryEditDraftKeepsAttributes();
     void recheckDropsDraftOfDeletedFeature();
+    void offeredDraftKeptUntilUserDecides();
+    void appliedDraftValuesKeepFieldTypes();
 };
 
 #endif // TESTFEATUREDRAFTCONTROLLER_H

@@ -361,3 +361,87 @@ void TestFeatureDraftController::recheckDropsDraftOfDeletedFeature()
   QVERIFY( !controller.hasDraft() );
   QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
 }
+
+void TestFeatureDraftController::offeredDraftKeptUntilUserDecides()
+{
+  QgsVectorLayer *layer = addTestLayer();
+  const QgsFeatureId featureId = addTestFeature( layer, QStringLiteral( "one" ), 1 );
+  const QgsFeatureId otherFeatureId = addTestFeature( layer, QStringLiteral( "two" ), 2 );
+
+  FeatureDraft draft;
+  draft.layerId = layer->id();
+  draft.stage = FeatureDraftStage::DraftStage::AttributeForm;
+  draft.timestamp = QDateTime::currentDateTimeUtc();
+  draft.featureId = featureId;
+  draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
+
+  FeatureDraftController controller;
+  controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
+  QVERIFY( controller.hasDraft() );
+
+  // editing, saving or cancelling another feature must not replace or remove the offered draft
+  FeatureDraft otherDraft = draft;
+  otherDraft.featureId = otherFeatureId;
+  controller.saveDraft( otherDraft );
+  QCOMPARE( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).featureId, featureId );
+
+  controller.clearDraft();
+  QVERIFY( controller.hasDraft() );
+  QCOMPARE( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).featureId, featureId );
+
+  // discard by the user removes it
+  controller.discardDraft();
+  QVERIFY( !controller.hasDraft() );
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+
+  // once resumed, the edit session owns the draft again
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
+  controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
+  QVERIFY( controller.applyDraft().isValid() );
+
+  controller.saveDraft( otherDraft );
+  QCOMPARE( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).featureId, otherFeatureId );
+
+  controller.clearDraft();
+  QVERIFY( FeatureDraftUtils::loadDraft( TEST_PROJECT_ID ).isEmpty() );
+
+  layer->rollBack();
+}
+
+void TestFeatureDraftController::appliedDraftValuesKeepFieldTypes()
+{
+  QgsVectorLayer *layer = new QgsVectorLayer(
+    QStringLiteral( "Point?field=flddate:date&field=fldint:integer" ),
+    QStringLiteral( "layer" ),
+    QStringLiteral( "memory" )
+  );
+  QgsProject::instance()->addMapLayer( layer );
+
+  const QgsFields fields = layer->fields();
+
+  FeatureDraft draft;
+  draft.layerId = layer->id();
+  draft.stage = FeatureDraftStage::DraftStage::AttributeForm;
+  draft.timestamp = QDateTime::currentDateTimeUtc();
+  draft.geometry = QgsGeometry::fromWkt( QStringLiteral( "Point (1 2)" ) );
+  draft.attributes.append( { QStringLiteral( "flddate" ), fields.field( QStringLiteral( "flddate" ) ).typeName(), QDate( 2027, 1, 1 ) } );
+  draft.attributes.append( { QStringLiteral( "fldint" ), fields.field( QStringLiteral( "fldint" ) ).typeName(), 5 } );
+  FeatureDraftUtils::saveDraft( TEST_PROJECT_ID, draft );
+
+  FeatureDraftController controller;
+  controller.checkForDraft( TEST_PROJECT_ID, QgsProject::instance() );
+  QVERIFY( controller.hasDraft() );
+
+  // values come back from JSON as a string and a double, editors need the field types
+  const FeatureLayerPair pair = controller.applyDraft();
+  QVERIFY( pair.isValid() );
+
+  const QVariant date = pair.feature().attribute( QStringLiteral( "flddate" ) );
+  QCOMPARE( date.userType(), QMetaType::QDate );
+  QCOMPARE( date.toDate(), QDate( 2027, 1, 1 ) );
+
+  const QVariant number = pair.feature().attribute( QStringLiteral( "fldint" ) );
+  QCOMPARE( number.userType(), QMetaType::Int );
+  QCOMPARE( number.toInt(), 5 );
+}

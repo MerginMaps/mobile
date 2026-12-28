@@ -170,14 +170,9 @@ Item {
 
       onOpenFormClicked: root.panelState = "form"
 
-      onEditClicked: () => {
-        if ( __activeProject.featureDraftController.hasDraft ) {
-          resumeDraftDialog.open()
-        }
-        else {
-          root.panelState = "form"
-          featureForm.state = "edit"
-        }
+      // an arrow function handler is never called for this signal, keep the block
+      onEditClicked: {
+        internal.requestEdit()
       }
 
       onCloseClicked: drawer.close()
@@ -224,6 +219,11 @@ Item {
       }
       onCanceled: drawer.close()
 
+      // an arrow function handler is never called for this signal, keep the block
+      onEditRequested: {
+        internal.requestEdit()
+      }
+
       onEditGeometryRequested: function( pair ) {
         root.panelState = "hidden"
         root.editGeometry( pair )
@@ -255,11 +255,6 @@ Item {
     }
   }
 
-  onFeatureLayerPairChanged: {
-    if ( panelState === "preview" )
-      previewPanelChanged( previewPanel.implicitHeight )
-  }
-
   MMResumeDraftDialog {
     id: resumeDraftDialog
 
@@ -277,6 +272,26 @@ Item {
 
     onDiscardDraft: () => {
       __activeProject.featureDraftController.discardDraft()
+      internal.startEditing()
+    }
+  }
+
+  QtObject {
+    id: internal
+
+    // editing another feature would overwrite the offered draft, so the user decides about it first
+    function requestEdit() {
+      if ( __activeProject.featureDraftController.hasDraft ) {
+        resumeDraftDialog.open()
+      }
+      else {
+        startEditing()
+      }
+    }
+
+    function startEditing() {
+      root.panelState = "form"
+      featureForm.state = "edit"
     }
   }
 }

@@ -75,7 +75,7 @@ void FeatureDraftController::checkForDraft( const QString &projectId, QgsProject
   if ( !layer || !isDraftValid( draft, layer ) )
   {
     CoreUtils::log( QStringLiteral( "Feature draft" ), QStringLiteral( "Discarding invalid draft" ) );
-    clearDraft(); // also resets mCachedDraft and the pending state
+    removeDraft();
     return;
   }
 
@@ -113,7 +113,7 @@ FeatureLayerPair FeatureDraftController::applyDraft()
   if ( !layer || !isDraftValid( mCachedDraft, layer ) )
   {
     CoreUtils::log( QStringLiteral( "Feature draft" ), QStringLiteral( "Discarding invalid draft" ) );
-    clearDraft(); // also resets mCachedDraft and the pending state
+    removeDraft();
     return {};
   }
 
@@ -158,7 +158,10 @@ FeatureLayerPair FeatureDraftController::applyDraft()
 
     if ( fieldIndex >= 0 )
     {
-      pair.featureRef().setAttribute( fieldIndex, attribute.value );
+      // JSON gives back dates as strings and integers as doubles, editors need the field's type
+      QVariant value = attribute.value;
+      fields.at( fieldIndex ).convertCompatible( value );
+      pair.featureRef().setAttribute( fieldIndex, value );
     }
   }
 
@@ -187,18 +190,28 @@ void FeatureDraftController::discardDraft()
   if ( !mHasDraft )
     return;
 
-  clearDraft();
+  removeDraft();
 }
 
 void FeatureDraftController::saveDraft( const FeatureDraft &draft ) const
 {
-  if ( mProjectId.isEmpty() )
+  // an offered draft is replaced only after the user resumes or discards it
+  if ( mProjectId.isEmpty() || mHasDraft )
     return;
 
   FeatureDraftUtils::saveDraft( mProjectId, draft );
 }
 
 void FeatureDraftController::clearDraft()
+{
+  // an offered draft is removed only after the user discards it
+  if ( mHasDraft )
+    return;
+
+  removeDraft();
+}
+
+void FeatureDraftController::removeDraft()
 {
   if ( mProjectId.isEmpty() )
     return;

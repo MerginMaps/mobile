@@ -69,10 +69,10 @@ class FeatureDraftController : public QObject
     //! Permanently discards the pending draft for the currently active project
     Q_INVOKABLE void discardDraft();
 
-    //! Stores the draft for the active project, replacing the previous one
+    //! Stores the draft for the active project, replacing the previous one. Does nothing while a draft is offered
     void saveDraft( const FeatureDraft &draft ) const;
 
-    //! Removes the stored draft of the active project and the in-memory cache/pending state
+    //! Removes the stored draft of the active project. Does nothing while a draft is offered
     void clearDraft();
 
   signals:
@@ -89,6 +89,9 @@ class FeatureDraftController : public QObject
     // Guards: not older than 10 days, referenced fields still match the layer's
     // schema, and (for an edit-mode draft) the feature still exists.
     static bool isDraftValid( const FeatureDraft &draft, QgsVectorLayer *layer );
+
+    //! Removes the stored draft of the active project and the in-memory cache/pending state
+    void removeDraft();
 
     void setDraft( bool hasDraft, QgsVectorLayer *layer = nullptr, DraftStage stage = DraftStage::AttributeForm, const QString &featureTitle = QString() );
 
