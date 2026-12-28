@@ -261,8 +261,15 @@ Item {
     featureTitle: __activeProject.featureDraftController.draftFeatureTitle
     layerName: __activeProject.featureDraftController.draftLayer?.name ?? ""
 
-    onResumeClicked: () => root.resumeDraft()
-    onDiscardClicked: () => discardDraftDialog.open()
+    // an arrow function handler is never called for this signal, keep the block
+    onResumeClicked: {
+      root.resumeDraft()
+    }
+
+    // an arrow function handler is never called for this signal, keep the block
+    onDiscardClicked: {
+      discardDraftDialog.open()
+    }
   }
 
   MMDiscardDraftDialog {
@@ -270,7 +277,8 @@ Item {
 
     layerName: __activeProject.featureDraftController.draftLayer?.name ?? ""
 
-    onDiscardDraft: () => {
+    // an arrow function handler is never called for this signal, keep the block
+    onDiscardDraft: {
       __activeProject.featureDraftController.discardDraft()
       internal.startEditing()
     }
