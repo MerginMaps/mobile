@@ -83,6 +83,7 @@ MMPage {
 
         MMTextInput {
           id: login
+          objectName: "loginEmailInput"
 
           width: parent.width
 
@@ -92,6 +93,7 @@ MMPage {
 
         MMPasswordInput {
           id: password
+          objectName: "loginPasswordInput"
 
           width: parent.width
 
@@ -112,6 +114,7 @@ MMPage {
         MMButton {
           width: parent.width
 
+          objectName: "signInButton"
           text: qsTr( "Sign in" )
 
           enabled: !root.pending
