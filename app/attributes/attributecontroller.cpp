@@ -36,6 +36,7 @@
 #include "qgsexpressioncontextutils.h"
 #include "qgsrelation.h"
 #include "inpututils.h"
+#include "featuresutils.h"
 #include "coreutils.h"
 #include "mixedattributevalue.h"
 
@@ -1195,7 +1196,7 @@ AttributeFormProxyModel *AttributeController::attributeFormProxyModelForTab( int
   }
 }
 
-bool AttributeController::deleteFeature()
+bool AttributeController::deleteFeature( bool deleteAssociatedChildren )
 {
   if ( !mFeatureLayerPair.layer() )
     return false;
@@ -1206,20 +1207,38 @@ bool AttributeController::deleteFeature()
   }
 
   bool featureIsNotYetAdded = FID_IS_NULL( mFeatureLayerPair.feature().id() );
-  bool isDeleted = true;
   bool rv = true;
 
   if ( featureIsNotYetAdded )
   {
     rv = mFeatureLayerPair.layer()->rollBack();
   }
+  else if ( deleteAssociatedChildren )
+  {
+    // QGIS's cascade delete only covers composition relations, so discarding stays custom
+    rv = FeaturesUtils::deleteFeatureAndAssociatedChildren( mFeatureLayerPair.layer(), mFeatureLayerPair.feature().id() );
+  }
   else
   {
-    isDeleted = mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id() );
-    rv = commit();
+    QgsVectorLayer::DeleteContext ctx( true, QgsProject::instance() );
+    const bool deleted = mFeatureLayerPair.layer()->deleteFeature( mFeatureLayerPair.feature().id(), &ctx );
+    const QList<QgsVectorLayer *> layers = FeaturesUtils::getLayers( mFeatureLayerPair.layer(), ctx );
+
+    if ( deleted )
+    {
+      rv = FeaturesUtils::commitLayers( layers );
+    }
+    else
+    {
+      for ( QgsVectorLayer *layer : layers )
+      {
+        layer->rollBack();
+      }
+      rv = false;
+    }
   }
 
-  if ( !isDeleted || !rv )
+  if ( !rv )
   {
     CoreUtils::log( QStringLiteral( "Attribute Controller" ), QStringLiteral( "Cannot delete feature" ) );
     emit commitFailed();
@@ -1232,6 +1251,16 @@ bool AttributeController::deleteFeature()
   }
 
   return rv;
+}
+
+bool AttributeController::hasCompositionChildren() const
+{
+  QgsVectorLayer *layer = mFeatureLayerPair.layer();
+  if ( !layer || !InputUtils::isFeatureIdValid( mFeatureLayerPair.feature().id() ) )
+    return false;
+
+  QgsVectorLayerUtils::QgsDuplicateFeatureContext ctx;
+  return QgsVectorLayerUtils::impactsCascadeFeatures( layer, { mFeatureLayerPair.feature().id() }, QgsProject::instance(), ctx, QgsVectorLayerUtils::IgnoreAuxiliaryLayers );
 }
 
 bool AttributeController::rollback()

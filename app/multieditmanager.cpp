@@ -14,9 +14,13 @@
 #include "qgsmemoryproviderutils.h"
 #include "qgsexpressioncontextutils.h"
 #include "qgsvectorlayerjoininfo.h"
+#include "qgsvectorlayerutils.h"
 #include "qgsauxiliarystorage.h"
+#include "qgsvectorlayer.h"
+#include "qgsproject.h"
 #include "qgis.h"
 #include "coreutils.h"
+#include "featuresutils.h"
 
 
 MultiEditManager::MultiEditManager( QObject *parent )
@@ -158,12 +162,7 @@ void MultiEditManager::deleteSelectedFeatures()
   if ( !mModel || mModel->count() == 0 || !mLayer )
     return;
 
-  QgsFeatureIds fids;
-  fids.reserve( mModel->rowCount() );
-  for ( int i = 0; i < mModel->rowCount(); ++i )
-  {
-    fids.insert( mModel->data( mModel->index( i, 0 ), FeaturesModel::FeatureId ).value<QgsFeatureId>() );
-  }
+  const QgsFeatureIds fids = selectedFeatureIds();
 
   if ( fids.isEmpty() )
   {
@@ -176,15 +175,49 @@ void MultiEditManager::deleteSelectedFeatures()
     return;
   }
 
-  const bool success = mLayer->deleteFeatures( fids );
-  if ( success )
+  QgsVectorLayer::DeleteContext ctx( true, QgsProject::instance() );
+  const bool deleted = mLayer->deleteFeatures( fids, &ctx );
+  const QList<QgsVectorLayer *> layers = FeaturesUtils::getLayers( mLayer, ctx );
+
+  if ( !deleted )
+  {
+    for ( QgsVectorLayer *layer : layers )
+    {
+      layer->rollBack();
+    }
+    CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Could not delete selected features from %1" ).arg( mLayer->name() ) );
+    return;
+  }
+
+  if ( FeaturesUtils::commitLayers( layers ) )
   {
     mModel->populate( {} );
-    // commit the changes to stop editing the layer
-    mLayer->commitChanges();
-    mLayer->triggerRepaint();
     CoreUtils::log( QStringLiteral( "Multi Edit Manager" ), QStringLiteral( "Deleted %1 features from %2" ).arg( fids.size() ).arg( mLayer->name() ) );
   }
+}
+
+bool MultiEditManager::selectedFeaturesHaveCompositionChildren() const
+{
+  if ( !mModel || !mLayer )
+    return false;
+
+  const QgsFeatureIds fids = selectedFeatureIds();
+  if ( fids.isEmpty() )
+    return false;
+
+  QgsVectorLayerUtils::QgsDuplicateFeatureContext ctx;
+  return QgsVectorLayerUtils::impactsCascadeFeatures( mLayer, fids, QgsProject::instance(), ctx, QgsVectorLayerUtils::IgnoreAuxiliaryLayers );
+}
+
+QgsFeatureIds MultiEditManager::selectedFeatureIds() const
+{
+  QgsFeatureIds fids;
+  fids.reserve( mModel->rowCount() );
+  for ( int i = 0; i < mModel->rowCount(); ++i )
+  {
+    fids.insert( mModel->data( mModel->index( i, 0 ), FeaturesModel::FeatureId ).value<QgsFeatureId>() );
+  }
+  return fids;
 }
 
 void MultiEditManager::createTemporaryLayer()
