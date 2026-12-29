@@ -13,6 +13,27 @@
 
 NmeaParser::NmeaParser() : QgsNmeaConnection( new QBuffer() )
 {
+  // emitted synchronously from processStringBuffer() right after each sentence is processed
+  QObject::connect( this, &QgsGpsConnection::nmeaSentenceReceived, this, &NmeaParser::onSentenceProcessed );
+}
+
+void NmeaParser::onSentenceProcessed( const QString &sentence )
+{
+  Q_UNUSED( sentence )
+
+  const bool satInfoComplete = mLastGPSInformation.satInfoComplete;
+
+  // QgsNmeaConnection sets satInfoComplete to false on GSA (when clearing satellites) and GSV and back to true
+  // on the next other sentence, so the satellites are complete when it changes from false to true.
+  // Empty list means a second without GSV (only cleared by GSA), keep the previous satellites in that case.
+  if ( !mLastSatInfoComplete && satInfoComplete && !mLastGPSInformation.satellitesInView.isEmpty() )
+  {
+    mCompleteSatellitesInView = mLastGPSInformation.satellitesInView;
+    mHasCompleteSatellitesInView = true;
+    mCompleteSatellitesInViewTimer.start();
+  }
+
+  mLastSatInfoComplete = satInfoComplete;
 }
 
 QgsGpsInformation NmeaParser::parseNmeaString( const QString &nmeaString )
@@ -46,5 +67,17 @@ QgsGpsInformation NmeaParser::parseNmeaString( const QString &nmeaString )
     }
   }
 
-  return mLastGPSInformation;
+  if ( mHasCompleteSatellitesInView && mCompleteSatellitesInViewTimer.hasExpired( SATELLITES_IN_VIEW_TIMEOUT_MS ) )
+  {
+    // receiver stopped sending (complete) GSV bursts, do not show outdated satellites
+    mCompleteSatellitesInView.clear();
+    mHasCompleteSatellitesInView = false;
+  }
+
+  QgsGpsInformation info = mLastGPSInformation;
+  if ( mHasCompleteSatellitesInView )
+  {
+    info.satellitesInView = mCompleteSatellitesInView;
+  }
+  return info;
 }

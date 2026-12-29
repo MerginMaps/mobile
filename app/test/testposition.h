@@ -48,6 +48,7 @@ class TestPosition: public QObject
     void testPositionTransformerSimulatedPosition();
 
     void testNmeaParserSplitSentences();
+    void testNmeaParserSatellitesInView();
 
 #if WITH_TRIMBLE_PROVIDERS
     void testTrimbleMessageParser();
