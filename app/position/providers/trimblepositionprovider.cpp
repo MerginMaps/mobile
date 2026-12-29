@@ -234,10 +234,18 @@ GeoPosition TrimblePositionProvider::parseLocationMessage( const QString &json )
     pos.vacc = obj.value( QStringLiteral( "vrms" ) ).toDouble( std::numeric_limits<double>::quiet_NaN() );
 
   if ( obj.contains( QStringLiteral( "totalSatInUse" ) ) && !obj.value( QStringLiteral( "totalSatInUse" ) ).isNull() )
+  {
     pos.satellitesUsed = obj.value( QStringLiteral( "totalSatInUse" ) ).toInt( -1 );
+    pos.satInfoComplete = true;
+  }
+
 
   if ( obj.contains( QStringLiteral( "totalSatInView" ) ) && !obj.value( QStringLiteral( "totalSatInView" ) ).isNull() )
+  {
     pos.satellitesVisible = obj.value( QStringLiteral( "totalSatInView" ) ).toInt( -1 );
+    pos.satInfoComplete = true;
+  }
+
 
   if ( obj.contains( QStringLiteral( "utcTimeStamp" ) ) && !obj.value( QStringLiteral( "utcTimeStamp" ) ).isNull() )
     pos.utcDateTime = obj.value( QStringLiteral( "utcTimeStamp" ) ).toVariant().toDateTime();
@@ -323,7 +331,7 @@ void TrimblePositionProvider::onRegistrationFailed( const QString &reason )
 {
   mRegistrationInProgress = false;
   setState( reason, State::NoConnection );
-  emit positionChanged( GeoPosition() );
+  emit positionChanged( GeoPosition::empty() );
 }
 
 void TrimblePositionProvider::connectWebSocket( const int port )
@@ -391,13 +399,13 @@ void TrimblePositionProvider::onSocketError( const QAbstractSocket::SocketError 
   Q_UNUSED( error )
   setState( tr( "Disconnected" ), State::NoConnection );
   CoreUtils::log( QStringLiteral( "TrimblePositionProvider" ), QStringLiteral( "Socket error occurred: %1" ).arg( mPositionSocket->errorString() ) );
-  emit positionChanged( GeoPosition() );
+  emit positionChanged( GeoPosition::empty() );
 }
 
 void TrimblePositionProvider::onSocketDisconnected()
 {
   setState( tr( "Disconnected" ), State::NoConnection );
-  emit positionChanged( GeoPosition() );
+  emit positionChanged( GeoPosition::empty() );
 }
 
 void TrimblePositionProvider::openAntennaHeightPage()

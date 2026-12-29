@@ -260,6 +260,7 @@ void InternalPositionProvider::parseVisibleSatellitesUpdate( const QList<QGeoSat
   if ( mLastPosition.satellitesVisible != visibleSatellites )
   {
     mLastPosition.satellitesVisible = visibleSatellites;
+    mLastPosition.satInfoComplete = true;
     emit positionChanged( mLastPosition );
   }
 }
@@ -271,6 +272,7 @@ void InternalPositionProvider::parseUsedSatellitesUpdate( const QList<QGeoSatell
   if ( mLastPosition.satellitesUsed != usedSatellites )
   {
     mLastPosition.satellitesUsed = usedSatellites;
+    mLastPosition.satInfoComplete = true;
     emit positionChanged( mLastPosition );
   }
 }

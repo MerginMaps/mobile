@@ -42,7 +42,7 @@ NetworkPositionProvider::NetworkPositionProvider( const QString &addr, const QSt
     setState( tr( "No connection" ), State::NoConnection );
     startReconnectTimer();
     // let's also invalidate current position since we no longer have connection
-    emit positionChanged( GeoPosition() );
+    emit positionChanged( GeoPosition::empty() );
   } );
 
   NetworkPositionProvider::startUpdates();
@@ -181,7 +181,7 @@ void NetworkPositionProvider::socketStateChanged( const QAbstractSocket::SocketS
       setState( tr( "No connection" ), State::NoConnection );
       startReconnectTimer();
       // let's also invalidate current position since we no longer have connection
-      emit positionChanged( GeoPosition() );
+      emit positionChanged( GeoPosition::empty() );
     }
   }
 }

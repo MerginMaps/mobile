@@ -221,7 +221,7 @@ void TestPosition::testBluetoothProviderPosition()
   QCOMPARE( positionKit->fix(), "GPS fix, no correction data" );
 
   // let's invalidate previous data
-  emit btProvider->positionChanged( GeoPosition() );
+  emit btProvider->positionChanged( GeoPosition::empty() );
 
   // full file contains position, accuracy, fix, speed, hdop and similar
   QString fullNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_full.txt";

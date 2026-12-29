@@ -112,6 +112,7 @@ void SimulatedPositionProvider::generateRadiusPosition()
 
   position.satellitesUsed = ( *mGenerator )() % 30;
   position.satellitesVisible = ( *mGenerator )() % 30;
+  position.satInfoComplete = true;
 
   position.speed = ( *mGenerator )() % 50 - ( ( ( *mGenerator )() % 10 ) / 10. ); // e.g. 45 - 3 / 10 = 44.7 (km/h)
 
@@ -134,6 +135,7 @@ void SimulatedPositionProvider::generateConstantPosition()
   position.hacc = ( *mGenerator )() % 20;
   position.satellitesUsed = ( *mGenerator )() % 30;
   position.satellitesVisible = ( *mGenerator )() % 30;
+  position.satInfoComplete = true;
   position.speed = ( *mGenerator )() % 50 - ( ( ( *mGenerator )() % 10 ) / 10. );
 
   emit positionChanged( position );

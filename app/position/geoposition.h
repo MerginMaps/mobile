@@ -34,6 +34,9 @@ class GeoPosition : public QgsGpsInformation
     // copies all data from QgsGpsInformation other and updates satellitesVisible
     static GeoPosition fromQgsGpsInformation( const QgsGpsInformation &other );
 
+    // returns empty GeoPosition with satInfoComplete turned to true, so PositionKit clears current satellite info as well
+    static GeoPosition empty();
+
     bool hasValidPosition() const;
 
     QString parseFixStatus() const;

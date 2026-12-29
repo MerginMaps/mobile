@@ -23,6 +23,13 @@ GeoPosition::GeoPosition() : QgsGpsInformation()
   satellitesUsed = -1;
 }
 
+GeoPosition GeoPosition::empty()
+{
+  GeoPosition position;
+  position.satInfoComplete = true;
+  return position;
+}
+
 GeoPosition GeoPosition::fromQgsGpsInformation( const QgsGpsInformation &other )
 {
   GeoPosition out;
