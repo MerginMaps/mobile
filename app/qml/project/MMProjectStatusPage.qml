@@ -67,6 +67,8 @@ MMComponents.MMPage {
 
         Text {
           /* A/ "Pending Changes" or B/ File name */
+          objectName: "sectionTitle_" + section
+
           anchors.fill: parent
           text: section
           horizontalAlignment: Text.AlignLeft
@@ -95,6 +97,7 @@ MMComponents.MMPage {
         /* B/ Per-File changes part */
         ColumnLayout {
           id: row
+          objectName: "layerChanges_" + itemText
 
           visible: fileStatus === MM.MerginProjectStatusModel.Changelog
           width: parent.width
@@ -116,6 +119,7 @@ MMComponents.MMPage {
           MMProjectComponents.MMProjectStatusItem {
             /* Added rows for table */
             id: addedItem
+            objectName: "addedChanges"
 
             width: delegateItem.width
             count: inserts
@@ -126,6 +130,7 @@ MMComponents.MMPage {
           MMProjectComponents.MMProjectStatusItem {
             /* Edited rows for table */
             id: editedItem
+            objectName: "editedChanges"
             width: delegateItem.width
             count: updates
             visible: updates > 0
@@ -135,6 +140,7 @@ MMComponents.MMPage {
           MMProjectComponents.MMProjectStatusItem {
             /* Deleted rows for table */
             id: deletedItem
+            objectName: "deletedChanges"
 
             width: delegateItem.width
             count: deletes

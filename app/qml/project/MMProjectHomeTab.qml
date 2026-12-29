@@ -72,6 +72,7 @@ Item {
 
   MMInfoBox {
     id: noWorkspaceBanner
+    objectName: "noWorkspaceBanner"
 
     visible: false // Set from parent
     width: root.width - 2 * root.hPadding
