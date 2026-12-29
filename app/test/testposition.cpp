@@ -24,6 +24,7 @@
 #endif
 
 #include "position/providers/internalpositionprovider.h"
+#include "position/providers/nmeaparser.h"
 #include "position/providers/positionprovidersmodel.h"
 #include "position/mapposition.h"
 
@@ -220,7 +221,7 @@ void TestPosition::testBluetoothProviderPosition()
   QCOMPARE( positionKit->fix(), "GPS fix, no correction data" );
 
   // let's invalidate previous data
-  emit btProvider->positionChanged( GeoPosition() );
+  emit btProvider->positionChanged( GeoPosition::empty() );
 
   // full file contains position, accuracy, fix, speed, hdop and similar
   QString fullNmeaPositionFilePath = TestUtils::testDataDir() + "/position/nmea_petrzalka_full.txt";
@@ -768,6 +769,70 @@ void TestPosition::testPositionTransformerInternalDesktopPosition()
 
   GeoPosition newPosition = positionTransformer.processInternalDesktopPosition( geoPosition );
   QVERIFY( qgsDoubleNear( newPosition.elevation, 171.3 ) );
+}
+
+void TestPosition::testNmeaParserSplitSentences()
+{
+  // devices can send the sentence and its "\r\n" terminator in separate chunks
+  NmeaParser parser;
+
+  QgsGpsInformation info = parser.parseNmeaString( QStringLiteral( "$GPGGA,144412.00,4542.83079247,N,07337.12883166,W,1,34,0.4,-3.002,M,-32.4420,M,,*4B" ) );
+  QCOMPARE( info.latitude, 0.0 ); // not terminated yet
+
+  info = parser.parseNmeaString( QStringLiteral( "\r\n" ) );
+  QVERIFY( qgsDoubleNear( info.latitude, 45.7138, 0.0001 ) );
+
+  info = parser.parseNmeaString( QStringLiteral( "$GLGSV,2,1,08,69,32,042,50,70,74,332,51,71,26,244,46,78,09,022,47,2*78" ) );
+  QCOMPARE( info.satellitesInView.size(), 0 );
+  info = parser.parseNmeaString( QStringLiteral( "\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 4 );
+
+  // sentence split in the middle
+  info = parser.parseNmeaString( QStringLiteral( "$GLGSV,2,2,08,79,10,071,45,84,30,16" ) );
+  QCOMPARE( info.satellitesInView.size(), 4 );
+  info = parser.parseNmeaString( QStringLiteral( "5,48,85,70,208,50,86,30,323,45,2*71\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 8 );
+
+  // empty lines between sentences must not stop the processing
+  info = parser.parseNmeaString( QStringLiteral( "\r\n$GAGSV,3,1,09,03,55,199,41,05,62,066,40,08,06,215,,09,13,044,31,3*7F\r\n\r\n"
+                                 "$GAGSV,3,2,09,13,05,311,,15,57,308,41,32,28,209,37,34,66,137,42,3*73\r\n" ) );
+  QCOMPARE( info.satellitesInView.size(), 16 );
+}
+
+void TestPosition::testNmeaParserSatellitesInView()
+{
+  // QgsNmeaConnection clears satellites in view on every GSA, NmeaParser keeps the last complete list
+  const QString gga = QStringLiteral( "$GPGGA,144412.00,4542.83079247,N,07337.12883166,W,1,34,0.4,-3.002,M,-32.4420,M,,*4B\r\n" );
+  const QString gsa = QStringLiteral( "$GNGSA,A,3,69,70,71,78,79,85,86,,,,,,0.7,0.4,0.6,2*3B\r\n" );
+  const QString gst = QStringLiteral( "$GPGST,144412.00,2.000,0.695,0.486,328.491,0.645,0.551,1.100*50\r\n" );
+  const QString glgsv1 = QStringLiteral( "$GLGSV,2,1,08,69,32,042,50,70,74,332,51,71,26,244,46,78,09,022,47,2*78\r\n" );
+  const QString glgsv2 = QStringLiteral( "$GLGSV,2,2,08,79,10,071,45,84,30,165,48,85,70,208,50,86,30,323,45,2*71\r\n" );
+  const QString gagsv1 = QStringLiteral( "$GAGSV,3,1,09,03,55,199,41,05,62,066,40,08,06,215,,09,13,044,31,3*7F\r\n" );
+  const QString gagsv2 = QStringLiteral( "$GAGSV,3,2,09,13,05,311,,15,57,308,41,32,28,209,37,34,66,137,42,3*73\r\n" );
+  const QString gagsv3 = QStringLiteral( "$GAGSV,3,3,09,36,14,132,,,,,,,,,,,,,,3*4E\r\n" );
+
+  NmeaParser parser;
+
+  // complete burst, satellites are taken once the first sentence after the burst arrives
+  QgsGpsInformation info = parser.parseNmeaString( gga + gsa + glgsv1 + glgsv2 + gagsv1 + gagsv2 + gagsv3 + gst );
+  QCOMPARE( info.satellitesInView.size(), 17 );
+  QVERIFY( info.satInfoComplete );
+
+  // second without GSV, QgsNmeaConnection clears the satellites on GSA but the last complete burst is kept
+  info = parser.parseNmeaString( gga );
+  info = parser.parseNmeaString( gsa );
+  QCOMPARE( info.satellitesInView.size(), 17 );
+  info = parser.parseNmeaString( gst );
+  QCOMPARE( info.satellitesInView.size(), 17 );
+  QVERIFY( info.satInfoComplete );
+
+  // during the next burst the previous complete one is still reported
+  info = parser.parseNmeaString( gga + gsa + glgsv1 );
+  QCOMPARE( info.satellitesInView.size(), 17 );
+
+  // new complete burst replaces the previous one
+  info = parser.parseNmeaString( glgsv2 + gst );
+  QCOMPARE( info.satellitesInView.size(), 8 );
 }
 
 void TestPosition::testPositionTransformerNetworkPosition()

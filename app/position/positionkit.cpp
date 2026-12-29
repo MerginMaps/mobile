@@ -120,7 +120,7 @@ void PositionKit::setPositionProvider( AbstractPositionProvider *provider )
   emit positionProviderNameChanged();
 
   // reset last position data
-  parsePositionUpdate( GeoPosition() );
+  parsePositionUpdate( GeoPosition::empty() );
 }
 
 QString PositionKit::positionProviderName() const
@@ -362,14 +362,14 @@ void PositionKit::parsePositionUpdate( const GeoPosition &newPosition )
     hasAnythingChanged = true;
   }
 
-  if ( newPosition.satellitesVisible != mPosition.satellitesVisible )
+  if ( newPosition.satInfoComplete && newPosition.satellitesVisible != mPosition.satellitesVisible )
   {
     mPosition.satellitesVisible = newPosition.satellitesVisible;
     emit satellitesVisibleChanged( mPosition.satellitesVisible );
     hasAnythingChanged = true;
   }
 
-  if ( newPosition.satellitesUsed != mPosition.satellitesUsed )
+  if ( newPosition.satInfoComplete && newPosition.satellitesUsed != mPosition.satellitesUsed )
   {
     mPosition.satellitesUsed = newPosition.satellitesUsed;
     emit satellitesUsedChanged( mPosition.satellitesUsed );

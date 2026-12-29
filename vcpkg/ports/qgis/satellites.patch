@@ -1,0 +1,13 @@
+diff --git a/src/core/gps/qgsnmeaconnection.cpp b/src/core/gps/qgsnmeaconnection.cpp
+index 3557ee210ce..b9380b4d125 100644
+--- a/src/core/gps/qgsnmeaconnection.cpp
++++ b/src/core/gps/qgsnmeaconnection.cpp
+@@ -452,7 +452,7 @@ void QgsNmeaConnection::processGsvSentence( const char *data, int len )
+         for ( int i = 0; i < mLastGPSInformation.satellitesInView.size(); ++i )
+         {
+           QgsSatelliteInfo &existingSatInView = mLastGPSInformation.satellitesInView[i];
+-          if ( existingSatInView.id == currentSatellite.id )
++          if ( existingSatInView.id == currentSatellite.id && existingSatInView.constellation() == satelliteInfo.constellation() )
+           {
+             idAlreadyPresent = true;
+             // Signal averaging

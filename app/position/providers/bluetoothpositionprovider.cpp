@@ -165,7 +165,7 @@ void BluetoothPositionProvider::handleLostConnection()
   }
 
   // let's also invalidate current position since we no longer have connection
-  emit positionChanged( GeoPosition() );
+  emit positionChanged( GeoPosition::empty() );
 }
 
 void BluetoothPositionProvider::socketStateChanged( QBluetoothSocket::SocketState state )

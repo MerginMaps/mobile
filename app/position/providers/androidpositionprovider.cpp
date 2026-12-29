@@ -131,6 +131,7 @@ void jniOnPositionUpdated( JNIEnv *env, jclass clazz, jint instanceId, jobject l
 
     pos.satellitesVisible = satellitesCount;
     pos.satellitesUsed = satellitesUsed;
+    pos.satInfoComplete = true;
   }
 
   QMetaObject::invokeMethod( inst, "positionChanged",

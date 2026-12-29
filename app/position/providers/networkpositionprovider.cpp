@@ -8,9 +8,11 @@
  ***************************************************************************/
 
 #include "networkpositionprovider.h"
+#include "coreutils.h"
 
 #include <QApplication>
 #include <QNetworkDatagram>
+#include <qobject.h>
 
 constexpr int ONE_SECOND_MS = 1000;
 
@@ -40,7 +42,7 @@ NetworkPositionProvider::NetworkPositionProvider( const QString &addr, const QSt
     setState( tr( "No connection" ), State::NoConnection );
     startReconnectTimer();
     // let's also invalidate current position since we no longer have connection
-    emit positionChanged( GeoPosition() );
+    emit positionChanged( GeoPosition::empty() );
   } );
 
   NetworkPositionProvider::startUpdates();
@@ -112,8 +114,11 @@ void NetworkPositionProvider::positionUpdateReceived()
       peerPort = datagram.senderPort();
       const QByteArray rawNmeaData = datagram.data();
       const QString nmeaData( rawNmeaData );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Received NMEA message: %1" ).arg( nmeaData ) );
       const QgsGpsInformation gpsInfo = mNmeaParser.parseNmeaString( nmeaData );
       GeoPosition transformedPosition = mPositionTransformer->processNetworkPosition( GeoPosition::fromQgsGpsInformation( gpsInfo ) );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites visible: %1" ).arg( QString::number( transformedPosition.satellitesVisible ) ) );
+      CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites used: %1" ).arg( QString::number( transformedPosition.satellitesUsed ) ) );
 
       emit positionChanged( transformedPosition );
     }
@@ -134,7 +139,7 @@ void NetworkPositionProvider::positionUpdateReceived()
 
   const QByteArray rawNmeaData = socket->readAll();
 
-  if ( rawNmeaData.isEmpty() || !rawNmeaData.contains( '$' ) )
+  if ( rawNmeaData.isEmpty() )
   {
     return;
   }
@@ -144,8 +149,11 @@ void NetworkPositionProvider::positionUpdateReceived()
   setState( tr( "Connected" ), State::Connected );
 
   const QString nmeaData( rawNmeaData );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Received NMEA message: %1" ).arg( nmeaData ) );
   const QgsGpsInformation gpsInfo = mNmeaParser.parseNmeaString( nmeaData );
   GeoPosition transformedPosition = mPositionTransformer->processNetworkPosition( GeoPosition::fromQgsGpsInformation( gpsInfo ) );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites visible: %1" ).arg( QString::number( transformedPosition.satellitesVisible ) ) );
+  CoreUtils::log( QStringLiteral( "Network provider" ), QStringLiteral( "Sattelites used: %1" ).arg( QString::number( transformedPosition.satellitesUsed ) ) );
 
   emit positionChanged( transformedPosition );
 }
@@ -173,7 +181,7 @@ void NetworkPositionProvider::socketStateChanged( const QAbstractSocket::SocketS
       setState( tr( "No connection" ), State::NoConnection );
       startReconnectTimer();
       // let's also invalidate current position since we no longer have connection
-      emit positionChanged( GeoPosition() );
+      emit positionChanged( GeoPosition::empty() );
     }
   }
 }
