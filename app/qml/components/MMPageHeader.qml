@@ -68,6 +68,7 @@ Rectangle {
 
   MMRoundButton {
     id: backBtn
+    objectName: "backButton"
 
     x: __style.pageMargins + __style.safeAreaLeft
     y: ( root.baseHeaderHeight / 2 - height / 2 ) + root.topSpacing

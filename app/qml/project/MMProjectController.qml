@@ -246,6 +246,8 @@ Item {
         }
 
         MouseArea {
+          objectName: "accountButton"
+
           anchors {
             fill: parent
             margins: -__style.margin12

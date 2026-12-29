@@ -87,6 +87,7 @@ MMPage {
 
         MMTextInput {
           id: workspaceName
+          objectName: "workspaceNameInput"
 
           width: parent.width
           title: qsTr( "Workspace name" )
@@ -117,6 +118,7 @@ MMPage {
 
     MMButton {
       id: createButton
+      objectName: "createWorkspaceButton"
 
       anchors.bottom: safeAreaSpacer.top
       anchors.bottomMargin: __style.margin8

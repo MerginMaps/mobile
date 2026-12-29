@@ -47,6 +47,8 @@ Rectangle {
     }
 
     MMRoundButton {
+      objectName: "rejectInvitationButton"
+
       Layout.fillHeight: true
       Layout.preferredWidth: height
 
@@ -59,6 +61,7 @@ Rectangle {
     }
 
     MMRoundButton {
+      objectName: "acceptInvitationButton"
 
       Layout.fillHeight: true
       Layout.preferredWidth: height

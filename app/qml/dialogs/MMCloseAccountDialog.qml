@@ -54,6 +54,7 @@ MMDrawer {
 
       MMTextInput {
         id: usernameInput
+        objectName: "closeAccountUsernameInput"
 
         width: parent.width
         textFieldBackground.color: __style.lightGreenColor
@@ -84,6 +85,7 @@ MMDrawer {
           width: ( parent.width - parent.spacing ) / 2
           type: MMButton.Types.Secondary
 
+          objectName: "closeAccountCancelButton"
           text: qsTr( "No" )
 
           onClicked: close()
@@ -92,6 +94,7 @@ MMDrawer {
         MMButton {
           width: ( parent.width - parent.spacing ) / 2
 
+          objectName: "closeAccountConfirmButton"
           text: qsTr( "Yes" )
 
           fontColor: __style.grapeColor

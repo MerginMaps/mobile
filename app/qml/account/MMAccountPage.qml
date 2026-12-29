@@ -194,6 +194,7 @@ MMPage {
         Layout.preferredHeight: height
         Layout.topMargin: __style.margin20
 
+        objectName: "closeAccountButton"
         title: qsTr("Close account")
         desc: qsTr("This will delete all your data")
         iconSource: __style.closeAccountIcon

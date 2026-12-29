@@ -148,6 +148,8 @@ Control {
         }
 
         MMRoundButton {
+          objectName: "projectActionButton"
+
           iconSource: root.state === "OnServer" ? __style.downloadIcon : __style.moreVerticalIcon
           bgndColor: root.projectIsOpened ? __style.polarColor : __style.lightGreenColor
 
