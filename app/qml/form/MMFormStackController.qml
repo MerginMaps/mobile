@@ -160,7 +160,10 @@ Item {
     let props = {
       featureLayerPair: linkedFeature,
       formState: "readOnly",
-      panelState: "form"
+      panelState: "form",
+      // only the top form is interactive, so it is the one opening the feature,
+      // AttributeController uses it as parent only if the feature references it
+      parentController: formsStack.currentItem?.controller
     }
 
     let latest = formsStack.push( formComponent, props )

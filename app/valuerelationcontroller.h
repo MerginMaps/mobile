@@ -72,8 +72,13 @@ class ValueRelationController : public QObject
      */
     Q_INVOKABLE void lookupDisplayTextOnValueChanged( const QString &currentValue );
 
-
-    Q_INVOKABLE void lookupDisplayTextOnHotreload( const QString &currentValue, const QgsFeature &feature );
+    /**
+     * Re-runs the lookup with FilterExpression evaluated against \a feature (form scope)
+     * and \a parentFeature (parent form scope). Emits invalidateSelection() when the value
+     * no longer passes the filter. Does nothing when the filter needs a parent form but
+     * \a parentFeature is invalid.
+     */
+    Q_INVOKABLE void lookupDisplayTextOnHotreload( const QString &currentValue, const QgsFeature &feature, const QgsFeature &parentFeature = QgsFeature() );
 
     QVariantMap config() const;
     void setConfig( const QVariantMap &newConfig );
@@ -98,7 +103,7 @@ class ValueRelationController : public QObject
     void onLookupFinished();
 
   private:
-    void lookupDisplayTextAsync( const QString &currentValue, bool useFilterExpression = false, const QgsFeature &feature = QgsFeature() );
+    void lookupDisplayTextAsync( const QString &currentValue, bool useFilterExpression = false, const QgsFeature &feature = QgsFeature(), const QgsFeature &parentFeature = QgsFeature() );
     void setDisplayText( const QString &newDisplayText );
 
     void setup();

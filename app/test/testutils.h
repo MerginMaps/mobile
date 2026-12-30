@@ -65,6 +65,14 @@ namespace TestUtils
   QgsVectorLayer *createVROrderingLayer();
 
   /**
+   * Creates an in-memory no-geometry lookup layer for filter expression tests.
+   * Fields: key (integer), label (string), category (integer).
+   *   key=1 label="Cat1-A" category=1, key=2 label="Cat1-B" category=1
+   *   key=3 label="Cat2-A" category=2, key=4 label="Cat2-B" category=2
+   */
+  QgsVectorLayer *createVRCategoryLayer();
+
+  /**
    * Generates files and folders in rootPath based on json structure.
    * \param structure is a json instance, each object is considered as folder. Each folder can have a key named "files"
    * which is an array of files to be created.

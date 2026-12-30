@@ -102,6 +102,7 @@ MMFormComboboxBaseEditor {
 
         config: root._fieldConfig
         pair: root._fieldController.featureLayerPair
+        parentPair: root._fieldController.parentFeatureLayerPair
 
         // We show search for lists with more then 8 features.
         // We need to intentionally break the binding here because "count" changes
@@ -175,7 +176,7 @@ MMFormComboboxBaseEditor {
   {
     if ( !root._fieldHasMixedValues )
     {
-      _controller.lookupDisplayTextOnHotreload( root._fieldValue, root._fieldController.featureLayerPair.feature )
+      _controller.lookupDisplayTextOnHotreload( root._fieldValue, root._fieldController.featureLayerPair.feature, root._fieldController.parentFeatureLayerPair.feature )
     }
   }
 

@@ -19,6 +19,8 @@
 #include "qgsapplication.h"
 #include "qgsvectorlayer.h"
 #include "qgsproject.h"
+#include "qgsdefaultvalue.h"
+#include "qgsrelationmanager.h"
 
 #include "attributecontroller.h"
 #include "attributetabproxymodel.h"
@@ -1572,6 +1574,136 @@ void TestAttributeController::testPrefillRelationReferenceField()
   // compare that the rawValue is updated after setting the linked relation
   QVERIFY( fkItem );
   QCOMPARE( fkItem->rawValue(), parentFeature.attribute( QStringLiteral( "fid" ) ) );
+}
+
+void TestAttributeController::testDefaultValueWithParentFormScope()
+{
+  /* Test project: project_relations
+   * |Layer Main|    has many      |Layer Sub|     has many      |Layer Subsub|
+   */
+  QString projectDir = TestUtils::testDataDir() + "/project_relations";
+  QVERIFY( QgsProject::instance()->read( projectDir + "/proj.qgz" ) );
+
+  QgsVectorLayer *mainLayer = qobject_cast<QgsVectorLayer *>( QgsProject::instance()->mapLayersByName( QStringLiteral( "main" ) ).at( 0 ) );
+  QgsVectorLayer *subLayer = qobject_cast<QgsVectorLayer *>( QgsProject::instance()->mapLayersByName( QStringLiteral( "sub" ) ).at( 0 ) );
+  QVERIFY( mainLayer && mainLayer->isValid() );
+  QVERIFY( subLayer && subLayer->isValid() );
+
+  const QgsRelation mainSubRelation = QgsProject::instance()->relationManager()->relation( QStringLiteral( "sub_c0a8dd_mainFK_main_2ceda_pk" ) );
+  QVERIFY( mainSubRelation.isValid() );
+
+  const int nameIndex = subLayer->fields().lookupField( QStringLiteral( "Name" ) );
+  subLayer->setDefaultValueDefinition( nameIndex, QgsDefaultValue( QStringLiteral( "current_parent_value('Name')" ) ) );
+
+  AttributeController parentController;
+  parentController.setFeatureLayerPair( FeatureLayerPair( mainLayer->getFeature( 1 ), mainLayer ) );
+
+  // new child feature, the relation and parent are assigned after the feature same as in the form
+  QgsFeature childFeature( subLayer->fields() );
+  childFeature.setValid( true );
+
+  AttributeController childController;
+  childController.setFeatureLayerPair( FeatureLayerPair( childFeature, subLayer ) );
+  childController.setLinkedRelation( mainSubRelation );
+  childController.setParentController( &parentController );
+
+  QCOMPARE( childController.featureLayerPair().feature().attribute( QStringLiteral( "Name" ) ).toString(), QStringLiteral( "First" ) );
+
+  // existing child feature, assigning the parent must not overwrite its stored value with the default
+  AttributeController existingChildController;
+  existingChildController.setFeatureLayerPair( FeatureLayerPair( subLayer->getFeature( 9 ), subLayer ) );
+  existingChildController.setParentController( &parentController );
+
+  QCOMPARE( existingChildController.featureLayerPair().feature().attribute( QStringLiteral( "Name" ) ).toString(), QStringLiteral( "SubFirst" ) );
+}
+
+void TestAttributeController::testParentFeatureLayerPair()
+{
+  /* Test project: project_relations
+   * |Layer Main|    has many      |Layer Sub|     has many      |Layer Subsub|
+   * Existing children get the form they were opened from as parent controller,
+   * it is used as parent only if the child references it
+   */
+  QString projectDir = TestUtils::testDataDir() + "/project_relations";
+  QVERIFY( QgsProject::instance()->read( projectDir + "/proj.qgz" ) );
+
+  QgsVectorLayer *mainLayer = qobject_cast<QgsVectorLayer *>( QgsProject::instance()->mapLayersByName( QStringLiteral( "main" ) ).at( 0 ) );
+  QgsVectorLayer *subLayer = qobject_cast<QgsVectorLayer *>( QgsProject::instance()->mapLayersByName( QStringLiteral( "sub" ) ).at( 0 ) );
+  QVERIFY( mainLayer && mainLayer->isValid() );
+  QVERIFY( subLayer && subLayer->isValid() );
+
+  subLayer->addExpressionField( QStringLiteral( "current_parent_value('Name')" ), QgsField( QStringLiteral( "parentName" ), QMetaType::Type::QString ) );
+
+  const QgsFeature mainFeature = mainLayer->getFeature( 1 );
+  const QgsFeature subFeature = subLayer->getFeature( 9 );
+  QVERIFY( mainFeature.isValid() );
+  QVERIFY( subFeature.isValid() );
+
+  AttributeController mainController;
+  mainController.setFeatureLayerPair( FeatureLayerPair( mainFeature, mainLayer ) );
+
+  // no parent controller, e.g. child opened from the map
+  {
+    AttributeController controller;
+    controller.setFeatureLayerPair( FeatureLayerPair( subFeature, subLayer ) );
+
+    QVERIFY( !controller.parentFeatureLayerPair().layer() );
+  }
+
+  // existing child opened from its parent
+  {
+    AttributeController controller;
+    controller.setFeatureLayerPair( FeatureLayerPair( subFeature, subLayer ) );
+    controller.setParentController( &mainController );
+
+    QCOMPARE( controller.parentFeatureLayerPair().layer(), mainLayer );
+    QCOMPARE( controller.featureLayerPair().feature().attribute( QStringLiteral( "parentName" ) ).toString(), QStringLiteral( "First" ) );
+  }
+
+  // existing child opened from a feature it does not reference
+  {
+    QgsFeature otherMainFeature( mainLayer->fields() );
+    otherMainFeature.setAttribute( QStringLiteral( "pk" ), QStringLiteral( "{00000000-0000-0000-0000-000000000000}" ) );
+    otherMainFeature.setValid( true );
+
+    AttributeController otherMainController;
+    otherMainController.setFeatureLayerPair( FeatureLayerPair( otherMainFeature, mainLayer ) );
+
+    AttributeController controller;
+    controller.setFeatureLayerPair( FeatureLayerPair( subFeature, subLayer ) );
+    controller.setParentController( &otherMainController );
+
+    QVERIFY( !controller.parentFeatureLayerPair().layer() );
+  }
+
+  // parent opened from its child via relation reference
+  {
+    AttributeController subController;
+    subController.setFeatureLayerPair( FeatureLayerPair( subFeature, subLayer ) );
+
+    AttributeController controller;
+    controller.setFeatureLayerPair( FeatureLayerPair( mainFeature, mainLayer ) );
+    controller.setParentController( &subController );
+
+    QVERIFY( !controller.parentFeatureLayerPair().layer() );
+  }
+
+  // more relations to the same parent layer, the one whose foreign key matches is used
+  QgsRelation secondRelation;
+  secondRelation.setId( QStringLiteral( "sub_name_main_name" ) );
+  secondRelation.setReferencingLayer( subLayer->id() );
+  secondRelation.setReferencedLayer( mainLayer->id() );
+  secondRelation.addFieldPair( QStringLiteral( "Name" ), QStringLiteral( "Name" ) );
+  QVERIFY( secondRelation.isValid() );
+  QgsProject::instance()->relationManager()->addRelation( secondRelation );
+
+  {
+    AttributeController controller;
+    controller.setFeatureLayerPair( FeatureLayerPair( subFeature, subLayer ) );
+    controller.setParentController( &mainController );
+
+    QCOMPARE( controller.parentFeatureLayerPair().layer(), mainLayer );
+  }
 }
 
 void TestAttributeController::testNullNumericFieldCanBeSetToZeroThroughModel()

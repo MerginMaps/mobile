@@ -45,6 +45,14 @@ class ValueRelationFeaturesModel : public LayerFeaturesModel
      */
     Q_PROPERTY( FeatureLayerPair pair READ pair WRITE setPair NOTIFY pairChanged )
 
+    /**
+     * Used solely during setupFeatureRequest() to build a parent-form-scope
+     * expression context so that filter expressions referencing
+     * current_parent_value() resolve correctly for child features in a relation.
+     * Invalid (default) when the field's form has no parent feature.
+     */
+    Q_PROPERTY( FeatureLayerPair parentPair READ parentPair WRITE setParentPair NOTIFY parentPairChanged )
+
   public:
 
     enum ValueRelationRoles
@@ -72,9 +80,13 @@ class ValueRelationFeaturesModel : public LayerFeaturesModel
     FeatureLayerPair pair() const;
     void setPair( const FeatureLayerPair &newPair );
 
+    FeatureLayerPair parentPair() const;
+    void setParentPair( const FeatureLayerPair &newParentPair );
+
   signals:
     void configChanged( const QVariantMap &config );
     void pairChanged( const FeatureLayerPair &pair );
+    void parentPairChanged( const FeatureLayerPair &parentPair );
 
   private:
 
@@ -82,6 +94,7 @@ class ValueRelationFeaturesModel : public LayerFeaturesModel
 
     QVariantMap mConfig;
     FeatureLayerPair mPair;
+    FeatureLayerPair mParentPair;
     QString mKeyField;
     QString mValueField;
     int mKeyFieldIndex = -1;

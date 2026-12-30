@@ -23,6 +23,7 @@
 #include <QMap>
 #include <QHash>
 #include <QPair>
+#include <QPointer>
 #include <QVector>
 #include <QUuid>
 
@@ -94,6 +95,13 @@ class  AttributeController : public QObject
      */
     Q_PROPERTY( QgsRelation linkedRelation READ linkedRelation WRITE setLinkedRelation NOTIFY linkedRelationChanged )
 
+    /**
+     * Parent feature used for parent form scope in expressions (current_parent_value()).
+     * Returns the feature of parentController when linkedRelation is set or when the feature references it
+     * by one of the layer's relations, otherwise an invalid pair.
+     */
+    Q_PROPERTY( FeatureLayerPair parentFeatureLayerPair READ parentFeatureLayerPair NOTIFY parentFeatureLayerPairChanged )
+
 
   public:
     AttributeController( QObject *parent = nullptr );
@@ -154,6 +162,8 @@ class  AttributeController : public QObject
     const QgsRelation &linkedRelation() const;
     void setLinkedRelation( const QgsRelation &newLinkedRelation );
 
+    FeatureLayerPair parentFeatureLayerPair() const;
+
   public slots:
     void onFeatureAdded( QgsFeatureId newFeatureId );
 
@@ -167,6 +177,7 @@ class  AttributeController : public QObject
     void hasValidationErrorsChanged();
     void parentControllerChanged();
     void linkedRelationChanged();
+    void parentFeatureLayerPairChanged();
 
     void formDataChanged( QUuid uuid, QVector<int> roles = QVector<int>() );
     void tabDataChanged( int id );
@@ -259,7 +270,7 @@ class  AttributeController : public QObject
     RememberAttributesController *mRememberAttributesController = nullptr; // not owned
     VariablesManager *mVariablesManager = nullptr; // not owned
 
-    AttributeController *mParentController = nullptr; // not owned
+    QPointer<AttributeController> mParentController;
     QgsRelation mLinkedRelation;
 
     //! files copied from remembered values for the current feature, per form item: field value and absolute path

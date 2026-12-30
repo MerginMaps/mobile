@@ -39,6 +39,8 @@ Item {
 
   property real previewPanelHeight: previewPanel.implicitHeight
 
+  readonly property alias controller: featureForm.controller
+
   signal closed()
   signal saveRequested()
   signal editGeometry( var pair )
@@ -236,9 +238,12 @@ Item {
       }
 
       Component.onCompleted: {
-        if ( root.parentController && root.linkedRelation ) {
-          featureForm.controller.parentController = root.parentController
+        // linkedRelation first, the parent controller needs it to recognize a new child
+        if ( root.linkedRelation ) {
           featureForm.controller.linkedRelation = root.linkedRelation
+        }
+        if ( root.parentController ) {
+          featureForm.controller.parentController = root.parentController
         }
       }
     }
