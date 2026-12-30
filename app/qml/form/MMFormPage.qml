@@ -44,9 +44,8 @@ Page {
 
   /**
    * Signal emitted when relation editor requests to open child feature form
-   * parentController is set only when opening a child of this form (not for relation reference)
    */
-  signal openLinkedFeature( var linkedFeature, var parentController )
+  signal openLinkedFeature( var linkedFeature )
 
   /**
    * Signal emitted when relation editor requests to create child feature and open its form
@@ -366,8 +365,8 @@ Page {
           }
         }
 
-        function onOpenLinkedFeature( linkedFeature, parentController ) {
-          root.openLinkedFeature( linkedFeature, parentController )
+        function onOpenLinkedFeature( linkedFeature ) {
+          root.openLinkedFeature( linkedFeature )
         }
       }
 

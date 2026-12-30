@@ -35,6 +35,8 @@
 #include "qgsvectorlayereditbuffer.h"
 #include "qgsexpressioncontextutils.h"
 #include "qgsrelation.h"
+#include "qgsrelationmanager.h"
+#include "qgsvariantutils.h"
 #include "inpututils.h"
 #include "coreutils.h"
 #include "mixedattributevalue.h"
@@ -87,6 +89,7 @@ void AttributeController::setFeatureLayerPair( const FeatureLayerPair &pair )
       emit hasTabsChanged();
     }
     emit featureLayerPairChanged();
+    emit parentFeatureLayerPairChanged();
     emit hasAnyChangesChanged();
     emit hasValidationErrorsChanged();
   }
@@ -908,9 +911,10 @@ void AttributeController::recalculateDerivedItems( bool isFormValueChange, bool 
   // Create context
   QgsFields fields = mFeatureLayerPair.feature().fields();
   QgsExpressionContext expressionContext = layer->createExpressionContext();
-  if ( mParentController )
+  const FeatureLayerPair parentPair = parentFeatureLayerPair();
+  if ( parentPair.layer() )
   {
-    expressionContext << QgsExpressionContextUtils::parentFormScope( mParentController->featureLayerPair().feature() );
+    expressionContext << QgsExpressionContextUtils::parentFormScope( parentPair.feature() );
   }
   expressionContext << QgsExpressionContextUtils::formScope( mFeatureLayerPair.feature() );
   if ( mVariablesManager )
@@ -1569,6 +1573,7 @@ void AttributeController::setParentController( AttributeController *newParentCon
 
   mParentController = newParentController;
   emit parentControllerChanged();
+  emit parentFeatureLayerPairChanged();
 
   // The parent is usually assigned after featureLayerPair, so expressions
   // using current_parent_value() were evaluated without parent form scope
@@ -1580,6 +1585,7 @@ void AttributeController::setParentController( AttributeController *newParentCon
   {
     // When parent's feature Id is changed, we want to update the relation reference field
     connect( mParentController, &AttributeController::featureIdChanged, this, &AttributeController::prefillRelationReferenceField );
+    connect( mParentController, &AttributeController::featureLayerPairChanged, this, &AttributeController::parentFeatureLayerPairChanged );
   }
 }
 
@@ -1595,8 +1601,57 @@ void AttributeController::setLinkedRelation( const QgsRelation &newLinkedRelatio
 
   mLinkedRelation = newLinkedRelation;
   emit linkedRelationChanged();
+  emit parentFeatureLayerPairChanged();
 
   prefillRelationReferenceField();
+}
+
+FeatureLayerPair AttributeController::parentFeatureLayerPair() const
+{
+  if ( !mParentController || !mFeatureLayerPair.layer() )
+  {
+    return {};
+  }
+
+  const FeatureLayerPair parentPair = mParentController->featureLayerPair();
+
+  // new child, the relation is given by the form that creates it
+  if ( mLinkedRelation.isValid() )
+  {
+    return parentPair;
+  }
+
+  // existing child, the parent controller is the form it was opened from,
+  // use it only if the feature references it (not e.g. a child opening its parent via relation reference)
+  const QgsFeature feature = mFeatureLayerPair.feature();
+  const QgsFeature parentFeature = parentPair.feature();
+  const QList<QgsRelation> relations = QgsProject::instance()->relationManager()->referencingRelations( mFeatureLayerPair.layer() );
+  for ( const QgsRelation &relation : relations )
+  {
+    if ( relation.referencedLayer() != parentPair.layer() )
+    {
+      continue;
+    }
+
+    bool referencesParent = true;
+    const QList<QgsRelation::FieldPair> fieldPairs = relation.fieldPairs();
+    for ( const QgsRelation::FieldPair &fieldPair : fieldPairs )
+    {
+      const QVariant foreignKey = feature.attribute( fieldPair.referencingField() );
+      if ( QgsVariantUtils::isNull( foreignKey ) || foreignKey != parentFeature.attribute( fieldPair.referencedField() ) )
+      {
+        referencesParent = false;
+        break;
+      }
+    }
+
+    if ( referencesParent )
+    {
+      return parentPair;
+    }
+  }
+
+  return {};
 }
 
 void AttributeController::onFeatureAdded( QgsFeatureId newFeatureId )
@@ -1613,7 +1668,7 @@ void AttributeController::onFeatureAdded( QgsFeatureId newFeatureId )
 
 void AttributeController::resolveExternalResourcePaths( const QVariantMap &config, QString &targetDir, QString &prefix ) const
 {
-  const FeatureLayerPair parentPair = mParentController ? mParentController->featureLayerPair() : FeatureLayerPair();
+  const FeatureLayerPair parentPair = parentFeatureLayerPair();
   targetDir = InputUtils::resolveTargetDir( QgsProject::instance()->homePath(), config, mFeatureLayerPair, parentPair, QgsProject::instance() );
   prefix = InputUtils::resolvePrefixForRelativePath( config[ QStringLiteral( "RelativeStorage" ) ].toInt(), QgsProject::instance()->homePath(), targetDir );
 }

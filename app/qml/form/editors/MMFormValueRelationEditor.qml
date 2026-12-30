@@ -102,7 +102,7 @@ MMFormComboboxBaseEditor {
 
         config: root._fieldConfig
         pair: root._fieldController.featureLayerPair
-        parentPair: internal.parentPair
+        parentPair: root._fieldController.parentFeatureLayerPair
 
         // We show search for lists with more then 8 features.
         // We need to intentionally break the binding here because "count" changes
@@ -170,16 +170,13 @@ MMFormComboboxBaseEditor {
     id: internal
 
     property bool useCompleter: root?._fieldConfig?.["UseCompleter"] ?? false
-
-    // parent feature for current_parent_value() in FilterExpression, invalid pair when the form has no parent
-    property var parentPair: root._fieldController.parentController?.featureLayerPair ?? __inputUtils.createFeatureLayerPair()
   }
 
   function hotReload()
   {
     if ( !root._fieldHasMixedValues )
     {
-      _controller.lookupDisplayTextOnHotreload( root._fieldValue, root._fieldController.featureLayerPair.feature, internal.parentPair.feature )
+      _controller.lookupDisplayTextOnHotreload( root._fieldValue, root._fieldController.featureLayerPair.feature, root._fieldController.parentFeatureLayerPair.feature )
     }
   }
 

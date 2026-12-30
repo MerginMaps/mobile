@@ -86,7 +86,6 @@ class  AttributeController : public QObject
     /**
      * If the featureLayerPair in this controller is a child feature in relation, it will have associated parent AttributeController saved in this property.
      * parent together with linkedRelation is used to automatically prefill fields containing foreign key to parent table (relation reference fields)
-     * parent alone is used to build parent form scope for expressions (current_parent_value())
      */
     Q_PROPERTY( AttributeController *parentController READ parentController WRITE setParentController NOTIFY parentControllerChanged )
 
@@ -95,6 +94,13 @@ class  AttributeController : public QObject
      * see parentController documentation for more info
      */
     Q_PROPERTY( QgsRelation linkedRelation READ linkedRelation WRITE setLinkedRelation NOTIFY linkedRelationChanged )
+
+    /**
+     * Parent feature used for parent form scope in expressions (current_parent_value()).
+     * Returns the feature of parentController when linkedRelation is set or when the feature references it
+     * by one of the layer's relations, otherwise an invalid pair.
+     */
+    Q_PROPERTY( FeatureLayerPair parentFeatureLayerPair READ parentFeatureLayerPair NOTIFY parentFeatureLayerPairChanged )
 
 
   public:
@@ -156,6 +162,8 @@ class  AttributeController : public QObject
     const QgsRelation &linkedRelation() const;
     void setLinkedRelation( const QgsRelation &newLinkedRelation );
 
+    FeatureLayerPair parentFeatureLayerPair() const;
+
   public slots:
     void onFeatureAdded( QgsFeatureId newFeatureId );
 
@@ -169,6 +177,7 @@ class  AttributeController : public QObject
     void hasValidationErrorsChanged();
     void parentControllerChanged();
     void linkedRelationChanged();
+    void parentFeatureLayerPairChanged();
 
     void formDataChanged( QUuid uuid, QVector<int> roles = QVector<int>() );
     void tabDataChanged( int id );

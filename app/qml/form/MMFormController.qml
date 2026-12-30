@@ -39,10 +39,12 @@ Item {
 
   property real previewPanelHeight: previewPanel.implicitHeight
 
+  readonly property alias controller: featureForm.controller
+
   signal closed()
   signal saveRequested()
   signal editGeometry( var pair )
-  signal openLinkedFeature( var linkedFeature, var parentController )
+  signal openLinkedFeature( var linkedFeature )
   signal createLinkedFeature( var targetLayer, var parentPair )
   signal multiSelectFeature( var feature )
   signal stakeoutFeature( var feature )
@@ -218,8 +220,8 @@ Item {
         root.editGeometry( pair )
       }
 
-      onOpenLinkedFeature: function( linkedFeature, parentController ) {
-        root.openLinkedFeature( linkedFeature, parentController )
+      onOpenLinkedFeature: function( linkedFeature ) {
+        root.openLinkedFeature( linkedFeature )
       }
 
       onCreateLinkedFeature: function( parentController, relation ) {
@@ -236,11 +238,12 @@ Item {
       }
 
       Component.onCompleted: {
-        if ( root.parentController ) {
-          featureForm.controller.parentController = root.parentController
-        }
+        // linkedRelation first, the parent controller needs it to recognize a new child
         if ( root.linkedRelation ) {
           featureForm.controller.linkedRelation = root.linkedRelation
+        }
+        if ( root.parentController ) {
+          featureForm.controller.parentController = root.parentController
         }
       }
     }

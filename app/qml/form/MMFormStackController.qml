@@ -156,12 +156,14 @@ Item {
     formsStack.clear(StackView.Immediate)
   }
 
-  function openLinkedFeature( linkedFeature, parentController ) {
+  function openLinkedFeature( linkedFeature ) {
     let props = {
       featureLayerPair: linkedFeature,
       formState: "readOnly",
       panelState: "form",
-      parentController: parentController
+      // only the top form is interactive, so it is the one opening the feature,
+      // AttributeController uses it as parent only if the feature references it
+      parentController: formsStack.currentItem?.controller
     }
 
     let latest = formsStack.push( formComponent, props )
@@ -316,8 +318,8 @@ Item {
       onEditGeometry: function( pair ) {
         root.editGeometryRequested( pair )
       }
-      onOpenLinkedFeature: function( linkedFeature, parentController ) {
-        root.openLinkedFeature( linkedFeature, parentController )
+      onOpenLinkedFeature: function( linkedFeature ) {
+        root.openLinkedFeature( linkedFeature )
       }
       onCreateLinkedFeature: function( targetLayer, parentPair ) {
         root.createLinkedFeatureRequested( targetLayer, parentPair )

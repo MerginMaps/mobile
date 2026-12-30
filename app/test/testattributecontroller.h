@@ -60,6 +60,7 @@ class TestAttributeController: public QObject
 
     //! Default value using current_parent_value() must be evaluated once the parent controller is assigned, only for a new feature
     void testDefaultValueWithParentFormScope();
+    void testParentFeatureLayerPair();
 
     //! A NULL numeric field must be settable to 0 through the model
     void testNullNumericFieldCanBeSetToZeroThroughModel();
