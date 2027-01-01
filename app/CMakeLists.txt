@@ -40,6 +40,13 @@ set(MM_SRCS
     position/positiondirection.cpp
     position/positionkit.cpp
     position/positiontransformer.cpp
+    position/tracking/abstracttrackingprovider.cpp
+    position/tracking/desktoptrackingprovider.cpp
+    position/tracking/interruptionclassifier.cpp
+    position/tracking/trackingcontroller.cpp
+    position/tracking/trackingrules.cpp
+    position/tracking/trackingstore.cpp
+    position/tracking/trackingtypes.cpp
     activelayer.cpp
     activeproject.cpp
     androidutils.cpp
@@ -133,6 +140,13 @@ set(MM_HDRS
     position/positiondirection.h
     position/positionkit.h
     position/positiontransformer.h
+    position/tracking/abstracttrackingprovider.h
+    position/tracking/desktoptrackingprovider.h
+    position/tracking/interruptionclassifier.h
+    position/tracking/trackingcontroller.h
+    position/tracking/trackingrules.h
+    position/tracking/trackingstore.h
+    position/tracking/trackingtypes.h
     activelayer.h
     activeproject.h
     androidutils.h
@@ -344,6 +358,7 @@ target_include_directories(
          ${CMAKE_CURRENT_SOURCE_DIR}/maptools
          ${CMAKE_CURRENT_SOURCE_DIR}/position
          ${CMAKE_CURRENT_SOURCE_DIR}/position/providers
+         ${CMAKE_CURRENT_SOURCE_DIR}/position/tracking
 )
 
 qt_policy(SET QTP0002 NEW)
@@ -537,6 +552,8 @@ if (NOT IOS)
 endif ()
 
 target_link_libraries(MerginMaps PUBLIC PROJ::proj ZXing::ZXing)
+
+target_link_libraries(MerginMaps PUBLIC unofficial::sqlite3::sqlite3)
 
 target_link_libraries(
   MerginMaps

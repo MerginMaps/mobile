@@ -21,6 +21,7 @@
 
 #include "activeproject.h"
 #include "coreutils.h"
+#include "position/tracking/desktoptrackingprovider.h"
 
 const QString ActiveProject::LOADING_FLAG_FILE_PATH = QString( "%1/.input_loading_project" ).arg( QStandardPaths::standardLocations( QStandardPaths::TempLocation ).first() );
 const int ActiveProject::LOADING_FLAG_FILE_EXPIRATION_MS = 5000;
@@ -28,6 +29,7 @@ const int ActiveProject::LOADING_FLAG_FILE_EXPIRATION_MS = 5000;
 ActiveProject::ActiveProject( AppSettings &appSettings
                               , ActiveLayer &activeLayer
                               , LocalProjectsManager &localProjectsManager
+                              , const QString &trackingStorePath
                               , QObject *parent ) :
 
   QObject( parent )
@@ -86,9 +88,27 @@ ActiveProject::ActiveProject( AppSettings &appSettings
 
   mFilterController = std::make_unique<FilterController>();
   connect( this, &ActiveProject::projectReloaded, mFilterController.get(), &FilterController::loadFilterConfig );
+
+  // created once and kept for the whole run, independent of the loaded project
+  const QString storePath = trackingStorePath.isEmpty() ? TrackingStore::defaultPath() : trackingStorePath;
+  mTrackingController = std::make_unique<TrackingController>( storePath, [storePath]()
+  {
+    // platform tracking providers replace this in steps 4 and 5
+    return std::make_unique<DesktopTrackingProvider>( storePath );
+  } );
+
+  connect( this, &ActiveProject::localProjectChanged, mTrackingController.get(), [this]( const LocalProject & project )
+  {
+    mTrackingController->setProject( project.isValid() ? project.id() : QString() );
+  } );
 }
 
 ActiveProject::~ActiveProject() = default;
+
+TrackingController *ActiveProject::trackingController() const
+{
+  return mTrackingController.get();
+}
 
 QgsProject *ActiveProject::qgsProject() const
 {

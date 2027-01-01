@@ -8,6 +8,7 @@
  ***************************************************************************/
 
 #include "QtDebug"
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -218,6 +219,11 @@ void TestUtils::generateRandomUser( MerginApi *api, QString &username, QString &
 // this needs to be cleared, as the user will be authorized in the test cases.
   api->clearAuth();
 
+}
+
+QString TestUtils::testTrackingStorePath()
+{
+  return QDir::temp().filePath( QStringLiteral( "mm-test-tracking-%1/tracking.db" ).arg( QCoreApplication::applicationPid() ) );
 }
 
 QString TestUtils::testDataDir()

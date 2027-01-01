@@ -25,6 +25,7 @@
 #include "merginprojectmetadata.h"
 #include "synchronizationoptions.h"
 #include "filter/filtercontroller.h"
+#include "position/tracking/trackingcontroller.h"
 
 /**
  * \brief The ActiveProject class can load a QGIS project and holds its data.
@@ -42,12 +43,14 @@ class ActiveProject: public QObject
     Q_PROPERTY( QString mapTheme READ mapTheme WRITE setMapTheme NOTIFY mapThemeChanged )
     Q_PROPERTY( bool mapSketchesEnabled READ mapSketchesEnabled NOTIFY mapSketchesEnabledChanged )
     Q_PROPERTY( bool photoSketchingEnabled READ photoSketchingEnabled NOTIFY photoSketchingEnabledChanged )
+    Q_PROPERTY( TrackingController *trackingController READ trackingController CONSTANT )
 
   public:
     explicit ActiveProject(
       AppSettings &appSettings
       , ActiveLayer &activeLayer
       , LocalProjectsManager &localProjectsManager
+      , const QString &trackingStorePath = QString()
       , QObject *parent = nullptr );
 
     virtual ~ActiveProject();
@@ -91,6 +94,12 @@ class ActiveProject: public QObject
      * mapSettings method returns mapsettings pointer
      */
     InputMapSettings *mapSettings() const;
+
+    /**
+     * Returns the tracking controller. It exists for the whole run, whatever project is loaded
+     * and whether it has tracking enabled; never nullptr.
+     */
+    TrackingController *trackingController() const;
 
     //! Returns autosyncController instance if autosync is allowed, otherwise returns nullptr
     AutosyncController *autosyncController() const;
@@ -227,6 +236,7 @@ class ActiveProject: public QObject
     InputMapSettings *mMapSettings = nullptr;
     std::unique_ptr<AutosyncController> mAutosyncController;
     std::unique_ptr<FilterController> mFilterController;
+    std::unique_ptr<TrackingController> mTrackingController;
 
     QString mProjectLoadingLog;
     QString mProjectRole;

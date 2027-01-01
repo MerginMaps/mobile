@@ -87,6 +87,7 @@
 #include "inputmapsettings.h"
 
 #include "position/positionkit.h"
+#include "position/tracking/trackingstore.h"
 #include "scalebarkit.h"
 #include "featuresmodel.h"
 #include "staticfeaturesmodel.h"
@@ -139,6 +140,9 @@
 #include "streamingintervaltype.h"
 
 #include <QQuickStyle>
+#include <QDir>
+#include <QThread>
+#include <cstdio>
 
 #ifdef MOBILE_OS
 #include <QFile>
@@ -383,8 +387,74 @@ void addQmlImportPath( QQmlEngine &engine )
 #endif
 }
 
+#ifdef MM_TEST
+/**
+ * Hidden helper mode for TestPosition::testTrackingStoreMultiProcess:
+ *   MerginMaps --trackingStoreWriter <db path> <session id> <count> <interval ms>
+ * Appends count positions to the session through the normal TrackingStore::appendPosition path and prints
+ * the row id of each committed position. Runs before QGIS and the UI start, like the Android tracking
+ * service, which writes from its own process.
+ */
+static int runTrackingStoreWriter( int argc, char *argv[] )
+{
+  if ( argc != 6 )
+  {
+    fprintf( stderr, "usage: --trackingStoreWriter <db path> <session id> <count> <interval ms>\n" );
+    return 2;
+  }
+
+  const QString path = QString::fromLocal8Bit( argv[2] );
+  const qint64 sessionId = QByteArray( argv[3] ).toLongLong();
+  const int count = QByteArray( argv[4] ).toInt();
+  const int intervalMs = QByteArray( argv[5] ).toInt();
+
+  TrackingStore store;
+  const TrackingStore::OpenResult result = store.open( path );
+  if ( result != TrackingStore::OpenResult::Opened )
+  {
+    fprintf( stderr, "could not open the tracking store: %s\n", store.lastError().toUtf8().constData() );
+    return 1;
+  }
+
+  const QDateTime start = QDateTime::currentDateTimeUtc();
+  for ( int i = 0; i < count; ++i )
+  {
+    Tracking::Fix fix;
+    fix.time = start.addMSecs( static_cast<qint64>( i ) * 1000 );
+    fix.longitude = 17.1 + i * 0.00001;
+    fix.latitude = 48.1;
+    fix.ellipsoidalHeight = 200;
+    fix.horizontalAccuracy = 5;
+
+    const std::optional<Tracking::Position> position = store.appendPosition( sessionId, fix );
+    if ( !position.has_value() )
+    {
+      fprintf( stderr, "appendPosition failed: %s\n", store.lastError().toUtf8().constData() );
+      return 1;
+    }
+
+    // committed: report the row id, so the test can check it survives a kill
+    printf( "%lld\n", static_cast<long long>( position->id ) );
+    fflush( stdout );
+
+    if ( intervalMs > 0 )
+      QThread::msleep( static_cast<unsigned long>( intervalMs ) );
+  }
+
+  return 0;
+}
+#endif
+
 int main( int argc, char *argv[] )
 {
+#ifdef MM_TEST
+  // checked on the raw arguments, before QgsApplication is constructed
+  if ( argc > 1 && qstrcmp( argv[1], "--trackingStoreWriter" ) == 0 )
+  {
+    return runTrackingStoreWriter( argc, argv );
+  }
+#endif
+
   QgsApplication app( argc, argv, true );
 
   const QString version = CoreUtils::appVersion();
@@ -518,7 +588,16 @@ int main( int argc, char *argv[] )
   NotificationModel notificationModel;
 
   ActiveLayer al;
-  ActiveProject activeProject( *as, al, localProjectsManager );
+  QString trackingStorePath = TrackingStore::defaultPath();
+#ifdef MM_TEST
+  if ( tests.testingRequested() )
+  {
+    // never write to the real app data from tests
+    trackingStorePath = QDir::temp().filePath( QStringLiteral( "mm-test-tracking-%1/tracking.db" ).arg( QCoreApplication::applicationPid() ) );
+  }
+#endif
+
+  ActiveProject activeProject( *as, al, localProjectsManager, trackingStorePath );
   std::unique_ptr<VariablesManager> vm( new VariablesManager( ma.get() ) );
   vm->registerInputExpressionFunctions();
 
