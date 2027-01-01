@@ -14,6 +14,9 @@
 
 #include "mmconfig.h"
 #include "position/positionkit.h"
+#include "trackingtypes.h"
+
+class DesktopTrackingProvider;
 
 class TestPosition: public QObject
 {
@@ -62,7 +65,13 @@ class TestPosition: public QObject
     void testTrackingStoreMultiProcess();
     void testTrackingStorePerformance();
 
+    // position tracking v2: desktop tracking provider
+    void testDesktopTrackingProvider();
+
   private:
+    //! Produces \a count positions one second apart, moving \a clockNow along
+    static void stepProvider( DesktopTrackingProvider *provider, QDateTime &clockNow, int count );
+
     PositionKit *positionKit;
 };
 

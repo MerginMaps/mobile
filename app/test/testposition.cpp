@@ -38,6 +38,7 @@
 #include "position/providers/internalpositionprovider.h"
 #include "position/providers/positionprovidersmodel.h"
 #include "position/mapposition.h"
+#include "position/tracking/desktoptrackingprovider.h"
 #include "position/tracking/trackingrules.h"
 #include "position/tracking/trackingstore.h"
 
@@ -861,6 +862,19 @@ namespace
 {
   using namespace Tracking;
 
+  //! Time source the tests move by hand
+  struct ManualClock
+  {
+    QDateTime now = QDateTime( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+
+    Clock clock()
+    {
+      return [this]() { return now; };
+    }
+
+    void advanceSecs( int secs ) { now = now.addSecs( secs ); }
+  };
+
   Fix makeFix( const QDateTime &time, double lon, double lat, std::optional<double> hAcc = 5.0 )
   {
     Fix fix;
@@ -923,6 +937,14 @@ namespace
     return types;
   }
 
+  SimulatedTrackSource::Settings testSourceSettings( quint32 seed = 42 )
+  {
+    SimulatedTrackSource::Settings settings;
+    settings.useTimer = false;
+    settings.seed = seed;
+    return settings;
+  }
+
   struct SharedFix
   {
     int stretch;
@@ -936,6 +958,15 @@ namespace
 }
 
 Q_DECLARE_METATYPE( QVector<SharedFix> )
+
+void TestPosition::stepProvider( DesktopTrackingProvider *provider, QDateTime &clockNow, int count )
+{
+  for ( int i = 0; i < count; ++i )
+  {
+    provider->source()->step( 1 );
+    clockNow = clockNow.addSecs( 1 );
+  }
+}
 
 void TestPosition::testTrackingStoreSchema()
 {
@@ -1533,4 +1564,108 @@ void TestPosition::testTrackingStorePerformance()
   // generous bounds, so CI doesn't flake; the actual times are logged above
   QVERIFY2( writeMs < 300000, qPrintable( QStringLiteral( "writing took %1 ms" ).arg( writeMs ) ) );
   QVERIFY2( readMs < 30000, qPrintable( QStringLiteral( "reading took %1 ms" ).arg( readMs ) ) );
+}
+
+void TestPosition::testDesktopTrackingProvider()
+{
+  QTemporaryDir dir;
+  const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+  TrackingStore store;
+  QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+
+  const SimulatedTrackSource::Settings settings = testSourceSettings( 42 );
+  ManualClock clock;
+  clock.now = settings.startTime;
+
+  const qint64 id = store.createSession( QStringLiteral( "p" ), QStringLiteral( "l" ), clock.now );
+  DesktopTrackingProvider provider( path, settings, clock.clock() );
+  QVERIFY( !provider.isAlive() );
+  QVERIFY( provider.start( id ) );
+  QVERIFY( provider.isAlive() );
+  QVERIFY( !provider.start( id ) ); // already started
+
+  // stretch 0: 8 positions, one per second
+  stepProvider( &provider, clock.now, 8 );
+  QVERIFY( provider.pause( EventOrigin::App ) );
+  QCOMPARE( store.session( id )->recordedMs, 8000 );
+
+  // a 5 s pause: the source moves on, so the gap shows in the line
+  provider.source()->skip( 5 );
+  clock.advanceSecs( 5 );
+  provider.source()->step( 1 ); // ignored while paused
+  QVERIFY( provider.resume( EventOrigin::Notification ) );
+
+  QCOMPARE( store.positionCount( id ), 8 );
+
+  // the same seed gives the same track: a second source driven the same way gives the expected positions
+  QVector<Fix> expected;
+  {
+    SimulatedTrackSource reference( settings, clock.clock() );
+    connect( &reference, &SimulatedTrackSource::fixProduced, this, [&expected]( const Fix & fix ) { expected.append( fix ); } );
+    reference.step( 8 );
+    reference.skip( 5 );
+    reference.step( 1 ); // the position the paused provider ignored
+    expected.removeLast();
+    reference.step( 4 );
+  }
+
+  stepProvider( &provider, clock.now, 4 );
+  QVERIFY( provider.stop( EventOrigin::App ) );
+  QVERIFY( !provider.isAlive() );
+
+  const QVector<Position> stored = store.positionsAfter( id, 0, 100 );
+  QCOMPARE( stored.size(), 12 );
+  QCOMPARE( expected.size(), 12 );
+
+  double expectedDistance = 0;
+  std::optional<Fix> previousKept;
+  int previousStretch = 0;
+  for ( int i = 0; i < stored.size(); ++i )
+  {
+    const Position &position = stored.at( i );
+    const Fix &fix = expected.at( i );
+    QCOMPARE( position.fix.time, fix.time );
+    QCOMPARE( position.fix.time.timeSpec(), Qt::UTC );
+    QVERIFY( qgsDoubleNear( position.fix.longitude, fix.longitude, 1e-12 ) );
+    QVERIFY( qgsDoubleNear( position.fix.latitude, fix.latitude, 1e-12 ) );
+    QVERIFY( qgsDoubleNear( *position.fix.ellipsoidalHeight, *fix.ellipsoidalHeight, 1e-9 ) );
+    QCOMPARE( position.fix.horizontalAccuracy.has_value(), fix.horizontalAccuracy.has_value() );
+    QCOMPARE( position.kept, TrackingRules::isKept( fix.horizontalAccuracy ) );
+    QCOMPARE( position.stretch, i < 8 ? 0 : 1 );
+
+    if ( position.stretch != previousStretch )
+    {
+      previousKept.reset();
+      previousStretch = position.stretch;
+    }
+    if ( position.kept )
+    {
+      if ( previousKept.has_value() )
+        expectedDistance += TrackingRules::distanceMeters( previousKept->longitude, previousKept->latitude, fix.longitude, fix.latitude );
+      previousKept = fix;
+    }
+    QVERIFY( qgsDoubleNear( position.distanceMeters, expectedDistance, 1e-6 ) );
+  }
+
+  // the accuracy pattern mixes in positions that aren't kept
+  QVERIFY( std::any_of( stored.cbegin(), stored.cend(), []( const Position & p ) { return !p.kept; } ) );
+
+  const Session session = *store.session( id );
+  QCOMPARE( Tracking::toString( session.state ), Tracking::toString( SessionState::Stopped ) );
+  QCOMPARE( session.currentStretch, 1 );
+  QCOMPARE( session.recordedMs, 12000 );
+  QVERIFY( qgsDoubleNear( session.distanceMeters, expectedDistance, 1e-6 ) );
+
+  // exactly one provider_started, with the location source
+  QCOMPARE( eventTypes( store, id ), QStringList( { "start", "provider_started", "pause", "resume", "stop" } ) );
+  const QVector<Event> events = store.eventsOf( id );
+  QCOMPARE( events.at( 1 ).origin, QStringLiteral( "provider" ) );
+  QCOMPARE( events.at( 1 ).details.value( QStringLiteral( "location_source" ) ).toString(), QStringLiteral( "simulated" ) );
+  QCOMPARE( events.at( 3 ).origin, QStringLiteral( "notification" ) );
+
+  // the provider's diagnostics went to the outbox
+  const QVector<OutboxEntry> outbox = store.takeOutbox();
+  QCOMPARE( outbox.size(), 2 );
+  QVERIFY( outbox.at( 0 ).message.contains( QStringLiteral( "started" ) ) );
+  QVERIFY( outbox.at( 1 ).message.contains( QStringLiteral( "stopped" ) ) );
 }
