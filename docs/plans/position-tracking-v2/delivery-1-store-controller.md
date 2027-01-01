@@ -336,15 +336,17 @@ New directory `app/position/tracking/` (the old one was removed; the name is fre
 
 | File | Content |
 |---|---|
+| `trackingtypes.h/.cpp` | Namespace `Tracking`: plain structs and enums shared by store, tracking provider and controller: `Fix`, `Position`, `Session`, `EventRecord`, `Event`, `OutboxEntry`, `SessionState`, `InterruptionCause`, `EventType`, `EventOrigin`, `PositionSource`. Also the string conversions, the store's timestamp format (`formatTime()` / `parseTime()`), the injectable `Clock` and `systemNow()`. The `details` keys of each event type are documented next to the event types. |
+| `trackingrules.h/.cpp` | Namespace `TrackingRules`, pure functions: `isKept( horizontalAccuracy )`, `distanceMeters( lon1, lat1, lon2, lat2 )`, and the recording-time arithmetic `recordingTimeMs()` and `closeStretch()`. The reference implementation the Java and Swift tracking providers port. |
 | `trackingstore.h/.cpp` | `TrackingStore`: SQLite connection, schema, migrations, typed reads and writes. No Qt SQL, SQLite C API only. |
-| `trackingtypes.h` | Plain structs and enums shared by store, tracking provider and controller: `TrackingSession`, `TrackingPosition`, `TrackingEvent`, `SessionState`, `InterruptionCause`, `EventType`, `EventOrigin`, string conversions. |
-| `trackingrules.h/.cpp` | Pure functions: `isKept( horizontalAccuracy )`, `distanceMeters( lon1, lat1, lon2, lat2 )`, `RecordingClock` arithmetic. The reference implementation the Java and Swift tracking providers port. |
-| `abstracttrackingprovider.h/.cpp` | Tracking provider interface: `start( sessionId )`, `pause( origin )`, `resume( origin )`, `stop( origin )`, `isAlive()`. |
-| `desktoptrackingprovider.h/.cpp` | Tracking provider with an internal position generator, `SimulatedTrackSource` (§6). No dependency on `PositionKit`. |
-| `trackingcontroller.h/.cpp` | `TrackingController` (QObject, exposed to QML later). |
-| `interruptionclassifier.h/.cpp` | Pure function: recorded cause + optional Android exit-reason info + context flags → `InterruptionCause`. |
+| `abstracttrackingprovider.h/.cpp` | Tracking provider interface: `name()`, `start( sessionId )`, `pause( origin )`, `resume( origin )`, `stop( origin )`, `isAlive()` (§6). |
+| `desktoptrackingprovider.h/.cpp` | `DesktopTrackingProvider` and its internal position generator, `SimulatedTrackSource` (§6). No dependency on `PositionKit`. |
+| `trackingcontroller.h/.cpp` | `TrackingController` (QObject, exposed to QML later) (§7). |
+| `interruptionclassifier.h/.cpp` | Namespace `InterruptionClassifier`, pure functions: recorded cause + optional Android exit-reason info + context flags → `InterruptionCause` (§7). |
+| `app/activeproject.h/.cpp` (existing) | Owns the controller, exposes it as the `trackingController` property, new `trackingStorePath` constructor parameter (§7). |
+| `app/main.cpp` (existing) | Hidden `--trackingStoreWriter` mode for the multi-process test, handled before QGIS and the UI start (§8). Passes a temp tracking store path to `ActiveProject` when tests run. |
 | `app/test/testposition.h/.cpp` (existing) | New tracking test slots (§8). |
-| `app/main.cpp` (existing) | Hidden `--trackingStoreWriter` mode for the multi-process test, handled before QGIS and the UI start (§8). |
+| `app/test/testutils.h/.cpp` (existing) | `TestUtils::testTrackingStorePath()`, used by the tests that construct an `ActiveProject` (`testactiveproject.cpp`, `testmerginapi.cpp`). |
 
 CMake:
 - Add the sources and headers to `MM_SRCS` / `MM_HDRS` in `app/CMakeLists.txt` (all platforms: the store and controller are used on Android and iOS too; only the desktop tracking provider could be desktop-only, but it's kept on all platforms so the branch stays testable on devices before steps 4–5).
