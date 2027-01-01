@@ -63,7 +63,7 @@ flowchart LR
 
     DB[("tracking.db<br/>SQLite, WAL<br/>sessions · positions · events · diagnostics_outbox")]
 
-    AP -- "owns; setProject() on localProjectChanged" --> ENG
+    AP -- "owns, setProject() on localProjectChanged" --> ENG
     ENG -- "factory → start / pause / resume / stop<br/>isAlive()" --> DR
     SIM -- "fixProduced (timer or step())" --> DR
     DR -- "appendPosition<br/>setRecordingState<br/>appendOutbox" --> RS
@@ -307,7 +307,7 @@ sequenceDiagram
         E->>ES: lastPosition(id, current stretch), lastPosition(id), positionCount(id)
         E->>C: classify(recorded cause, exitInfo, context flags)
         C-->>E: InterruptionCause
-        Note over E: recording: close the stretch at the later of<br/>stretch start and last position in it; paused: now
+        Note over E: recording: close the stretch at the later of<br/>stretch start and last position in it.<br/>paused: now
         E->>ES: markInterrupted(cause, time) + interruption event (controller)
         Note over ES: details: cause, position_count,<br/>last_position_time, battery_optimized, power_save
         E->>L: cause, last position time, position count, flags
@@ -316,14 +316,14 @@ sequenceDiagram
     end
 
     alt user picks Resume
-        E->>ES: appendEvent(recovery_choice {choice: resume})
+        E->>ES: appendEvent(recovery_choice, choice=resume)
         E->>R: new provider from factory, start(sessionId) → new stretch
         Note over R: own store connection:<br/>setRecordingState(recording) + provider_started
     else Stop & save
-        E->>ES: markStopped(id, time) + recovery_choice {choice: stop}
+        E->>ES: markStopped(id, time) + recovery_choice, choice=stop
         Note over E: step 2: save without final point
     else Discard
-        E->>ES: markDiscarded(id, time) + recovery_choice {choice: discard}, then deletePositions(id)
+        E->>ES: markDiscarded(id, time) + recovery_choice, choice=discard, then deletePositions(id)
         Note over ES: a discard outside recovery writes a discard event instead
     end
 ```
