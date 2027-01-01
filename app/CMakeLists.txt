@@ -42,6 +42,8 @@ set(MM_SRCS
     position/positiontransformer.cpp
     position/tracking/abstracttrackingprovider.cpp
     position/tracking/desktoptrackingprovider.cpp
+    position/tracking/interruptionclassifier.cpp
+    position/tracking/trackingcontroller.cpp
     position/tracking/trackingrules.cpp
     position/tracking/trackingstore.cpp
     position/tracking/trackingtypes.cpp
@@ -140,6 +142,8 @@ set(MM_HDRS
     position/positiontransformer.h
     position/tracking/abstracttrackingprovider.h
     position/tracking/desktoptrackingprovider.h
+    position/tracking/interruptionclassifier.h
+    position/tracking/trackingcontroller.h
     position/tracking/trackingrules.h
     position/tracking/trackingstore.h
     position/tracking/trackingtypes.h

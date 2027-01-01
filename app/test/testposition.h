@@ -11,10 +11,11 @@
 #define TESTPOSITION_H
 
 #include <QtTest>
+#include <QPointer>
 
 #include "mmconfig.h"
 #include "position/positionkit.h"
-#include "trackingtypes.h"
+#include "trackingcontroller.h"
 
 class DesktopTrackingProvider;
 
@@ -68,7 +69,16 @@ class TestPosition: public QObject
     // position tracking v2: desktop tracking provider
     void testDesktopTrackingProvider();
 
+    // position tracking v2: controller
+    void testTrackingControllerLifecycle();
+    void testTrackingControllerInterruption();
+    void testTrackingControllerRecovery();
+    void testInterruptionClassifier();
+    void testTrackingControllerDiagnostics();
+
   private:
+    //! Factory giving the controller a desktop tracking provider in step mode, remembering it for the test
+    static TrackingController::ProviderFactory desktopFactory( const QString &path, const Tracking::Clock &clock, QPointer<DesktopTrackingProvider> &created );
     //! Produces \a count positions one second apart, moving \a clockNow along
     static void stepProvider( DesktopTrackingProvider *provider, QDateTime &clockNow, int count );
 

@@ -588,7 +588,16 @@ int main( int argc, char *argv[] )
   NotificationModel notificationModel;
 
   ActiveLayer al;
-  ActiveProject activeProject( *as, al, localProjectsManager );
+  QString trackingStorePath = TrackingStore::defaultPath();
+#ifdef MM_TEST
+  if ( tests.testingRequested() )
+  {
+    // never write to the real app data from tests
+    trackingStorePath = QDir::temp().filePath( QStringLiteral( "mm-test-tracking-%1/tracking.db" ).arg( QCoreApplication::applicationPid() ) );
+  }
+#endif
+
+  ActiveProject activeProject( *as, al, localProjectsManager, trackingStorePath );
   std::unique_ptr<VariablesManager> vm( new VariablesManager( ma.get() ) );
   vm->registerInputExpressionFunctions();
 

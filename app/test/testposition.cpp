@@ -15,6 +15,7 @@
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QTimeZone>
+#include <QPointer>
 #include <QProcess>
 #include <QTemporaryDir>
 #include <QtConcurrent/QtConcurrentRun>
@@ -39,6 +40,8 @@
 #include "position/providers/positionprovidersmodel.h"
 #include "position/mapposition.h"
 #include "position/tracking/desktoptrackingprovider.h"
+#include "position/tracking/interruptionclassifier.h"
+#include "position/tracking/trackingcontroller.h"
 #include "position/tracking/trackingrules.h"
 #include "position/tracking/trackingstore.h"
 
@@ -945,6 +948,18 @@ namespace
     return settings;
   }
 
+  //! A tracking provider that never comes up, like an Android service that failed to start
+  class NeverStartingTrackingProvider : public AbstractTrackingProvider
+  {
+    public:
+      QString name() const override { return QStringLiteral( "never-starting" ); }
+      bool start( qint64 ) override { return false; }
+      bool pause( EventOrigin ) override { return false; }
+      bool resume( EventOrigin ) override { return false; }
+      bool stop( EventOrigin ) override { return false; }
+      bool isAlive() const override { return false; }
+  };
+
   struct SharedFix
   {
     int stretch;
@@ -958,6 +973,17 @@ namespace
 }
 
 Q_DECLARE_METATYPE( QVector<SharedFix> )
+
+TrackingController::ProviderFactory TestPosition::desktopFactory( const QString &path, const Tracking::Clock &clock, QPointer<DesktopTrackingProvider> &created )
+{
+  return [path, clock, &created]()
+  {
+    auto provider = std::make_unique<DesktopTrackingProvider>( path, testSourceSettings(), clock );
+    provider->source()->skip( static_cast<int>( testSourceSettings().startTime.secsTo( clock() ) ) ); // align step times with the clock
+    created = provider.get();
+    return provider;
+  };
+}
 
 void TestPosition::stepProvider( DesktopTrackingProvider *provider, QDateTime &clockNow, int count )
 {
@@ -1668,4 +1694,330 @@ void TestPosition::testDesktopTrackingProvider()
   QCOMPARE( outbox.size(), 2 );
   QVERIFY( outbox.at( 0 ).message.contains( QStringLiteral( "started" ) ) );
   QVERIFY( outbox.at( 1 ).message.contains( QStringLiteral( "stopped" ) ) );
+}
+
+void TestPosition::testTrackingControllerLifecycle()
+{
+  qRegisterMetaType<QVector<Tracking::Position>>();
+
+  QTemporaryDir dir;
+  const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+  ManualClock clock;
+  QPointer<DesktopTrackingProvider> provider;
+
+  TrackingController controller( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+
+  // the controller exists and reads the store with no project set
+  QVERIFY( controller.storeAvailable() );
+  QCOMPARE( controller.state(), TrackingController::Idle );
+  QVERIFY( controller.projectKey().isEmpty() );
+  QVERIFY( !controller.pause() );
+  QVERIFY( !controller.stop() );
+
+  QSignalSpy stateSpy( &controller, &TrackingController::stateChanged );
+  QSignalSpy positionsSpy( &controller, &TrackingController::positionsAppended );
+
+  QVERIFY( controller.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) );
+  QCOMPARE( controller.state(), TrackingController::Recording );
+  QVERIFY( !stateSpy.isEmpty() );
+  QVERIFY( provider );
+  QVERIFY( !controller.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) ); // one open session
+  QCOMPARE( controller.recordingTimeBase(), clock.now );
+
+  stepProvider( provider, clock.now, 8 );
+  controller.refresh();
+
+  // kept positions only, oldest first
+  QCOMPARE( positionsSpy.count(), 1 );
+  const QVector<Position> appended = positionsSpy.at( 0 ).at( 0 ).value<QVector<Position>>();
+  QCOMPARE( appended.size(), 6 ); // the pattern has one inaccurate and one unknown accuracy in 8
+  QVERIFY( std::all_of( appended.cbegin(), appended.cend(), []( const Position & p ) { return p.kept; } ) );
+
+  TrackingStore store;
+  QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+  QVERIFY( qgsDoubleNear( controller.distanceMeters(), store.session( controller.sessionId() )->distanceMeters, 1e-9 ) );
+
+  // another project loaded while a session is open doesn't affect it
+  controller.setProject( QStringLiteral( "workspace/other" ) );
+  QCOMPARE( controller.projectKey(), QStringLiteral( "workspace/other" ) );
+  QCOMPARE( controller.state(), TrackingController::Recording );
+
+  QVERIFY( controller.pause() );
+  QCOMPARE( controller.state(), TrackingController::Paused );
+  QCOMPARE( controller.recordedMs(), 8000 );
+  QVERIFY( !controller.recordingTimeBase().isValid() );
+
+  clock.advanceSecs( 10 );
+  QVERIFY( controller.resume() );
+  QCOMPARE( controller.state(), TrackingController::Recording );
+  QCOMPARE( controller.recordingTimeBase(), clock.now.addMSecs( -8000 ) );
+
+  clock.advanceSecs( 2 );
+  QVERIFY( controller.stop() );
+  QCOMPARE( controller.state(), TrackingController::StoppedUnsaved );
+  QCOMPARE( controller.recordedMs(), 10000 );
+  QVERIFY( !provider ); // the controller let go of the stopped provider
+
+  // exactly one start (origin app, written with the session row), followed by provider_started
+  const QVector<Event> events = store.eventsOf( controller.sessionId() );
+  QCOMPARE( eventTypes( store, controller.sessionId() ), QStringList( { "start", "provider_started", "pause", "resume", "stop" } ) );
+  QCOMPARE( events.at( 0 ).origin, QStringLiteral( "app" ) );
+  QCOMPARE( events.at( 0 ).time, store.session( controller.sessionId() )->startedAt );
+}
+
+void TestPosition::testTrackingControllerInterruption()
+{
+  // a simulated app restart: the controller and its provider are destroyed without stop
+  {
+    QTemporaryDir dir;
+    const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+    ManualClock clock;
+    QPointer<DesktopTrackingProvider> provider;
+
+    qint64 id = -1;
+    QDateTime startedAt;
+    {
+      TrackingController controller( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+      startedAt = clock.now;
+      QVERIFY( controller.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) );
+      id = controller.sessionId();
+      stepProvider( provider, clock.now, 3 );
+    }
+    QVERIFY( !provider );
+
+    TrackingStore store;
+    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+    QCOMPARE( Tracking::toString( store.session( id )->state ), Tracking::toString( SessionState::Recording ) );
+    const QDateTime lastPositionTime = store.lastPosition( id )->fix.time;
+
+    // noticed ten minutes later, at the next app start
+    clock.advanceSecs( 600 );
+    TrackingController restarted( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+    QCOMPARE( restarted.state(), TrackingController::Interrupted );
+    QCOMPARE( restarted.sessionId(), id );
+    QCOMPARE( restarted.interruptionCause(), QStringLiteral( "unknown" ) );
+
+    // the stretch is closed at the last position, so the gap doesn't count
+    QCOMPARE( restarted.interruptedAt(), lastPositionTime );
+    QCOMPARE( restarted.recordedMs(), startedAt.msecsTo( lastPositionTime ) );
+
+    const QVector<Event> events = store.eventsOf( id );
+    QCOMPARE( eventTypes( store, id ), QStringList( { "start", "provider_started", "interruption" } ) );
+    const Event &interruption = events.last();
+    QCOMPARE( interruption.origin, QStringLiteral( "controller" ) );
+    QCOMPARE( interruption.details.value( QStringLiteral( "cause" ) ).toString(), QStringLiteral( "unknown" ) );
+    QCOMPARE( interruption.details.value( QStringLiteral( "position_count" ) ).toInt(), 3 );
+    QCOMPARE( interruption.details.value( QStringLiteral( "last_position_time" ) ).toString(), formatTime( lastPositionTime ) );
+
+    // a second check changes nothing
+    restarted.checkProvider();
+    QCOMPARE( store.eventsOf( id ).size(), 3 );
+  }
+
+  // a provider that never starts: start but no provider_started, marked interrupted by the alive check
+  {
+    QTemporaryDir dir;
+    const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+    ManualClock clock;
+    TrackingController controller( path, []() { return std::make_unique<NeverStartingTrackingProvider>(); }, clock.clock() );
+
+    QVERIFY( !controller.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) );
+    QCOMPARE( controller.state(), TrackingController::Interrupted );
+
+    TrackingStore store;
+    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+    QCOMPARE( eventTypes( store, controller.sessionId() ), QStringList( { "start", "interruption" } ) );
+  }
+}
+
+void TestPosition::testTrackingControllerRecovery()
+{
+  QTemporaryDir dir;
+  const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+  ManualClock clock;
+  QPointer<DesktopTrackingProvider> provider;
+
+  TrackingStore store;
+  QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+
+  // leaves an interrupted session behind and returns a controller that found it
+  auto interruptedSession = [&]() -> std::unique_ptr<TrackingController>
+  {
+    {
+      TrackingController controller( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+      if ( !controller.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) )
+        return nullptr;
+      stepProvider( provider, clock.now, 4 );
+    }
+    clock.advanceSecs( 60 );
+    return std::make_unique<TrackingController>( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+  };
+
+  // Resume: a new provider continues the same session in a new stretch
+  {
+    std::unique_ptr<TrackingController> controller = interruptedSession();
+    QVERIFY( controller );
+    QCOMPARE( controller->state(), TrackingController::Interrupted );
+    const qint64 id = controller->sessionId();
+
+    QVERIFY( controller->resumeInterrupted() );
+    QCOMPARE( controller->state(), TrackingController::Recording );
+    QCOMPARE( controller->sessionId(), id );
+    QCOMPARE( store.session( id )->currentStretch, 1 );
+    QVERIFY( provider );
+
+    stepProvider( provider, clock.now, 2 );
+    QCOMPARE( store.lastPosition( id )->stretch, 1 );
+
+    QStringList types = eventTypes( store, id );
+    QCOMPARE( types.mid( 2 ), QStringList( { "interruption", "recovery_choice", "provider_started" } ) );
+    QCOMPARE( store.eventsOf( id ).at( 3 ).details.value( QStringLiteral( "choice" ) ).toString(), QStringLiteral( "resume" ) );
+
+    QVERIFY( controller->stop() );
+    QVERIFY( controller->discard() ); // from stopped-unsaved: a plain discard event
+    QCOMPARE( controller->state(), TrackingController::Idle );
+    QCOMPARE( eventTypes( store, id ).last(), QStringLiteral( "discard" ) );
+  }
+
+  // Stop & save: stopped without a provider and without a final point
+  {
+    std::unique_ptr<TrackingController> controller = interruptedSession();
+    QVERIFY( controller );
+    const qint64 id = controller->sessionId();
+    const qint64 positions = store.positionCount( id );
+
+    QVERIFY( controller->stopInterrupted() );
+    QCOMPARE( controller->state(), TrackingController::StoppedUnsaved );
+    QCOMPARE( store.positionCount( id ), positions );
+    QCOMPARE( eventTypes( store, id ).last(), QStringLiteral( "recovery_choice" ) );
+    QCOMPARE( store.eventsOf( id ).last().details.value( QStringLiteral( "choice" ) ).toString(), QStringLiteral( "stop" ) );
+
+    QVERIFY( controller->discard() );
+  }
+
+  // Discard: positions deleted, events kept
+  {
+    std::unique_ptr<TrackingController> controller = interruptedSession();
+    QVERIFY( controller );
+    const qint64 id = controller->sessionId();
+
+    QVERIFY( controller->discard() );
+    QCOMPARE( controller->state(), TrackingController::Idle );
+    QCOMPARE( Tracking::toString( store.session( id )->state ), Tracking::toString( SessionState::Discarded ) );
+    QCOMPARE( store.positionCount( id ), 0 );
+    QCOMPARE( eventTypes( store, id ), QStringList( { "start", "provider_started", "interruption", "recovery_choice" } ) );
+    QCOMPARE( store.eventsOf( id ).last().details.value( QStringLiteral( "choice" ) ).toString(), QStringLiteral( "discard" ) );
+
+    // recovery choices only apply to an interrupted session
+    QVERIFY( !controller->resumeInterrupted() );
+    QVERIFY( !controller->stopInterrupted() );
+  }
+}
+
+void TestPosition::testInterruptionClassifier()
+{
+  using namespace InterruptionClassifier;
+  const ContextFlags flags;
+
+  auto exit = []( int reason )
+  {
+    ExitInfo info;
+    info.reason = reason;
+    return std::optional<ExitInfo>( info );
+  };
+
+  // a cause the provider recorded itself wins over exit info
+  QCOMPARE( Tracking::toString( classify( InterruptionCause::UserClose, exit( AndroidExitReason::Crash ), flags ) ), Tracking::toString( InterruptionCause::UserClose ) );
+  QCOMPARE( Tracking::toString( classify( InterruptionCause::PermissionRevoked, exit( AndroidExitReason::LowMemory ), flags ) ), Tracking::toString( InterruptionCause::PermissionRevoked ) );
+  QCOMPARE( Tracking::toString( classify( InterruptionCause::LocationOff, std::nullopt, flags ) ), Tracking::toString( InterruptionCause::LocationOff ) );
+  QCOMPARE( Tracking::toString( classify( InterruptionCause::UserClose, exit( AndroidExitReason::UserRequested ), flags ) ), Tracking::toString( InterruptionCause::UserClose ) );
+
+  // without a recorded cause the exit reason decides; without either it's unknown
+  QCOMPARE( Tracking::toString( classify( std::nullopt, exit( AndroidExitReason::Crash ), flags ) ), Tracking::toString( InterruptionCause::Crash ) );
+  QCOMPARE( Tracking::toString( classify( InterruptionCause::Unknown, exit( AndroidExitReason::Crash ), flags ) ), Tracking::toString( InterruptionCause::Crash ) );
+  QCOMPARE( Tracking::toString( classify( std::nullopt, std::nullopt, flags ) ), Tracking::toString( InterruptionCause::Unknown ) );
+
+  // context flags don't change the cause
+  ContextFlags optimised;
+  optimised.batteryOptimized = true;
+  optimised.powerSave = true;
+  QCOMPARE( Tracking::toString( classify( std::nullopt, std::nullopt, optimised ) ), Tracking::toString( InterruptionCause::Unknown ) );
+
+  // every exit-reason mapping
+  const QVector<QPair<int, InterruptionCause>> mappings =
+  {
+    { AndroidExitReason::Unknown, InterruptionCause::Unknown },
+    { AndroidExitReason::ExitSelf, InterruptionCause::Unknown },
+    { AndroidExitReason::Signaled, InterruptionCause::KilledBySystem },
+    { AndroidExitReason::LowMemory, InterruptionCause::LowMemory },
+    { AndroidExitReason::Crash, InterruptionCause::Crash },
+    { AndroidExitReason::CrashNative, InterruptionCause::Crash },
+    { AndroidExitReason::Anr, InterruptionCause::Crash },
+    { AndroidExitReason::InitializationFailure, InterruptionCause::Unknown },
+    { AndroidExitReason::PermissionChange, InterruptionCause::PermissionRevoked },
+    { AndroidExitReason::ExcessiveResourceUsage, InterruptionCause::KilledBySystem },
+    { AndroidExitReason::UserRequested, InterruptionCause::KilledBySystem },
+    { AndroidExitReason::UserStopped, InterruptionCause::UserClose },
+    { AndroidExitReason::DependencyDied, InterruptionCause::Unknown },
+    { AndroidExitReason::Other, InterruptionCause::KilledBySystem },
+    { AndroidExitReason::Freezer, InterruptionCause::KilledBySystem },
+    { AndroidExitReason::PackageStateChange, InterruptionCause::Unknown },
+    { AndroidExitReason::PackageUpdated, InterruptionCause::AppUpdate },
+    { 999, InterruptionCause::Unknown },
+  };
+  for ( const auto &mapping : mappings )
+  {
+    QVERIFY2( causeFromExitReason( mapping.first ) == mapping.second, qPrintable( QStringLiteral( "exit reason %1" ).arg( mapping.first ) ) );
+  }
+}
+
+void TestPosition::testTrackingControllerDiagnostics()
+{
+  QTemporaryDir dir;
+  const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+  const QString logPath = dir.filePath( QStringLiteral( "test.log" ) );
+
+  const QString previousLog = CoreUtils::logFilename();
+  CoreUtils::setLogFilename( logPath );
+
+  ManualClock clock;
+  QPointer<DesktopTrackingProvider> provider;
+  qint64 id = -1;
+  {
+    TrackingController controller( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+    QVERIFY( controller.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) );
+    id = controller.sessionId();
+    stepProvider( provider, clock.now, 5 );
+    QVERIFY( controller.pause() ); // refresh drains the outbox
+  }
+  clock.advanceSecs( 60 );
+  {
+    TrackingController restarted( path, desktopFactory( path, clock.clock(), provider ), clock.clock() );
+    QCOMPARE( restarted.state(), TrackingController::Interrupted );
+  }
+
+  CoreUtils::setLogFilename( previousLog );
+
+  QFile logFile( logPath );
+  QVERIFY( logFile.open( QIODevice::ReadOnly ) );
+  const QString log = QString::fromUtf8( logFile.readAll() );
+
+  // the provider's outbox ended up in the diagnostic log, tagged with the session
+  QVERIFY( log.contains( QStringLiteral( "PositionTracking: [session %1] Desktop tracking provider started" ).arg( id ) ) );
+  QVERIFY( log.contains( QStringLiteral( "[session %1] Interrupted" ).arg( id ) ) );
+
+  TrackingStore store;
+  QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+  QVERIFY( store.takeOutbox().isEmpty() );
+
+  // no coordinates in the log or in any event's details (the simulated track runs around 17.107 E, 48.103 N)
+  const QStringList coordinates = { QStringLiteral( "17.10" ), QStringLiteral( "48.10" ) };
+  QString details;
+  for ( const Event &e : store.eventsOf( id ) )
+    details += QString::fromUtf8( QJsonDocument( e.details ).toJson( QJsonDocument::Compact ) );
+  for ( const QString &coordinate : coordinates )
+  {
+    QVERIFY2( !log.contains( coordinate ), qPrintable( log ) );
+    QVERIFY2( !details.contains( coordinate ), qPrintable( details ) );
+  }
 }

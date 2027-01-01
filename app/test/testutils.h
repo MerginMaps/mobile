@@ -79,6 +79,12 @@ namespace TestUtils
 
   bool testExifPositionMetadataExists( const QString &imageSource );
 
+  /**
+   * Tracking store path for tests that construct an ActiveProject, in the system temp directory,
+   * so no test writes to the real app data.
+   */
+  QString testTrackingStorePath();
+
   //! Creates an in-memory layer with a single field of the given type and registers it in QgsProject::instance()
   //! fieldType is the QGIS memory-provider type string: "datetime", "date", "string", "integer", "double", "bool", etc.
   QgsVectorLayer *createFilterTestLayer( const QString &fieldName,

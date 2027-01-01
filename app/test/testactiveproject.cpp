@@ -38,7 +38,7 @@ void TestActiveProject::testProjectValidations()
 
   AppSettings as;
   ActiveLayer activeLayer;
-  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager() );
+  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager(), TestUtils::testTrackingStorePath() );
 
   QSignalSpy spyReportIssues( &activeProject, &ActiveProject::reportIssue );
   QSignalSpy spyErrorsFound( &activeProject, &ActiveProject::loadingErrorFound );
@@ -63,7 +63,7 @@ void TestActiveProject::testProjectLoadFailure()
 
   AppSettings as;
   ActiveLayer activeLayer;
-  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager() );
+  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager(), TestUtils::testTrackingStorePath() );
 
   mApi->localProjectsManager().addLocalProject( projectdir, projectname );
 
@@ -83,7 +83,7 @@ void TestActiveProject::testRecordingAllowed()
 
   AppSettings as;
   ActiveLayer activeLayer;
-  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager() );
+  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager(), TestUtils::testTrackingStorePath() );
 
   mApi->localProjectsManager().addLocalProject( projectDir, projectFilename );
   QVERIFY( activeProject.load( projectDir + "/" + projectFilename ) );
@@ -131,7 +131,7 @@ void TestActiveProject::testLoadingFlagFileExpiration()
 {
   AppSettings as;
   ActiveLayer activeLayer;
-  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager() );
+  ActiveProject activeProject( as, activeLayer, mApi->localProjectsManager(), TestUtils::testTrackingStorePath() );
 
   // project "planes" - tracking not enabled
   QString projectDir = TestUtils::testDataDir() + "/planes/";
@@ -157,7 +157,7 @@ void TestActiveProject::testLoadingAuthFileFromConfiguration()
 {
   AppSettings appSettings;
   ActiveLayer activeLayer;
-  ActiveProject activeProject( appSettings, activeLayer, mApi->localProjectsManager() );
+  ActiveProject activeProject( appSettings, activeLayer, mApi->localProjectsManager(), TestUtils::testTrackingStorePath() );
   QString projectDir = TestUtils::testDataDir() + QStringLiteral( "/project_auth_file/" );
   QString projectName = QStringLiteral( "auth-test.qgz" );
   QString authFile = QDir( projectDir ).filePath( CoreUtils::AUTH_CONFIG_FILENAME );
