@@ -9,11 +9,13 @@
 
 #include "trackingstore.h"
 
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QStandardPaths>
+#include <QThread>
 #include <QUuid>
 
 #include <sqlite3.h>
@@ -416,13 +418,31 @@ TrackingStore::PrepareResult TrackingStore::openAndPrepare()
   sqlite3_extended_result_codes( mDb, 1 );
   sqlite3_busy_timeout( mDb, BUSY_TIMEOUT_MS );
 
-  // journal_mode can't be changed inside a transaction; it's stored in the file, so later opens keep it
+  // journal_mode can't be changed inside a transaction; it's stored in the file, so later opens keep it.
+  // Switching a new file to WAL needs an exclusive lock, and SQLite doesn't call the busy handler for it:
+  // when another connection is creating the same file, it fails with SQLITE_BUSY (or leaves the mode
+  // unchanged) straight away. Retry until the busy timeout, like every other statement waits.
   {
-    Statement walStmt( mDb, "PRAGMA journal_mode=WAL" );
-    rc = walStmt.step();
-    if ( rc != SQLITE_ROW )
+    const QDeadlineTimer deadline( BUSY_TIMEOUT_MS );
+    while ( true )
     {
-      setError( QStringLiteral( "journal_mode" ) );
+      Statement walStmt( mDb, "PRAGMA journal_mode=WAL" );
+      rc = walStmt.step();
+      const bool isWal = rc == SQLITE_ROW && walStmt.text( 0 ).compare( QLatin1String( "wal" ), Qt::CaseInsensitive ) == 0;
+      if ( isWal )
+        break;
+
+      const bool busy = rc == SQLITE_ROW || ( rc & 0xff ) == SQLITE_BUSY || ( rc & 0xff ) == SQLITE_LOCKED;
+      if ( busy && !deadline.hasExpired() )
+      {
+        QThread::msleep( 10 );
+        continue;
+      }
+
+      if ( rc == SQLITE_ROW )
+        mLastError = QStringLiteral( "journal_mode: could not switch to WAL, still %1" ).arg( walStmt.text( 0 ) );
+      else
+        setError( QStringLiteral( "journal_mode" ) );
       return isBrokenFileError( rc ) || isBrokenFileError( walStmt.rc() ) ? PrepareResult::Broken : PrepareResult::Failed;
     }
   }
@@ -493,7 +513,7 @@ bool TrackingStore::createSchemaV1()
   return true;
 }
 
-void TrackingStore::moveBrokenFileAside()
+void TrackingStore::moveBrokenFileAside() const
 {
   // no ':' in the suffix, so the name is valid on Windows too
   const QString suffix = QStringLiteral( ".broken-" ) + QDateTime::currentDateTimeUtc().toString( QStringLiteral( "yyyyMMddTHHmmsszzz" ) ) + QLatin1Char( 'Z' );
@@ -691,6 +711,10 @@ bool TrackingStore::markDiscarded( qint64 sessionId, const QDateTime &time, cons
     return false;
 
   if ( event.has_value() && !insertEvent( sessionId, time, *event ) )
+    return false;
+
+  // in the same transaction: a session can't end up discarded with its positions still stored
+  if ( !deletePositions( sessionId ) )
     return false;
 
   return tx.commit();

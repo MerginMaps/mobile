@@ -37,15 +37,11 @@ namespace
 
 TrackingController::TrackingController( const QString &storePath, ProviderFactory providerFactory, Clock clock, QObject *parent )
   : QObject( parent )
+  , mStorePath( storePath )
   , mProviderFactory( std::move( providerFactory ) )
   , mClock( clock ? std::move( clock ) : Clock( &Tracking::systemNow ) )
 {
-  const TrackingStore::OpenResult result = mStore.open( storePath );
-  mStoreAvailable = result == TrackingStore::OpenResult::Opened || result == TrackingStore::OpenResult::Recreated;
-  if ( !mStoreAvailable )
-  {
-    CoreUtils::log( LOG_TOPIC, QStringLiteral( "Tracking is unavailable, the tracking store could not be opened: %1" ).arg( mStore.lastError() ) );
-  }
+  ensureStoreOpen();
 
   mPollTimer.setInterval( POLL_INTERVAL_MS );
   connect( &mPollTimer, &QTimer::timeout, this, &TrackingController::refresh );
@@ -153,7 +149,7 @@ AbstractTrackingProvider *TrackingController::provider() const
 
 bool TrackingController::start( const QString &projectKey, const QString &layerId )
 {
-  if ( !mStoreAvailable )
+  if ( refuseWhileStopping( QStringLiteral( "Start" ) ) || !ensureStoreOpen() )
     return false;
 
   if ( mStore.openSession().has_value() )
@@ -187,6 +183,9 @@ bool TrackingController::start( const QString &projectKey, const QString &layerI
 
 bool TrackingController::pause()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Pause" ) ) )
+    return false;
+
   if ( state() != Recording || !mProvider || !mProvider->isAlive() )
     return false;
 
@@ -197,6 +196,9 @@ bool TrackingController::pause()
 
 bool TrackingController::resume()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Resume" ) ) )
+    return false;
+
   if ( state() != Paused || !mProvider || !mProvider->isAlive() )
     return false;
 
@@ -207,15 +209,23 @@ bool TrackingController::resume()
 
 bool TrackingController::stop()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Stop" ) ) )
+    return false;
+
   const State current = state();
   if ( ( current != Recording && current != Paused ) || !mProvider || !mProvider->isAlive() )
     return false;
 
   const qint64 id = sessionId();
+
+  // waitForState runs the event loop: until the stop is confirmed, other commands and the alive
+  // check are refused, so nothing can change the session or release the provider underneath it
+  mStopping = true;
   mProvider->stop( EventOrigin::App );
 
   // desktop: already stopped; platform providers write it from their own process or thread
   const bool stopped = waitForState( id, SessionState::Stopped, STOP_TIMEOUT_MS );
+  mStopping = false;
   if ( !stopped )
     log( QStringLiteral( "[session %1] Tracking provider did not confirm the stop within %2 ms" ).arg( id ).arg( STOP_TIMEOUT_MS ) );
   else
@@ -227,6 +237,9 @@ bool TrackingController::stop()
 
 bool TrackingController::resumeInterrupted()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Resume after interruption" ) ) )
+    return false;
+
   if ( state() != Interrupted )
     return false;
 
@@ -249,6 +262,9 @@ bool TrackingController::resumeInterrupted()
 
 bool TrackingController::stopInterrupted()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Stop after interruption" ) ) )
+    return false;
+
   if ( state() != Interrupted )
     return false;
 
@@ -262,6 +278,9 @@ bool TrackingController::stopInterrupted()
 
 bool TrackingController::discard()
 {
+  if ( refuseWhileStopping( QStringLiteral( "Discard" ) ) )
+    return false;
+
   const State current = state();
   if ( current == Idle )
     return false;
@@ -285,7 +304,8 @@ bool TrackingController::discard()
     event = discardEvent;
   }
 
-  const bool ok = mStore.markDiscarded( id, now(), event ) && mStore.deletePositions( id );
+  // marks it discarded and deletes its positions in one transaction
+  const bool ok = mStore.markDiscarded( id, now(), event );
   log( ok ? QStringLiteral( "[session %1] Discarded" ).arg( id )
        : QStringLiteral( "[session %1] Discard failed: %2" ).arg( id ).arg( mStore.lastError() ) );
   refresh();
@@ -314,7 +334,10 @@ void TrackingController::refresh()
 
 void TrackingController::checkProvider()
 {
-  if ( !mStoreAvailable )
+  if ( mStopping )
+    return; // the provider is confirming the stop; it isn't orphaned
+
+  if ( !ensureStoreOpen() )
     return;
 
   const std::optional<Session> open = mStore.openSession();
@@ -468,6 +491,33 @@ void TrackingController::updateTimer()
     mPollTimer.stop();
 }
 
+bool TrackingController::ensureStoreOpen()
+{
+  if ( mStoreAvailable )
+    return true;
+
+  const TrackingStore::OpenResult result = mStore.open( mStorePath );
+  if ( result != TrackingStore::OpenResult::Opened && result != TrackingStore::OpenResult::Recreated )
+  {
+    // retried on the next start and on every return to the foreground: a failure can be transient (e.g. locked)
+    CoreUtils::log( LOG_TOPIC, QStringLiteral( "Tracking is unavailable, the tracking store could not be opened: %1" ).arg( mStore.lastError() ) );
+    return false;
+  }
+
+  mStoreAvailable = true;
+  emit storeAvailableChanged();
+  return true;
+}
+
+bool TrackingController::refuseWhileStopping( const QString &command ) const
+{
+  if ( !mStopping )
+    return false;
+
+  log( QStringLiteral( "%1 refused: waiting for the tracking provider to confirm the stop" ).arg( command ) );
+  return true;
+}
+
 bool TrackingController::waitForState( qint64 sessionId, SessionState state, int timeoutMs )
 {
   const QDeadlineTimer deadline( timeoutMs );
@@ -480,7 +530,8 @@ bool TrackingController::waitForState( qint64 sessionId, SessionState state, int
     if ( deadline.hasExpired() )
       return false;
 
-    QCoreApplication::processEvents( QEventLoop::AllEvents, 50 );
+    // user input waits until the stop is done, so a tap right after Stop acts on the stopped session
+    QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents, 50 );
     QThread::msleep( 20 );
   }
 }

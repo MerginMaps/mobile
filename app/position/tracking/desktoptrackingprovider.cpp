@@ -210,13 +210,14 @@ bool DesktopTrackingProvider::pause( EventOrigin origin )
   if ( !mAlive || mPaused )
     return false;
 
-  mSource->stop();
-
+  // the state first: if the write fails, the source keeps producing and everything still says recording
   EventRecord event;
   event.type = EventType::Pause;
   event.origin = origin;
   if ( !mStore.setRecordingState( mSessionId, SessionState::Paused, now(), event ) )
     return false;
+
+  mSource->stop();
 
   mPaused = true;
   return true;
@@ -243,13 +244,14 @@ bool DesktopTrackingProvider::stop( EventOrigin origin )
   if ( !mAlive )
     return false;
 
-  mSource->stop();
-
+  // the state first: if the write fails, the source keeps producing and everything still says recording
   EventRecord event;
   event.type = EventType::Stop;
   event.origin = origin;
   if ( !mStore.setRecordingState( mSessionId, SessionState::Stopped, now(), event ) )
     return false;
+
+  mSource->stop();
 
   outbox( QStringLiteral( "Desktop tracking provider stopped after %1 positions" ).arg( mSource->producedCount() ) );
 

@@ -18,6 +18,7 @@
 #include <QPointer>
 #include <QProcess>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <sqlite3.h>
@@ -960,6 +961,32 @@ namespace
       bool isAlive() const override { return false; }
   };
 
+  //! A tracking provider that confirms a stop later, like one running in another process or thread
+  class DelayedStopTrackingProvider : public AbstractTrackingProvider
+  {
+    public:
+      explicit DelayedStopTrackingProvider( std::unique_ptr<DesktopTrackingProvider> inner )
+        : mInner( std::move( inner ) )
+      {
+      }
+
+      QString name() const override { return QStringLiteral( "delayed-stop" ); }
+      bool start( qint64 sessionId ) override { return mInner->start( sessionId ); }
+      bool pause( EventOrigin origin ) override { return mInner->pause( origin ); }
+      bool resume( EventOrigin origin ) override { return mInner->resume( origin ); }
+      bool isAlive() const override { return mInner->isAlive(); }
+
+      bool stop( EventOrigin origin ) override
+      {
+        DesktopTrackingProvider *inner = mInner.get();
+        QTimer::singleShot( 200, inner, [inner, origin]() { inner->stop( origin ); } );
+        return true;
+      }
+
+    private:
+      std::unique_ptr<DesktopTrackingProvider> mInner;
+  };
+
   struct SharedFix
   {
     int stretch;
@@ -1282,8 +1309,7 @@ void TestPosition::testTrackingStoreRetention()
 
   // discarded: same
   const qint64 discarded = record( QStringLiteral( "p1" ), 10 );
-  QVERIFY( store.markDiscarded( discarded, start.addSecs( 700 ), trackingEvent( EventType::Discard ) ) );
-  QVERIFY( store.deletePositions( discarded ) );
+  QVERIFY( store.markDiscarded( discarded, start.addSecs( 700 ), trackingEvent( EventType::Discard ) ) ); // deletes its positions too
   QCOMPARE( store.positionCount( discarded ), 0 );
   QCOMPARE( Tracking::toString( store.session( discarded )->state ), Tracking::toString( SessionState::Discarded ) );
   QCOMPARE( eventTypes( store, discarded ), QStringList( { "start", "discard" } ) );
@@ -1763,6 +1789,59 @@ void TestPosition::testTrackingControllerLifecycle()
   QCOMPARE( eventTypes( store, controller.sessionId() ), QStringList( { "start", "provider_started", "pause", "resume", "stop" } ) );
   QCOMPARE( events.at( 0 ).origin, QStringLiteral( "app" ) );
   QCOMPARE( events.at( 0 ).time, store.session( controller.sessionId() )->startedAt );
+
+  // a provider that confirms the stop later: while stop() waits, other commands and the alive check are refused
+  {
+    const QString delayedPath = dir.filePath( QStringLiteral( "delayed/tracking.db" ) );
+    const Clock testClock = clock.clock();
+    TrackingController delayed( delayedPath, [delayedPath, testClock]() -> std::unique_ptr<AbstractTrackingProvider>
+    {
+      return std::make_unique<DelayedStopTrackingProvider>( std::make_unique<DesktopTrackingProvider>( delayedPath, testSourceSettings(), testClock ) );
+    }, testClock );
+
+    QVERIFY( delayed.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) );
+    const qint64 delayedId = delayed.sessionId();
+
+    std::optional<bool> discardedWhileStopping;
+    QTimer::singleShot( 0, &delayed, [&delayed, &discardedWhileStopping]()
+    {
+      delayed.checkProvider();
+      discardedWhileStopping = delayed.discard();
+    } );
+
+    QVERIFY( delayed.stop() );
+    QCOMPARE( discardedWhileStopping, std::optional<bool>( false ) );
+    QCOMPARE( delayed.state(), TrackingController::StoppedUnsaved );
+
+    TrackingStore delayedStore;
+    QCOMPARE( delayedStore.open( delayedPath ), TrackingStore::OpenResult::Opened );
+    QCOMPARE( eventTypes( delayedStore, delayedId ), QStringList( { "start", "provider_started", "stop" } ) );
+
+    QVERIFY( delayed.discard() ); // allowed once the stop is done
+  }
+
+  // a store that can't be opened is retried, here on the next start
+  {
+    const QString blocker = dir.filePath( QStringLiteral( "blocker" ) );
+    QFile blockerFile( blocker );
+    QVERIFY( blockerFile.open( QIODevice::WriteOnly ) ); // a file where the store's directory should be
+    blockerFile.close();
+
+    const QString blockedPath = blocker + QStringLiteral( "/tracking.db" );
+    QPointer<DesktopTrackingProvider> blockedProvider;
+    TrackingController blocked( blockedPath, desktopFactory( blockedPath, clock.clock(), blockedProvider ), clock.clock() );
+    QVERIFY( !blocked.storeAvailable() );
+
+    QSignalSpy availableSpy( &blocked, &TrackingController::storeAvailableChanged );
+    QVERIFY( !blocked.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) );
+    QVERIFY( availableSpy.isEmpty() );
+
+    QVERIFY( QFile::remove( blocker ) );
+    QVERIFY( blocked.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) );
+    QVERIFY( blocked.storeAvailable() );
+    QCOMPARE( availableSpy.count(), 1 );
+    QCOMPARE( blocked.state(), TrackingController::Recording );
+  }
 }
 
 void TestPosition::testTrackingControllerInterruption()

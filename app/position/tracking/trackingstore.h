@@ -93,7 +93,7 @@ class TrackingStore
     //! Marks a stopped session saved to the feature \a fid (step 2)
     bool markSaved( qint64 sessionId, qint64 fid, const QDateTime &time );
 
-    //! Marks an open session discarded, with the optional \a event in the same transaction. Positions are deleted separately.
+    //! Marks an open session discarded and deletes its positions, with the optional \a event, all in one transaction
     bool markDiscarded( qint64 sessionId, const QDateTime &time, const std::optional<Tracking::EventRecord> &event = std::nullopt );
 
     //! Deletes the positions of a session; the session row and its events stay
@@ -171,7 +171,7 @@ class TrackingStore
 
     PrepareResult openAndPrepare();
     bool createSchemaV1();
-    void moveBrokenFileAside();
+    void moveBrokenFileAside() const;
 
     std::optional<Tracking::Position> insertPosition( qint64 sessionId, const Tracking::Fix &fix, Tracking::PositionSource source );
 

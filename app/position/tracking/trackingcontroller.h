@@ -50,7 +50,7 @@ class TrackingController : public QObject
     Q_PROPERTY( double distanceMeters READ distanceMeters NOTIFY sessionChanged )
     Q_PROPERTY( QString interruptionCause READ interruptionCause NOTIFY sessionChanged )
     Q_PROPERTY( QDateTime interruptedAt READ interruptedAt NOTIFY sessionChanged )
-    Q_PROPERTY( bool storeAvailable READ storeAvailable CONSTANT )
+    Q_PROPERTY( bool storeAvailable READ storeAvailable NOTIFY storeAvailableChanged )
     Q_PROPERTY( QString projectKey READ projectKey NOTIFY projectKeyChanged )
 
   public:
@@ -107,7 +107,10 @@ class TrackingController : public QObject
     Q_INVOKABLE bool pause();
     Q_INVOKABLE bool resume();
 
-    //! Stops the tracking provider and waits until the store shows the session stopped. Saving comes in step 2.
+    /**
+     * Stops the tracking provider and waits until the store shows the session stopped. Saving comes in step 2.
+     * While it waits, other commands and the alive check are refused.
+     */
     Q_INVOKABLE bool stop();
 
     //! Recovery choice "Resume": a new tracking provider continues the interrupted session in a new stretch
@@ -132,6 +135,7 @@ class TrackingController : public QObject
     void stateChanged();
     void sessionChanged();
     void projectKeyChanged();
+    void storeAvailableChanged();
 
     //! New kept positions of the open session, oldest first, for the track renderer
     void positionsAppended( const QVector<Tracking::Position> &positions );
@@ -143,12 +147,21 @@ class TrackingController : public QObject
     void drainOutbox();
     void updateTimer();
     void markOrphanedSessionInterrupted( const Tracking::Session &session );
+
+    //! Opens the store if it isn't open yet (a failed open is retried); returns whether it's available
+    bool ensureStoreOpen();
+
+    //! True (and logs) if a stop is waiting for the provider's confirmation; \a command is refused then
+    bool refuseWhileStopping( const QString &command ) const;
+
     bool waitForState( qint64 sessionId, Tracking::SessionState state, int timeoutMs );
     void log( const QString &message ) const;
     QDateTime now() const;
 
     TrackingStore mStore;
+    QString mStorePath;
     bool mStoreAvailable = false;
+    bool mStopping = false;
     ProviderFactory mProviderFactory;
     Tracking::Clock mClock;
     std::unique_ptr<AbstractTrackingProvider> mProvider;
