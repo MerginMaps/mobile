@@ -139,9 +139,15 @@ class TrackingStore
 
     // ---- reads ----
 
-    //! The open session (recording, paused, interrupted or stopped), if any
-    std::optional<Tracking::Session> openSession() const;
-    std::optional<Tracking::Session> session( qint64 sessionId ) const;
+    /**
+     * The open session (recording, paused, interrupted or stopped), if any.
+     * \a ok (optional) is set to false if the read failed (e.g. SQLITE_BUSY or an I/O error):
+     * nullopt then doesn't mean there's no open session.
+     */
+    std::optional<Tracking::Session> openSession( bool *ok = nullptr ) const;
+
+    //! The session with \a sessionId, if any; \a ok as in openSession()
+    std::optional<Tracking::Session> session( qint64 sessionId, bool *ok = nullptr ) const;
 
     //! Positions with row id > \a rowId, oldest first, at most \a limit
     QVector<Tracking::Position> positionsAfter( qint64 sessionId, qint64 rowId, int limit ) const;

@@ -172,6 +172,8 @@ class TrackingController : public QObject
 
     QTimer mPollTimer;
     bool mAppActive = true;
+
+    friend class TestPosition;
 };
 
 #endif // TRACKINGCONTROLLER_H

@@ -1023,20 +1023,26 @@ bool TrackingStore::appendOutbox( std::optional<qint64> sessionId, const QDateTi
 
 // ---- reads ----
 
-std::optional<Session> TrackingStore::openSession() const
+std::optional<Session> TrackingStore::openSession( bool *ok ) const
 {
   Statement stmt( mDb, QStringLiteral( "SELECT %1 FROM sessions WHERE state IN %2 ORDER BY id DESC LIMIT 1" )
                   .arg( QLatin1String( SESSION_COLUMNS ), QLatin1String( OPEN_STATES_SQL ) ) );
-  if ( stmt.step() != SQLITE_ROW )
+  const int rc = stmt.step();
+  if ( ok )
+    *ok = rc == SQLITE_ROW || rc == SQLITE_DONE;
+  if ( rc != SQLITE_ROW )
     return std::nullopt;
   return readSession( stmt );
 }
 
-std::optional<Session> TrackingStore::session( qint64 sessionId ) const
+std::optional<Session> TrackingStore::session( qint64 sessionId, bool *ok ) const
 {
   Statement stmt( mDb, QStringLiteral( "SELECT %1 FROM sessions WHERE id = ?" ).arg( QLatin1String( SESSION_COLUMNS ) ) );
   stmt.bind( 1, sessionId );
-  if ( stmt.step() != SQLITE_ROW )
+  const int rc = stmt.step();
+  if ( ok )
+    *ok = rc == SQLITE_ROW || rc == SQLITE_DONE;
+  if ( rc != SQLITE_ROW )
     return std::nullopt;
   return readSession( stmt );
 }

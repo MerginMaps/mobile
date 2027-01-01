@@ -987,6 +987,28 @@ namespace
       std::unique_ptr<DesktopTrackingProvider> mInner;
   };
 
+  //! A tracking provider that refuses to stop and writes nothing, like one whose state write failed
+  class RefusingStopTrackingProvider : public AbstractTrackingProvider
+  {
+    public:
+      explicit RefusingStopTrackingProvider( std::unique_ptr<DesktopTrackingProvider> inner )
+        : mInner( std::move( inner ) )
+      {
+      }
+
+      QString name() const override { return QStringLiteral( "refusing-stop" ); }
+      bool start( qint64 sessionId ) override { return mInner->start( sessionId ); }
+      bool pause( EventOrigin origin ) override { return mInner->pause( origin ); }
+      bool resume( EventOrigin origin ) override { return mInner->resume( origin ); }
+      bool stop( EventOrigin ) override { return false; }
+      bool isAlive() const override { return mInner->isAlive(); }
+
+      DesktopTrackingProvider *inner() const { return mInner.get(); }
+
+    private:
+      std::unique_ptr<DesktopTrackingProvider> mInner;
+  };
+
   struct SharedFix
   {
     int stretch;
@@ -1119,7 +1141,24 @@ void TestPosition::testTrackingStoreSessions()
   const QDateTime start( QDate( 2026, 3, 1 ), QTime( 10, 0, 0, 0 ), QTimeZone( 3600 ) );
   const QJsonObject startDetails { { QStringLiteral( "position_provider" ), QStringLiteral( "internal" ) } };
 
-  QVERIFY( !store.openSession().has_value() );
+  // an empty result is a successful read; a failed one says so
+  {
+    bool ok = false;
+    QVERIFY( !store.openSession( &ok ).has_value() );
+    QVERIFY( ok );
+    ok = false;
+    QVERIFY( !store.session( 12345, &ok ).has_value() );
+    QVERIFY( ok );
+
+    TrackingStore closed;
+    ok = true;
+    QVERIFY( !closed.openSession( &ok ).has_value() );
+    QVERIFY( !ok );
+    ok = true;
+    QVERIFY( !closed.session( 1, &ok ).has_value() );
+    QVERIFY( !ok );
+  }
+
   const qint64 id = store.createSession( QStringLiteral( "workspace/project" ), QStringLiteral( "tracks_abc" ), start, startDetails );
   QVERIFY( id > 0 );
 
@@ -1759,6 +1798,23 @@ void TestPosition::testTrackingControllerLifecycle()
   QCOMPARE( appended.size(), 6 ); // the pattern has one inaccurate and one unknown accuracy in 8
   QVERIFY( std::all_of( appended.cbegin(), appended.cend(), []( const Position & p ) { return p.kept; } ) );
 
+  // a failed read of the open session keeps the state, and the next good read doesn't send the track again
+  {
+    stateSpy.clear();
+    positionsSpy.clear();
+
+    controller.mStore.close(); // every read fails, like SQLITE_BUSY or an I/O error
+    controller.refresh();
+    QCOMPARE( controller.state(), TrackingController::Recording );
+    QVERIFY( controller.session().has_value() );
+    QVERIFY( stateSpy.isEmpty() );
+
+    QCOMPARE( controller.mStore.open( path ), TrackingStore::OpenResult::Opened );
+    controller.refresh();
+    QVERIFY( stateSpy.isEmpty() );
+    QVERIFY( positionsSpy.isEmpty() ); // no new positions, and the ones already sent aren't sent again
+  }
+
   TrackingStore store;
   QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
   QVERIFY( qgsDoubleNear( controller.distanceMeters(), store.session( controller.sessionId() )->distanceMeters, 1e-9 ) );
@@ -1818,6 +1874,46 @@ void TestPosition::testTrackingControllerLifecycle()
     QCOMPARE( eventTypes( delayedStore, delayedId ), QStringList( { "start", "provider_started", "stop" } ) );
 
     QVERIFY( delayed.discard() ); // allowed once the stop is done
+  }
+
+  // a provider that refuses the stop: stop() returns at once instead of waiting for a confirmation
+  {
+    const QString refusingPath = dir.filePath( QStringLiteral( "refusing/tracking.db" ) );
+    const Clock testClock = clock.clock();
+    TrackingController refusing( refusingPath, [refusingPath, testClock]() -> std::unique_ptr<AbstractTrackingProvider>
+    {
+      return std::make_unique<RefusingStopTrackingProvider>( std::make_unique<DesktopTrackingProvider>( refusingPath, testSourceSettings(), testClock ) );
+    }, testClock );
+
+    QVERIFY( refusing.start( QStringLiteral( "workspace/project" ), QStringLiteral( "layer" ) ) );
+
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QVERIFY( !refusing.stop() );
+    QVERIFY( elapsed.elapsed() < TrackingController::STOP_TIMEOUT_MS / 2 );
+    QCOMPARE( refusing.state(), TrackingController::Recording );
+    QVERIFY( refusing.provider() ); // still attached, so a later stop or discard can use it
+    QVERIFY( refusing.pause() ); // and other commands aren't refused as "waiting for the stop"
+  }
+
+  // a provider that never starts: the session is discarded at once, so nothing is left to recover
+  {
+    const QString neverPath = dir.filePath( QStringLiteral( "never/tracking.db" ) );
+    TrackingController never( neverPath, []() { return std::make_unique<NeverStartingTrackingProvider>(); }, clock.clock() );
+
+    QVERIFY( !never.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) );
+    QCOMPARE( never.state(), TrackingController::Idle );
+
+    TrackingStore neverStore;
+    QCOMPARE( neverStore.open( neverPath ), TrackingStore::OpenResult::Opened );
+    QVERIFY( !neverStore.openSession().has_value() );
+    const QVector<Session> sessions = neverStore.sessions();
+    QCOMPARE( sessions.size(), 1 );
+    QCOMPARE( Tracking::toString( sessions.at( 0 ).state ), Tracking::toString( SessionState::Discarded ) );
+    QCOMPARE( eventTypes( neverStore, sessions.at( 0 ).id ), QStringList( { "start", "discard" } ) );
+    const Event discardEvent = neverStore.eventsOf( sessions.at( 0 ).id ).last();
+    QCOMPARE( discardEvent.origin, QStringLiteral( "controller" ) );
+    QCOMPARE( discardEvent.details.value( QStringLiteral( "reason" ) ).toString(), QStringLiteral( "provider_not_started" ) );
   }
 
   // a store that can't be opened is retried, here on the next start
@@ -1891,21 +1987,6 @@ void TestPosition::testTrackingControllerInterruption()
     // a second check changes nothing
     restarted.checkProvider();
     QCOMPARE( store.eventsOf( id ).size(), 3 );
-  }
-
-  // a provider that never starts: start but no provider_started, marked interrupted by the alive check
-  {
-    QTemporaryDir dir;
-    const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
-    ManualClock clock;
-    TrackingController controller( path, []() { return std::make_unique<NeverStartingTrackingProvider>(); }, clock.clock() );
-
-    QVERIFY( !controller.start( QStringLiteral( "p" ), QStringLiteral( "l" ) ) );
-    QCOMPARE( controller.state(), TrackingController::Interrupted );
-
-    TrackingStore store;
-    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
-    QCOMPARE( eventTypes( store, controller.sessionId() ), QStringList( { "start", "interruption" } ) );
   }
 }
 

@@ -152,7 +152,14 @@ bool TrackingController::start( const QString &projectKey, const QString &layerI
   if ( refuseWhileStopping( QStringLiteral( "Start" ) ) || !ensureStoreOpen() )
     return false;
 
-  if ( mStore.openSession().has_value() )
+  bool readOk = false;
+  const bool sessionOpen = mStore.openSession( &readOk ).has_value();
+  if ( !readOk )
+  {
+    log( QStringLiteral( "Start refused: could not read the open session" ) );
+    return false;
+  }
+  if ( sessionOpen )
   {
     log( QStringLiteral( "Start refused: another session is open" ) );
     return false;
@@ -168,10 +175,25 @@ bool TrackingController::start( const QString &projectKey, const QString &layerI
   mProvider = mProviderFactory ? mProviderFactory() : nullptr;
   if ( !mProvider || !mProvider->start( sessionId ) )
   {
-    // the session has "start" but no "provider_started": the alive check marks it interrupted
-    log( QStringLiteral( "[session %1] Tracking provider did not start" ).arg( sessionId ) );
+    // nothing was recorded: discard it, so no recovery is offered for a recording that never began
     mProvider.reset();
-    checkProvider();
+
+    EventRecord event;
+    event.type = EventType::Discard;
+    event.origin = EventOrigin::Controller;
+    event.details = QJsonObject { { QStringLiteral( "reason" ), QStringLiteral( "provider_not_started" ) } };
+
+    if ( mStore.markDiscarded( sessionId, now(), event ) )
+    {
+      log( QStringLiteral( "[session %1] Tracking provider did not start, session discarded" ).arg( sessionId ) );
+    }
+    else
+    {
+      // it mustn't stay "recording" without a provider: the alive check marks it interrupted
+      log( QStringLiteral( "[session %1] Tracking provider did not start and the session could not be discarded: %2" )
+           .arg( sessionId ).arg( mStore.lastError() ) );
+      checkProvider();
+    }
     refresh();
     return false;
   }
@@ -221,7 +243,14 @@ bool TrackingController::stop()
   // waitForState runs the event loop: until the stop is confirmed, other commands and the alive
   // check are refused, so nothing can change the session or release the provider underneath it
   mStopping = true;
-  mProvider->stop( EventOrigin::App );
+  if ( !mProvider->stop( EventOrigin::App ) )
+  {
+    // refused (e.g. its state write failed): nothing will confirm it, so don't wait
+    mStopping = false;
+    log( QStringLiteral( "[session %1] Tracking provider refused the stop" ).arg( id ) );
+    refresh();
+    return false;
+  }
 
   // desktop: already stopped; platform providers write it from their own process or thread
   const bool stopped = waitForState( id, SessionState::Stopped, STOP_TIMEOUT_MS );
@@ -326,7 +355,13 @@ void TrackingController::refresh()
   if ( !mStoreAvailable )
     return;
 
-  updateSession( mStore.openSession() );
+  bool readOk = false;
+  const std::optional<Session> open = mStore.openSession( &readOk );
+  if ( readOk )
+    updateSession( open ); // a failed read keeps the last known session: it isn't "no session"
+  else
+    log( QStringLiteral( "Could not read the open session, keeping the last known state" ) );
+
   readNewPositions();
   drainOutbox();
   updateTimer();
