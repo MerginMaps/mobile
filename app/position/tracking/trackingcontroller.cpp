@@ -484,7 +484,10 @@ void TrackingController::drainOutbox()
 
 void TrackingController::updateTimer()
 {
-  const bool shouldRun = mStoreAvailable && mAppActive && mSession.has_value();
+  // only recording and paused sessions change outside the controller; every controller action calls refresh() itself
+  const bool sessionLive = mSession.has_value()
+                           && ( mSession->state == SessionState::Recording || mSession->state == SessionState::Paused );
+  const bool shouldRun = mStoreAvailable && mAppActive && sessionLive;
   if ( shouldRun && !mPollTimer.isActive() )
     mPollTimer.start();
   else if ( !shouldRun && mPollTimer.isActive() )

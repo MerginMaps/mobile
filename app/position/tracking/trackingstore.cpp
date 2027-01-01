@@ -268,8 +268,11 @@ namespace
       {
         if ( !mActive )
           return false;
+        // a failed COMMIT leaves the transaction open: keep mActive so the destructor rolls it back
+        if ( sqlite3_exec( mDb, "COMMIT", nullptr, nullptr, nullptr ) != SQLITE_OK )
+          return false;
         mActive = false;
-        return sqlite3_exec( mDb, "COMMIT", nullptr, nullptr, nullptr ) == SQLITE_OK;
+        return true;
       }
 
     private:
@@ -1102,6 +1105,13 @@ QVector<Session> TrackingStore::sessions() const
 QVector<OutboxEntry> TrackingStore::takeOutbox()
 {
   QVector<OutboxEntry> entries;
+
+  // check without a write lock first: the poll runs every second and the outbox is usually empty
+  {
+    Statement probe( mDb, "SELECT 1 FROM diagnostics_outbox LIMIT 1" );
+    if ( probe.step() != SQLITE_ROW )
+      return entries;
+  }
 
   Transaction tx( mDb );
   if ( !tx.isActive() )
