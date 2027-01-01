@@ -50,6 +50,18 @@ class TestPosition: public QObject
     void testTrimbleAntennaHeight();
 #endif
 
+    // position tracking v2: store and rules
+    void testTrackingStoreSchema();
+    void testTrackingStoreSessions();
+    void testTrackingStorePositions();
+    void testTrackingStoreOutbox();
+    void testTrackingStoreRetention();
+    void testTrackingRules();
+    void testTrackingSharedPositions_data();
+    void testTrackingSharedPositions();
+    void testTrackingStoreMultiProcess();
+    void testTrackingStorePerformance();
+
   private:
     PositionKit *positionKit;
 };

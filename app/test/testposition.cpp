@@ -12,6 +12,18 @@
 #include <QApplication>
 #include <QScreen>
 #include <QSignalSpy>
+#include <QElapsedTimer>
+#include <QJsonDocument>
+#include <QTimeZone>
+#include <QProcess>
+#include <QTemporaryDir>
+#include <QtConcurrent/QtConcurrentRun>
+
+#include <sqlite3.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 #include "qgsapplication.h"
 #include "appsettings.h"
@@ -26,6 +38,8 @@
 #include "position/providers/internalpositionprovider.h"
 #include "position/providers/positionprovidersmodel.h"
 #include "position/mapposition.h"
+#include "position/tracking/trackingrules.h"
+#include "position/tracking/trackingstore.h"
 
 #include "testutils.h"
 
@@ -838,3 +852,685 @@ void TestPosition::testTrimbleAntennaHeight()
   QVERIFY( !positionKit->antennaHeightApplied() );
 }
 #endif // WITH_TRIMBLE_PROVIDERS
+
+// ---------------------------------------------------------------------------
+// Position tracking v2
+// ---------------------------------------------------------------------------
+
+namespace
+{
+  using namespace Tracking;
+
+  Fix makeFix( const QDateTime &time, double lon, double lat, std::optional<double> hAcc = 5.0 )
+  {
+    Fix fix;
+    fix.time = time;
+    fix.longitude = lon;
+    fix.latitude = lat;
+    fix.ellipsoidalHeight = 200.0;
+    fix.horizontalAccuracy = hAcc;
+    fix.verticalAccuracy = hAcc.has_value() ? std::optional<double>( *hAcc * 1.5 ) : std::nullopt;
+    fix.speed = 1.2;
+    return fix;
+  }
+
+  EventRecord trackingEvent( EventType type, EventOrigin origin = EventOrigin::App )
+  {
+    EventRecord e;
+    e.type = type;
+    e.origin = origin;
+    return e;
+  }
+
+  //! Runs a statement directly on the file, outside TrackingStore; returns the SQLite result code
+  int rawExec( const QString &path, const QString &sql )
+  {
+    sqlite3 *db = nullptr;
+    if ( sqlite3_open_v2( path.toUtf8().constData(), &db, SQLITE_OPEN_READWRITE, nullptr ) != SQLITE_OK )
+    {
+      sqlite3_close( db );
+      return SQLITE_CANTOPEN;
+    }
+    const int rc = sqlite3_exec( db, sql.toUtf8().constData(), nullptr, nullptr, nullptr );
+    sqlite3_close( db );
+    return rc;
+  }
+
+  //! Reads one text value directly from the file, outside TrackingStore
+  QString rawQuery( const QString &path, const QString &sql )
+  {
+    sqlite3 *db = nullptr;
+    QString result;
+    if ( sqlite3_open_v2( path.toUtf8().constData(), &db, SQLITE_OPEN_READONLY, nullptr ) == SQLITE_OK )
+    {
+      sqlite3_stmt *stmt = nullptr;
+      if ( sqlite3_prepare_v2( db, sql.toUtf8().constData(), -1, &stmt, nullptr ) == SQLITE_OK && sqlite3_step( stmt ) == SQLITE_ROW )
+      {
+        const char *text = reinterpret_cast<const char *>( sqlite3_column_text( stmt, 0 ) );
+        result = text ? QString::fromUtf8( text ) : QString();
+      }
+      sqlite3_finalize( stmt );
+    }
+    sqlite3_close( db );
+    return result;
+  }
+
+  QStringList eventTypes( const TrackingStore &store, qint64 sessionId )
+  {
+    QStringList types;
+    for ( const Event &e : store.eventsOf( sessionId ) )
+      types << e.type;
+    return types;
+  }
+
+  struct SharedFix
+  {
+    int stretch;
+    int timeOffsetSecs;
+    double lon;
+    double lat;
+    double hAcc; // NaN = missing
+    bool expectedKept;
+    double expectedDistance;
+  };
+}
+
+Q_DECLARE_METATYPE( QVector<SharedFix> )
+
+void TestPosition::testTrackingStoreSchema()
+{
+  QTemporaryDir dir;
+  QVERIFY( dir.isValid() );
+
+  // a missing directory and file are created, with the schema and its version in one go
+  const QString path = dir.filePath( QStringLiteral( "missing/tracking/tracking.db" ) );
+  {
+    TrackingStore store;
+    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+    QVERIFY( QFile::exists( path ) );
+    QCOMPARE( store.schemaVersion(), TrackingStore::SCHEMA_VERSION );
+    QVERIFY( store.createSession( QStringLiteral( "project" ), QStringLiteral( "layer" ), QDateTime::currentDateTimeUtc() ) > 0 );
+  }
+  QCOMPARE( rawQuery( path, QStringLiteral( "PRAGMA journal_mode" ) ), QStringLiteral( "wal" ) );
+  QCOMPARE( rawQuery( path, QStringLiteral( "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'" ) ), QStringLiteral( "4" ) );
+
+  // reopening an existing file changes nothing
+  {
+    TrackingStore store;
+    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+    QVERIFY( store.openSession().has_value() );
+    QCOMPARE( store.schemaVersion(), TrackingStore::SCHEMA_VERSION );
+  }
+
+  // two connections opening a new file at the same time: both succeed, the schema is created once
+  {
+    const QString concurrentPath = dir.filePath( QStringLiteral( "concurrent/tracking.db" ) );
+    auto openStore = [concurrentPath]()
+    {
+      TrackingStore store;
+      const TrackingStore::OpenResult result = store.open( concurrentPath );
+      return result == TrackingStore::OpenResult::Opened && store.schemaVersion() == TrackingStore::SCHEMA_VERSION;
+    };
+    QFuture<bool> first = QtConcurrent::run( openStore );
+    QFuture<bool> second = QtConcurrent::run( openStore );
+    QVERIFY( first.result() );
+    QVERIFY( second.result() );
+    QCOMPARE( rawQuery( concurrentPath, QStringLiteral( "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'" ) ), QStringLiteral( "4" ) );
+  }
+
+  // a newer schema version (app downgrade) is refused, and the file isn't touched
+  {
+    const QString newerPath = dir.filePath( QStringLiteral( "newer/tracking.db" ) );
+    QVERIFY( QDir().mkpath( QFileInfo( newerPath ).absolutePath() ) );
+    sqlite3 *db = nullptr;
+    QCOMPARE( sqlite3_open( newerPath.toUtf8().constData(), &db ), SQLITE_OK );
+    QCOMPARE( sqlite3_exec( db, "CREATE TABLE future (x); PRAGMA user_version = 99;", nullptr, nullptr, nullptr ), SQLITE_OK );
+    sqlite3_close( db );
+
+    TrackingStore store;
+    QCOMPARE( store.open( newerPath ), TrackingStore::OpenResult::NewerSchema );
+    QVERIFY( !store.isOpen() );
+    QCOMPARE( rawQuery( newerPath, QStringLiteral( "PRAGMA user_version" ) ), QStringLiteral( "99" ) );
+    QCOMPARE( rawQuery( newerPath, QStringLiteral( "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'" ) ), QStringLiteral( "1" ) );
+    QCOMPARE( QDir( QFileInfo( newerPath ).absolutePath() ).entryList( { QStringLiteral( "*.broken-*" ) }, QDir::Files ).size(), 0 );
+  }
+
+  // a broken file is moved aside and replaced by a fresh store
+  {
+    const QString brokenPath = dir.filePath( QStringLiteral( "broken/tracking.db" ) );
+    QVERIFY( QDir().mkpath( QFileInfo( brokenPath ).absolutePath() ) );
+    QFile file( brokenPath );
+    QVERIFY( file.open( QIODevice::WriteOnly ) );
+    file.write( QByteArray( 4096, 'x' ) );
+    file.close();
+
+    TrackingStore store;
+    QCOMPARE( store.open( brokenPath ), TrackingStore::OpenResult::Recreated );
+    QCOMPARE( store.schemaVersion(), TrackingStore::SCHEMA_VERSION );
+    const QStringList moved = QDir( QFileInfo( brokenPath ).absolutePath() ).entryList( { QStringLiteral( "tracking.db.broken-*" ) }, QDir::Files );
+    QCOMPARE( moved.size(), 1 );
+    QFile movedFile( QFileInfo( brokenPath ).absolutePath() + QLatin1Char( '/' ) + moved.first() );
+    QVERIFY( movedFile.open( QIODevice::ReadOnly ) );
+    QCOMPARE( movedFile.readAll(), QByteArray( 4096, 'x' ) );
+  }
+
+  // boolean columns accept only 0, 1 and (where nullable) NULL
+  QCOMPARE( rawExec( path, QStringLiteral( "UPDATE sessions SET battery_optimized = 1, power_save = 0" ) ), SQLITE_OK );
+  QCOMPARE( rawExec( path, QStringLiteral( "UPDATE sessions SET battery_optimized = NULL, power_save = NULL" ) ), SQLITE_OK );
+  QCOMPARE( rawExec( path, QStringLiteral( "UPDATE sessions SET battery_optimized = 2" ) ), SQLITE_CONSTRAINT );
+  QCOMPARE( rawExec( path, QStringLiteral( "UPDATE sessions SET power_save = 'true'" ) ), SQLITE_CONSTRAINT );
+  QCOMPARE( rawExec( path, QStringLiteral( "INSERT INTO positions (session_id, stretch, time, lon, lat, kept, distance_m) "
+                     "VALUES (1, 0, '2026-01-01T08:00:00.000Z', 17, 48, 2, 0)" ) ), SQLITE_CONSTRAINT );
+  QCOMPARE( rawExec( path, QStringLiteral( "INSERT INTO positions (session_id, stretch, time, lon, lat, kept, distance_m) "
+                     "VALUES (1, 0, '2026-01-01T08:00:00.000Z', 17, 48, NULL, 0)" ) ), SQLITE_CONSTRAINT );
+}
+
+void TestPosition::testTrackingStoreSessions()
+{
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  // a start time with zero milliseconds, given in a non-UTC time zone
+  const QDateTime start( QDate( 2026, 3, 1 ), QTime( 10, 0, 0, 0 ), QTimeZone( 3600 ) );
+  const QJsonObject startDetails { { QStringLiteral( "position_provider" ), QStringLiteral( "internal" ) } };
+
+  QVERIFY( !store.openSession().has_value() );
+  const qint64 id = store.createSession( QStringLiteral( "workspace/project" ), QStringLiteral( "tracks_abc" ), start, startDetails );
+  QVERIFY( id > 0 );
+
+  // at most one open session
+  QCOMPARE( store.createSession( QStringLiteral( "other" ), QStringLiteral( "layer" ), start ), -1 );
+
+  std::optional<Session> session = store.openSession();
+  QVERIFY( session.has_value() );
+  QCOMPARE( session->id, id );
+  QVERIFY( !session->uuid.isEmpty() );
+  QCOMPARE( session->projectKey, QStringLiteral( "workspace/project" ) );
+  QCOMPARE( session->layerId, QStringLiteral( "tracks_abc" ) );
+  QCOMPARE( Tracking::toString( session->state ), Tracking::toString( SessionState::Recording ) );
+  QCOMPARE( session->startedAt, start );
+  QCOMPARE( session->startedAt.timeSpec(), Qt::UTC );
+  QCOMPARE( session->stretchStartedAt, start );
+  QCOMPARE( session->currentStretch, 0 );
+  QVERIFY( !session->batteryOptimized.has_value() );
+
+  // timestamps are stored in the one fixed format, milliseconds included
+  QCOMPARE( rawQuery( store.path(), QStringLiteral( "SELECT started_at FROM sessions" ) ), QStringLiteral( "2026-03-01T09:00:00.000Z" ) );
+  QCOMPARE( formatTime( QDateTime( QDate( 2026, 12, 16 ), QTime( 8, 10, 3, 250 ), QTimeZone::UTC ) ), QStringLiteral( "2026-12-16T08:10:03.250Z" ) );
+  QCOMPARE( parseTime( QStringLiteral( "2026-12-16T08:10:03.250Z" ) ), QDateTime( QDate( 2026, 12, 16 ), QTime( 8, 10, 3, 250 ), QTimeZone::UTC ) );
+  QVERIFY( !parseTime( QStringLiteral( "2026-12-16T08:10:03Z" ) ).isValid() );
+
+  // the start event is written with the session
+  QVector<Event> events = store.eventsOf( id );
+  QCOMPARE( events.size(), 1 );
+  QCOMPARE( events.at( 0 ).type, QStringLiteral( "start" ) );
+  QCOMPARE( events.at( 0 ).origin, QStringLiteral( "app" ) );
+  QCOMPARE( events.at( 0 ).details.value( QStringLiteral( "position_provider" ) ).toString(), QStringLiteral( "internal" ) );
+
+  // context flags
+  QVERIFY( store.setContextFlags( id, true, std::nullopt ) );
+  session = store.session( id );
+  QCOMPARE( session->batteryOptimized, std::optional<bool>( true ) );
+  QVERIFY( !session->powerSave.has_value() );
+
+  // first start of the provider: still recording, same stretch
+  QVERIFY( store.setRecordingState( id, SessionState::Recording, start, trackingEvent( EventType::ProviderStarted, EventOrigin::Provider ) ) );
+  QCOMPARE( store.session( id )->currentStretch, 0 );
+
+  // pause folds the stretch into the recorded time
+  QVERIFY( store.setRecordingState( id, SessionState::Paused, start.addSecs( 10 ), trackingEvent( EventType::Pause ) ) );
+  session = store.session( id );
+  QCOMPARE( Tracking::toString( session->state ), Tracking::toString( SessionState::Paused ) );
+  QCOMPARE( session->recordedMs, 10000 );
+  QVERIFY( !session->stretchStartedAt.isValid() );
+
+  // a paused session can't be paused again
+  QVERIFY( !store.setRecordingState( id, SessionState::Paused, start.addSecs( 11 ), trackingEvent( EventType::Pause ) ) );
+
+  // resume opens a new stretch
+  QVERIFY( store.setRecordingState( id, SessionState::Recording, start.addSecs( 20 ), trackingEvent( EventType::Resume, EventOrigin::Notification ) ) );
+  session = store.session( id );
+  QCOMPARE( session->currentStretch, 1 );
+  QCOMPARE( session->stretchStartedAt, start.addSecs( 20 ) );
+  QCOMPARE( TrackingRules::recordingTimeMs( session->recordedMs, session->stretchStartedAt, start.addSecs( 25 ) ), 15000 );
+
+  // stop: still open until saved or discarded
+  QVERIFY( store.setRecordingState( id, SessionState::Stopped, start.addSecs( 30 ), trackingEvent( EventType::Stop ) ) );
+  session = store.openSession();
+  QVERIFY( session.has_value() );
+  QCOMPARE( Tracking::toString( session->state ), Tracking::toString( SessionState::Stopped ) );
+  QCOMPARE( session->recordedMs, 20000 );
+  QCOMPARE( session->stoppedAt, start.addSecs( 30 ) );
+  QVERIFY( !store.setRecordingState( id, SessionState::Recording, start.addSecs( 31 ), trackingEvent( EventType::Resume ) ) );
+
+  QVERIFY( store.markSaved( id, 7, start.addSecs( 40 ) ) );
+  QVERIFY( !store.openSession().has_value() );
+  session = store.session( id );
+  QCOMPARE( Tracking::toString( session->state ), Tracking::toString( SessionState::Saved ) );
+  QCOMPARE( session->savedFid, std::optional<qint64>( 7 ) );
+  QCOMPARE( session->stoppedAt, start.addSecs( 30 ) );
+
+  QCOMPARE( eventTypes( store, id ), QStringList( { "start", "provider_started", "pause", "resume", "stop" } ) );
+  QCOMPARE( store.eventsOf( id ).at( 3 ).origin, QStringLiteral( "notification" ) );
+
+  // a new session can start once the previous one is closed; history is newest first
+  const qint64 second = store.createSession( QStringLiteral( "workspace/project" ), QStringLiteral( "tracks_abc" ), start.addSecs( 60 ) );
+  QVERIFY( second > id );
+  QVERIFY( store.markInterrupted( second, InterruptionCause::KilledBySystem, start.addSecs( 70 ), trackingEvent( EventType::Interruption, EventOrigin::Controller ) ) );
+  QCOMPARE( store.session( second )->stateCause, QStringLiteral( "killed_by_system" ) );
+  QCOMPARE( store.session( second )->recordedMs, 10000 );
+  QVERIFY( !store.markInterrupted( second, InterruptionCause::Unknown, start.addSecs( 80 ), trackingEvent( EventType::Interruption, EventOrigin::Controller ) ) );
+
+  const QVector<Session> history = store.sessions();
+  QCOMPARE( history.size(), 2 );
+  QCOMPARE( history.at( 0 ).id, second );
+  QCOMPARE( history.at( 1 ).id, id );
+}
+
+void TestPosition::testTrackingStorePositions()
+{
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  const QDateTime start( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+  const qint64 id = store.createSession( QStringLiteral( "p" ), QStringLiteral( "l" ), start );
+
+  for ( int i = 0; i < 25; ++i )
+  {
+    const std::optional<Position> position = store.appendPosition( id, makeFix( start.addSecs( i ), 17.1 + i * 0.0001, 48.1 ) );
+    QVERIFY( position.has_value() );
+    QCOMPARE( position->stretch, 0 );
+    QVERIFY( position->kept );
+  }
+  QCOMPARE( store.positionCount( id ), 25 );
+
+  // paging by row id
+  QVector<Position> page = store.positionsAfter( id, 0, 10 );
+  QCOMPARE( page.size(), 10 );
+  QCOMPARE( page.first().fix.time, start );
+  page = store.positionsAfter( id, page.last().id, 10 );
+  QCOMPARE( page.size(), 10 );
+  QCOMPARE( page.first().fix.time, start.addSecs( 10 ) );
+  page = store.positionsAfter( id, page.last().id, 10 );
+  QCOMPARE( page.size(), 5 );
+  QVERIFY( store.positionsAfter( id, page.last().id, 10 ).isEmpty() );
+
+  // the stored values round-trip
+  const Position last = *store.lastPosition( id );
+  QCOMPARE( last.fix.time, start.addSecs( 24 ) );
+  QVERIFY( qgsDoubleNear( last.fix.longitude, 17.1 + 24 * 0.0001, 1e-12 ) );
+  QCOMPARE( last.fix.ellipsoidalHeight, std::optional<double>( 200.0 ) );
+  QCOMPARE( last.fix.horizontalAccuracy, std::optional<double>( 5.0 ) );
+  QVERIFY( qgsDoubleNear( last.distanceMeters, store.session( id )->distanceMeters, 1e-9 ) );
+
+  // a session that isn't recording takes no positions from the provider
+  QVERIFY( store.setRecordingState( id, SessionState::Paused, start.addSecs( 30 ), trackingEvent( EventType::Pause ) ) );
+  QVERIFY( !store.appendPosition( id, makeFix( start.addSecs( 31 ), 17.2, 48.1 ) ).has_value() );
+  QCOMPARE( store.positionCount( id ), 25 );
+
+  // ... but the final Stop point can be stored
+  const std::optional<Position> finalPoint = store.insertFinalPoint( id, makeFix( start.addSecs( 32 ), 17.2, 48.1 ) );
+  QVERIFY( finalPoint.has_value() );
+  QCOMPARE( finalPoint->source, PositionSource::FinalPoint );
+  QCOMPARE( store.lastPosition( id )->source, PositionSource::FinalPoint );
+}
+
+void TestPosition::testTrackingStoreOutbox()
+{
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  const QDateTime time = QDateTime::currentDateTimeUtc();
+  QVERIFY( store.appendOutbox( 3, time, QStringLiteral( "first" ) ) );
+  QVERIFY( store.appendOutbox( std::nullopt, time.addSecs( 1 ), QStringLiteral( "second" ) ) );
+  QVERIFY( store.appendOutbox( 3, time.addSecs( 2 ), QStringLiteral( "third" ) ) );
+
+  const QVector<OutboxEntry> entries = store.takeOutbox();
+  QCOMPARE( entries.size(), 3 );
+  QCOMPARE( entries.at( 0 ).message, QStringLiteral( "first" ) );
+  QCOMPARE( entries.at( 0 ).sessionId, std::optional<qint64>( 3 ) );
+  QVERIFY( !entries.at( 1 ).sessionId.has_value() );
+  QCOMPARE( entries.at( 2 ).message, QStringLiteral( "third" ) );
+
+  // taken means deleted
+  QVERIFY( store.takeOutbox().isEmpty() );
+}
+
+void TestPosition::testTrackingStoreRetention()
+{
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  const QDateTime start( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+  auto record = [&]( const QString & project, int minutes ) -> qint64
+  {
+    const qint64 id = store.createSession( project, QStringLiteral( "layer" ), start.addSecs( minutes * 60 ) );
+    for ( int i = 0; i < 3; ++i )
+      store.appendPosition( id, makeFix( start.addSecs( minutes * 60 + i ), 17.1 + i * 0.0001, 48.1 ) );
+    return id;
+  };
+
+  // saved: positions deleted, row and events stay
+  const qint64 saved = record( QStringLiteral( "p1" ), 0 );
+  QVERIFY( store.setRecordingState( saved, SessionState::Stopped, start.addSecs( 10 ), trackingEvent( EventType::Stop ) ) );
+  QVERIFY( store.markSaved( saved, 1, start.addSecs( 11 ) ) );
+  QVERIFY( store.deletePositions( saved ) );
+  QCOMPARE( store.positionCount( saved ), 0 );
+  QVERIFY( store.session( saved ).has_value() );
+  QCOMPARE( store.eventsOf( saved ).size(), 2 );
+
+  // discarded: same
+  const qint64 discarded = record( QStringLiteral( "p1" ), 10 );
+  QVERIFY( store.markDiscarded( discarded, start.addSecs( 700 ), trackingEvent( EventType::Discard ) ) );
+  QVERIFY( store.deletePositions( discarded ) );
+  QCOMPARE( store.positionCount( discarded ), 0 );
+  QCOMPARE( Tracking::toString( store.session( discarded )->state ), Tracking::toString( SessionState::Discarded ) );
+  QCOMPARE( eventTypes( store, discarded ), QStringList( { "start", "discard" } ) );
+
+  // project removed: only its positions go
+  const qint64 other = record( QStringLiteral( "p2" ), 20 );
+  QVERIFY( store.deletePositionsOfProject( QStringLiteral( "p1" ) ) );
+  QCOMPARE( store.positionCount( other ), 3 );
+  QVERIFY( store.deletePositionsOfProject( QStringLiteral( "p2" ) ) );
+  QCOMPARE( store.positionCount( other ), 0 );
+  QVERIFY( store.session( other ).has_value() );
+  QCOMPARE( store.eventsOf( other ).size(), 1 );
+
+  // nothing deletes sessions or events
+  QCOMPARE( store.sessions().size(), 3 );
+}
+
+void TestPosition::testTrackingRules()
+{
+  // 20 m filter: 0 < accuracy <= 20
+  QVERIFY( !TrackingRules::isKept( std::nullopt ) );
+  QVERIFY( !TrackingRules::isKept( 0.0 ) );
+  QVERIFY( !TrackingRules::isKept( -1.0 ) );
+  QVERIFY( !TrackingRules::isKept( std::numeric_limits<double>::quiet_NaN() ) );
+  QVERIFY( TrackingRules::isKept( 0.001 ) );
+  QVERIFY( TrackingRules::isKept( 20.0 ) );
+  QVERIFY( !TrackingRules::isKept( 20.0001 ) );
+
+  // haversine on the mean Earth radius; reference values computed independently
+  QVERIFY( qgsDoubleNear( TrackingRules::distanceMeters( 0, 0, 0, 0 ), 0.0, 1e-9 ) );
+  QVERIFY( qgsDoubleNear( TrackingRules::distanceMeters( 0, 0, 1, 0 ), 111195.080234, 1e-3 ) );
+  QVERIFY( qgsDoubleNear( TrackingRules::distanceMeters( 0, 0, 0, 90 ), 10007557.221018, 1e-3 ) );
+  QVERIFY( qgsDoubleNear( TrackingRules::distanceMeters( -0.1278, 51.5074, 2.3522, 48.8566 ), 343556.534881, 1e-3 ) );
+  QVERIFY( qgsDoubleNear( TrackingRules::distanceMeters( 2.3522, 48.8566, -0.1278, 51.5074 ), 343556.534881, 1e-3 ) );
+
+  // recording clock
+  const QDateTime t0( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+  QCOMPARE( TrackingRules::recordingTimeMs( 1000, QDateTime(), t0 ), 1000 );
+  QCOMPARE( TrackingRules::recordingTimeMs( 1000, t0, t0.addSecs( 5 ) ), 6000 );
+  QCOMPARE( TrackingRules::recordingTimeMs( 1000, t0, t0.addSecs( -5 ) ), 1000 ); // clock went backwards
+  QCOMPARE( TrackingRules::closeStretch( 2000, t0, t0.addMSecs( 1500 ) ), 3500 );
+
+  // interruption: the stretch closes at the last position, not when the interruption is noticed
+  const QDateTime lastPosition = t0.addSecs( 60 );
+  const QDateTime noticed = t0.addSecs( 3600 );
+  QCOMPARE( TrackingRules::closeStretch( 0, t0, lastPosition ), 60000 );
+  QVERIFY( TrackingRules::closeStretch( 0, t0, noticed ) != 60000 );
+}
+
+void TestPosition::testTrackingSharedPositions_data()
+{
+  QTest::addColumn<QVector<SharedFix>>( "fixes" );
+  QTest::addColumn<bool>( "interruption" ); // stretch changes through an interruption instead of a pause
+
+  const double NAN_ACC = std::numeric_limits<double>::quiet_NaN();
+
+  // expected kept flags and running distances computed with an independent implementation (Python, haversine
+  // on R = 6371008.8 m); see the store commit message
+  QTest::newRow( "straight walk" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 5.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, 5.0, true, 7.425969 },
+    { 0, 2, 17.1002, 48.1, 5.0, true, 14.851939 },
+    { 0, 3, 17.1003, 48.1, 5.0, true, 22.277908 },
+  } << false;
+
+  QTest::newRow( "accuracy boundary" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 20.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, 20.01, false, 0.000000 },
+    { 0, 2, 17.1002, 48.1, 5.0, true, 14.851939 },
+  } << false;
+
+  QTest::newRow( "unknown accuracy" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 5.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, NAN_ACC, false, 0.000000 },
+    { 0, 2, 17.1002, 48.1, 0.0, false, 0.000000 },
+    { 0, 3, 17.1003, 48.1, 5.0, true, 22.277908 },
+  } << false;
+
+  QTest::newRow( "bad fix between good ones" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 4.0, true, 0.000000 },
+    { 0, 1, 17.2, 48.2, 25.0, false, 0.000000 },
+    { 0, 2, 17.1001, 48.1, 4.0, true, 7.425969 },
+  } << false;
+
+  QTest::newRow( "pause" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 5.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, 5.0, true, 7.425969 },
+    { 1, 60, 17.101, 48.101, 5.0, true, 7.425969 },
+    { 1, 61, 17.1011, 48.101, 5.0, true, 14.851794 },
+  } << false;
+
+  QTest::newRow( "interruption with a large jump" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 5.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, 5.0, true, 7.425969 },
+    { 1, 600, 17.11, 48.11, 5.0, true, 7.425969 },
+    { 1, 601, 17.1101, 48.11, 5.0, true, 14.850494 },
+  } << true;
+
+  // documents current behaviour: jitter is counted; the field tests decide on a stationary filter
+  QTest::newRow( "standing still with jitter" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 8.0, true, 0.000000 },
+    { 0, 1, 17.100002, 48.100001, 8.0, true, 0.185533 },
+    { 0, 2, 17.099999, 48.099998, 8.0, true, 0.586668 },
+    { 0, 3, 17.100001, 48.100002, 8.0, true, 1.055590 },
+  } << false;
+
+  QTest::newRow( "antimeridian and high latitude" ) << QVector<SharedFix>
+  {
+    { 0, 0, 179.9999, 0.0, 5.0, true, 0.000000 },
+    { 0, 1, -179.9999, 0.0, 5.0, true, 22.239016 },
+    { 1, 10, 0.0, 89.9, 5.0, true, 22.239016 },
+    { 1, 11, 90.0, 89.9, 5.0, true, 15747.594078 },
+  } << false;
+
+  // both stored and evaluated like any other position; there's no de-duplication rule
+  QTest::newRow( "duplicate timestamps" ) << QVector<SharedFix>
+  {
+    { 0, 0, 17.1, 48.1, 5.0, true, 0.000000 },
+    { 0, 1, 17.1001, 48.1, 5.0, true, 7.425969 },
+    { 0, 1, 17.1002, 48.1, 5.0, true, 14.851939 },
+  } << false;
+}
+
+void TestPosition::testTrackingSharedPositions()
+{
+  QFETCH( QVector<SharedFix>, fixes );
+  QFETCH( bool, interruption );
+
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  const QDateTime start( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+  const qint64 id = store.createSession( QStringLiteral( "p" ), QStringLiteral( "l" ), start );
+
+  int stretch = 0;
+  for ( const SharedFix &shared : fixes )
+  {
+    const QDateTime time = start.addSecs( shared.timeOffsetSecs );
+    while ( stretch < shared.stretch )
+    {
+      const QDateTime breakTime = time.addSecs( -1 );
+      if ( interruption )
+        QVERIFY( store.markInterrupted( id, InterruptionCause::Unknown, breakTime, trackingEvent( EventType::Interruption, EventOrigin::Controller ) ) );
+      else
+        QVERIFY( store.setRecordingState( id, SessionState::Paused, breakTime, trackingEvent( EventType::Pause ) ) );
+      QVERIFY( store.setRecordingState( id, SessionState::Recording, breakTime, trackingEvent( EventType::Resume ) ) );
+      ++stretch;
+    }
+
+    const std::optional<double> hAcc = std::isnan( shared.hAcc ) ? std::nullopt : std::optional<double>( shared.hAcc );
+    const std::optional<Position> position = store.appendPosition( id, makeFix( time, shared.lon, shared.lat, hAcc ) );
+    QVERIFY( position.has_value() );
+    QCOMPARE( position->stretch, shared.stretch );
+    QCOMPARE( position->kept, shared.expectedKept );
+    QVERIFY2( std::abs( position->distanceMeters - shared.expectedDistance ) < 0.001,
+              qPrintable( QStringLiteral( "distance %1, expected %2" ).arg( position->distanceMeters, 0, 'f', 6 ).arg( shared.expectedDistance, 0, 'f', 6 ) ) );
+  }
+
+  // every position is stored, kept or not
+  QCOMPARE( store.positionCount( id ), fixes.size() );
+  QVERIFY( std::abs( store.session( id )->distanceMeters - fixes.last().expectedDistance ) < 0.001 );
+}
+
+void TestPosition::testTrackingStoreMultiProcess()
+{
+#if defined( ANDROID ) || defined( Q_OS_IOS )
+  QSKIP( "Needs QProcess; covers the Android two-process setup on desktop" );
+#else
+  QTemporaryDir dir;
+  const QString path = dir.filePath( QStringLiteral( "tracking.db" ) );
+  TrackingStore store;
+  QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+  const qint64 id = store.createSession( QStringLiteral( "p" ), QStringLiteral( "l" ), QDateTime::currentDateTimeUtc() );
+  QVERIFY( id > 0 );
+
+  const QString program = QCoreApplication::applicationFilePath();
+  auto writerArguments = [&]( int count, int intervalMs )
+  {
+    return QStringList { QStringLiteral( "--trackingStoreWriter" ), path, QString::number( id ), QString::number( count ), QString::number( intervalMs ) };
+  };
+
+  // concurrent reads while another process writes
+  {
+    QProcess writer;
+    writer.start( program, writerArguments( 200, 5 ) );
+    QVERIFY( writer.waitForStarted( 10000 ) );
+
+    qint64 lastRowId = 0;
+    int read = 0;
+    QElapsedTimer timer;
+    timer.start();
+    while ( writer.state() != QProcess::NotRunning && timer.elapsed() < 60000 )
+    {
+      const QVector<Position> positions = store.positionsAfter( id, lastRowId, 1000 );
+      for ( const Position &position : positions )
+      {
+        QVERIFY( position.id > lastRowId ); // row ids only increase
+        lastRowId = position.id;
+        ++read;
+      }
+
+      // the session's distance is never behind the last position read
+      const std::optional<Session> session = store.session( id );
+      QVERIFY( session.has_value() );
+      if ( !positions.isEmpty() )
+        QVERIFY( session->distanceMeters >= positions.last().distanceMeters - 1e-9 );
+
+      writer.waitForFinished( 5 );
+    }
+
+    if ( writer.state() != QProcess::NotRunning )
+      QVERIFY( writer.waitForFinished( 30000 ) );
+    QCOMPARE( writer.exitStatus(), QProcess::NormalExit );
+    QVERIFY2( writer.exitCode() == 0, writer.readAllStandardError().constData() ); // a SQLITE_BUSY would fail the writer
+    read += store.positionsAfter( id, lastRowId, 1000 ).size();
+    QCOMPARE( read, 200 );
+  }
+
+  // kill the writer mid-write: everything it reported as committed is there, and the file is intact
+  {
+    QProcess writer;
+    writer.start( program, writerArguments( 2000, 5 ) );
+    QVERIFY( writer.waitForStarted( 10000 ) );
+
+    QByteArray output;
+    QElapsedTimer timer;
+    timer.start();
+    while ( output.count( '\n' ) < 100 && timer.elapsed() < 60000 )
+    {
+      writer.waitForReadyRead( 100 );
+      output += writer.readAllStandardOutput();
+    }
+    writer.kill();
+    QVERIFY( writer.waitForFinished( 10000 ) );
+    output += writer.readAllStandardOutput();
+
+    QStringList reported = QString::fromLatin1( output ).split( QLatin1Char( '\n' ), Qt::SkipEmptyParts );
+    QVERIFY( reported.size() >= 100 );
+    QVERIFY( reported.size() < 2000 );
+
+    store.close();
+    QCOMPARE( store.open( path ), TrackingStore::OpenResult::Opened );
+    QCOMPARE( rawQuery( path, QStringLiteral( "PRAGMA integrity_check" ) ), QStringLiteral( "ok" ) );
+
+    for ( const QString &rowId : reported )
+    {
+      QCOMPARE( rawQuery( path, QStringLiteral( "SELECT COUNT(*) FROM positions WHERE id = %1" ).arg( rowId.trimmed() ) ), QStringLiteral( "1" ) );
+    }
+
+    const std::optional<Session> session = store.session( id );
+    QVERIFY( session.has_value() );
+    QCOMPARE( Tracking::toString( session->state ), Tracking::toString( SessionState::Recording ) ); // what the controller treats as orphaned
+    QVERIFY( qgsDoubleNear( session->distanceMeters, store.lastPosition( id )->distanceMeters, 1e-9 ) );
+  }
+#endif
+}
+
+void TestPosition::testTrackingStorePerformance()
+{
+  // a 10 h track at one position per second
+  constexpr int COUNT = 36000;
+  constexpr int PAGE_SIZE = 1000; // as TrackingController::POSITIONS_PAGE_SIZE
+
+  QTemporaryDir dir;
+  TrackingStore store;
+  QCOMPARE( store.open( dir.filePath( QStringLiteral( "tracking.db" ) ) ), TrackingStore::OpenResult::Opened );
+
+  const QDateTime start( QDate( 2026, 1, 1 ), QTime( 8, 0 ), QTimeZone::UTC );
+  const qint64 id = store.createSession( QStringLiteral( "p" ), QStringLiteral( "l" ), start );
+
+  QElapsedTimer timer;
+  timer.start();
+  for ( int i = 0; i < COUNT; ++i )
+  {
+    if ( !store.appendPosition( id, makeFix( start.addSecs( i ), 17.1 + ( i % 1000 ) * 0.00001, 48.1 + ( i / 1000 ) * 0.00001 ) ).has_value() )
+      QFAIL( qPrintable( store.lastError() ) );
+  }
+  const qint64 writeMs = timer.elapsed();
+
+  timer.restart();
+  qint64 lastRowId = 0;
+  int read = 0;
+  while ( true )
+  {
+    const QVector<Position> page = store.positionsAfter( id, lastRowId, PAGE_SIZE );
+    if ( page.isEmpty() )
+      break;
+    read += page.size();
+    lastRowId = page.last().id;
+  }
+  const qint64 readMs = timer.elapsed();
+
+  qDebug() << "Tracking store performance:" << COUNT << "positions written in" << writeMs << "ms (one transaction each), read back in" << readMs << "ms";
+
+  QCOMPARE( read, COUNT );
+  // generous bounds, so CI doesn't flake; the actual times are logged above
+  QVERIFY2( writeMs < 300000, qPrintable( QStringLiteral( "writing took %1 ms" ).arg( writeMs ) ) );
+  QVERIFY2( readMs < 30000, qPrintable( QStringLiteral( "reading took %1 ms" ).arg( readMs ) ) );
+}
