@@ -55,35 +55,41 @@ flowchart LR
             SIM["SimulatedTrackSource<br/>(internal generator)"]
         end
 
-        RULES["trackingrules<br/>isKept · distanceMeters · RecordingClock"]
+        RULES["TrackingRules<br/>isKept · distanceMeters<br/>recordingTimeMs · closeStretch"]
+        TYPES["Tracking (trackingtypes)<br/>Fix · Position · Session · Event<br/>enums · formatTime · parseTime · Clock"]
         ES[("TrackingStore<br/>controller connection")]
         RS[("TrackingStore<br/>tracking provider connection")]
     end
 
     DB[("tracking.db<br/>SQLite, WAL<br/>sessions · positions · events · diagnostics_outbox")]
 
-    AP -- "owns, project key on load" --> ENG
-    ENG -- "start / pause / resume / stop<br/>isAlive()" --> DR
-    SIM -- "next fix (timer or step())" --> DR
-    DR -- "appendPosition<br/>setRecordingState<br/>appendEvent · appendOutbox" --> RS
+    AP -- "owns; setProject() on localProjectChanged" --> ENG
+    ENG -- "factory → start / pause / resume / stop<br/>isAlive()" --> DR
+    SIM -- "fixProduced (timer or step())" --> DR
+    DR -- "appendPosition<br/>setRecordingState<br/>appendOutbox" --> RS
     RS -. "writes" .-> DB
-    ES -. "reads positions, session, events<br/>writes start / recovery / save events,<br/>markInterrupted · markDiscarded" .-> DB
+    ES -. "reads positions, session, events, outbox<br/>writes start / recovery_choice / discard events,<br/>markInterrupted · markStopped · markDiscarded · deletePositions" .-> DB
     ENG -- "uses" --> ES
     ENG -- "classify(cause, exitInfo, flags)" --> CLS
     ENG -- "takeOutbox → log" --> LOG
     ENG -- "state · distance · positionsAppended" --> QML
     RS -- "applies" --> RULES
+    ENG -- "recording time" --> RULES
+    ES -. "uses" .- TYPES
 ```
 
 ### Classes
+
+All shared structs, enums and helpers are in the `Tracking` namespace (`trackingtypes.h/.cpp`); the diagram leaves out the `Tracking::` prefix.
 
 ```mermaid
 classDiagram
     direction LR
 
     class ActiveProject {
+        +ActiveProject(..., trackingStorePath, parent)
         +trackingController() TrackingController*
-        -onProjectLoaded()
+        -mTrackingController : unique_ptr~TrackingController~
     }
 
     class TrackingController {
@@ -91,87 +97,123 @@ classDiagram
         +state : State
         +sessionId : qint64
         +startedAt : QDateTime
-        +recordingTimeBase
+        +recordingTimeBase : QDateTime
+        +recordedMs : qint64
         +distanceMeters : double
-        +interruptionCause
-        +start(projectKey, layerId)
-        +pause()
-        +resume()
-        +stop()
-        +resumeInterrupted()
-        +stopInterrupted()
-        +discard()
+        +interruptionCause : QString
+        +interruptedAt : QDateTime
+        +storeAvailable : bool
+        +projectKey : QString
+        +TrackingController(storePath, ProviderFactory, Clock)
+        +start(projectKey, layerId) bool
+        +pause() bool
+        +resume() bool
+        +stop() bool
+        +resumeInterrupted() bool
+        +stopInterrupted() bool
+        +discard() bool
         +setProject(projectKey)
-        -poll()
-        -detectProvider()
+        +refresh()
+        +checkProvider()
+        -readNewPositions()
         -drainOutbox()
-        positionsAppended(QVector~TrackingPosition~)
+        -markOrphanedSessionInterrupted(session)
+        -waitForState(id, state, timeoutMs) bool
+        positionsAppended(QVector~Position~)
     }
 
     class AbstractTrackingProvider {
         <<interface>>
-        +start(sessionId)
-        +pause(origin)
-        +resume(origin)
-        +stop(origin)
+        +name() QString
+        +start(sessionId) bool
+        +pause(origin) bool
+        +resume(origin) bool
+        +stop(origin) bool
         +isAlive() bool
     }
 
     class DesktopTrackingProvider {
+        +DesktopTrackingProvider(storePath, Settings, Clock)
         -mStore : TrackingStore
         -mSource : SimulatedTrackSource
-        -onFix(TrackingPosition)
+        -source() SimulatedTrackSource*
+        -onFix(Fix)
+        -outbox(message)
     }
 
     class TrackingStore {
-        +open(path)
-        +createSession(...) qint64
-        +openSession() optional~TrackingSession~
-        +appendPosition(sessionId, fix) TrackingPosition
-        +setRecordingState(id, state, cause, time)
-        +markInterrupted(id, cause, time) bool
-        +markStopped(id, time)
-        +markSaved(id, fid)
-        +markDiscarded(id)
-        +positionsAfter(sessionId, rowId, limit)
-        +eventsOf(sessionId)
-        +sessions()
-        +appendEvent(...)
-        +appendOutbox(...)
-        +takeOutbox()
-        +deletePositions(sessionId)
-        +deletePositionsOfProject(projectKey)
+        +defaultPath() QString
+        +open(path) OpenResult
+        +createSession(projectKey, layerId, time, startDetails) qint64
+        +markInterrupted(id, cause, time, event) bool
+        +markStopped(id, time, event) bool
+        +markSaved(id, fid, time) bool
+        +markDiscarded(id, time, event) bool
+        +appendEvent(id, time, event) bool
+        +insertFinalPoint(id, fix) optional~Position~
+        +setLabels(id, labels, distanceFormat) bool
+        +deletePositions(id) bool
+        +deletePositionsOfProject(projectKey) bool
+        +appendPosition(id, fix) optional~Position~
+        +setRecordingState(id, state, time, event, cause) bool
+        +setContextFlags(id, batteryOptimized, powerSave) bool
+        +appendOutbox(id, time, message) bool
+        +openSession() optional~Session~
+        +session(id) optional~Session~
+        +positionsAfter(id, rowId, limit) QVector~Position~
+        +lastPosition(id, stretch) optional~Position~
+        +positionCount(id) qint64
+        +eventsOf(id) QVector~Event~
+        +sessions() QVector~Session~
+        +takeOutbox() QVector~OutboxEntry~
     }
 
     class TrackingRules {
         <<namespace>>
         +isKept(hAcc) bool
         +distanceMeters(lon1, lat1, lon2, lat2) double
-        +recordingTime(session, now) qint64
+        +recordingTimeMs(recordedMs, stretchStart, now) qint64
+        +closeStretch(recordedMs, stretchStart, end) qint64
     }
 
     class InterruptionClassifier {
         <<namespace>>
         +classify(recordedCause, exitInfo, flags) InterruptionCause
+        +causeFromExitReason(reason) InterruptionCause
     }
 
     class SimulatedTrackSource {
-        +SimulatedTrackSource(Settings)
+        +SimulatedTrackSource(Settings, Clock)
         +start()
         +stop()
         +step(count)
-        fix(TrackingPosition)
+        +skip(count)
+        +producedCount() int
+        fixProduced(Fix)
     }
 
-    class trackingtypes {
-        <<header>>
-        TrackingSession
-        TrackingPosition
-        TrackingEvent
+    class Tracking {
+        <<namespace>>
+        Fix
+        Position
+        Session
+        EventRecord
+        Event
+        OutboxEntry
         SessionState
         InterruptionCause
         EventType
         EventOrigin
+        PositionSource
+        Clock
+        +toString(enum) QString
+        +formatTime(time) QString
+        +parseTime(value) QDateTime
+        +systemNow() QDateTime
+    }
+
+    class TestPosition {
+        <<test>>
     }
 
     ActiveProject *-- TrackingController : owns
@@ -180,10 +222,12 @@ classDiagram
     AbstractTrackingProvider <|.. DesktopTrackingProvider
     DesktopTrackingProvider *-- TrackingStore : tracking provider connection
     DesktopTrackingProvider *-- SimulatedTrackSource : generates fixes
-    TrackingStore ..> TrackingRules : appendPosition applies
+    TestPosition ..> DesktopTrackingProvider : friend, drives source()
+    TrackingStore ..> TrackingRules : appendPosition, state changes
+    TrackingController ..> TrackingRules
     TrackingController ..> InterruptionClassifier
-    TrackingStore ..> trackingtypes
-    TrackingController ..> trackingtypes
+    TrackingStore ..> Tracking
+    TrackingController ..> Tracking
 ```
 
 ### Start, record, pause, stop
@@ -200,39 +244,45 @@ sequenceDiagram
     participant DB as tracking.db
 
     UI->>E: start(project, layer)
-    E->>ES: createSession() + appendEvent(start, app)
-    Note over ES: one transaction: session row + start event
+    E->>ES: createSession()
+    Note over ES: one transaction: session row (recording, stretch 0) + start event (app)
     ES->>DB: INSERT sessions, events
-    E->>R: start(sessionId)
-    R->>RS: setRecordingState(recording) + appendEvent(provider_started, provider)
-    Note over RS: one transaction<br/>details: location source, fallback reason
+    E->>R: factory() → start(sessionId)
+    alt tracking provider starts
+        R->>RS: setRecordingState(recording) + provider_started (provider)
+        Note over RS: one transaction<br/>details: location_source = simulated
+        R->>RS: appendOutbox(started, settings without coordinates)
+    else it doesn't
+        E->>E: checkProvider() → session marked interrupted, start() returns false
+    end
 
-    loop every fix
-        SIM-->>R: fix(TrackingPosition)
+    loop every fix while alive and not paused
+        SIM-->>R: fixProduced(Fix)
         R->>RS: appendPosition(fix)
         Note over RS: isKept() · distanceMeters()<br/>one transaction: position + session distance
         RS->>DB: INSERT positions, UPDATE sessions
     end
 
-    loop every 1 s while app is active
-        E->>ES: positionsAfter(lastRowId), session(id), takeOutbox()
+    loop refresh() every 1 s while a session is open and the app is active
+        E->>ES: session(id), positionsAfter(lastRowId) in pages, takeOutbox()
         ES->>DB: SELECT / DELETE outbox
-        E-->>UI: positionsAppended, distance, state
-        E->>E: CoreUtils::log(outbox lines)
+        E-->>UI: positionsAppended(kept), sessionChanged, stateChanged
+        E->>E: CoreUtils::log("[session N] …")
     end
 
     UI->>E: pause()
     E->>R: pause(app)
-    R->>RS: setRecordingState(paused) + appendEvent(pause, app)
+    R->>RS: setRecordingState(paused) + pause event (app)
+    Note over RS: stretch time folded into recorded_ms
     UI->>E: resume()
     E->>R: resume(app)
-    R->>RS: setRecordingState(recording, stretch+1) + appendEvent(resume, app)
+    R->>RS: setRecordingState(recording, stretch+1) + resume event (app)
 
     UI->>E: stop()
     E->>R: stop(app)
-    R->>RS: setRecordingState(stopped) + appendEvent(stop, app)
-    E->>ES: wait until session is stopped
-    Note over E: step 2: final point, saver, markSaved, deletePositions
+    R->>RS: setRecordingState(stopped) + stop event (app)
+    E->>ES: waitForState(stopped, STOP_TIMEOUT_MS)
+    Note over E: success: release the provider<br/>step 2: final point, saver, markSaved, deletePositions
 ```
 
 ### Interruption and recovery
@@ -249,28 +299,32 @@ sequenceDiagram
 
     Note over R: tracking provider destroyed without stop()<br/>session stays "recording" in the store
 
-    Note over AP,E: controller constructed at app start, or app becomes active
+    Note over AP,E: checkProvider(): controller constructed at app start,<br/>app becomes active, or provider failed to start
     E->>ES: openSession()
     alt session recording/paused and R.isAlive()
-        E->>R: attach, keep polling
+        E->>R: keep it, keep polling
     else session recording/paused and tracking provider gone
+        E->>ES: lastPosition(id, current stretch), lastPosition(id), positionCount(id)
         E->>C: classify(recorded cause, exitInfo, context flags)
         C-->>E: InterruptionCause
-        E->>ES: markInterrupted(cause, last position time) + appendEvent(interruption, controller)
-        E->>L: cause, exit reason, flags, last fix time, position count
-    else session already interrupted
+        Note over E: recording: close the stretch at the later of<br/>stretch start and last position in it; paused: now
+        E->>ES: markInterrupted(cause, time) + interruption event (controller)
+        Note over ES: details: cause, position_count,<br/>last_position_time, battery_optimized, power_save
+        E->>L: cause, last position time, position count, flags
+    else session already interrupted or stopped
         E->>E: expose state only
     end
 
     alt user picks Resume
-        E->>ES: appendEvent(recovery: resume)
+        E->>ES: appendEvent(recovery_choice {choice: resume})
         E->>R: new provider from factory, start(sessionId) → new stretch
-        Note over R: own store connection:<br/>setRecordingState(recording) + appendEvent(provider_started)
+        Note over R: own store connection:<br/>setRecordingState(recording) + provider_started
     else Stop & save
-        E->>ES: markStopped(id, time) + appendEvent(recovery: stop)
+        E->>ES: markStopped(id, time) + recovery_choice {choice: stop}
         Note over E: step 2: save without final point
     else Discard
-        E->>ES: appendEvent(recovery: discard) + markDiscarded + deletePositions
+        E->>ES: markDiscarded(id, time) + recovery_choice {choice: discard}, then deletePositions(id)
+        Note over ES: a discard outside recovery writes a discard event instead
     end
 ```
 
