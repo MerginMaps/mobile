@@ -68,7 +68,7 @@ flowchart LR
     SIM -- "fixProduced (timer or step())" --> DR
     DR -- "appendPosition<br/>setRecordingState<br/>appendOutbox" --> RS
     RS -. "writes" .-> DB
-    ES -. "reads positions, session, events, outbox<br/>writes start / recovery_choice / discard events,<br/>markInterrupted · markStopped · markDiscarded · deletePositions" .-> DB
+    ES -. "reads positions, session, events, outbox<br/>writes start / recovery_choice / discard events,<br/>markInterrupted · markStopped · markDiscarded" .-> DB
     ENG -- "uses" --> ES
     ENG -- "classify(cause, exitInfo, flags)" --> CLS
     ENG -- "takeOutbox → log" --> LOG
@@ -118,6 +118,7 @@ classDiagram
         -readNewPositions()
         -drainOutbox()
         -markOrphanedSessionInterrupted(session)
+        -ensureStoreOpen() bool
         -waitForState(id, state, timeoutMs) bool
         positionsAppended(QVector~Position~)
     }
@@ -323,7 +324,7 @@ sequenceDiagram
         E->>ES: markStopped(id, time) + recovery_choice, choice=stop
         Note over E: step 2: save without final point
     else Discard
-        E->>ES: markDiscarded(id, time) + recovery_choice, choice=discard, then deletePositions(id)
+        E->>ES: markDiscarded(id, time) + recovery_choice, choice=discard, deletes positions in the same transaction
         Note over ES: a discard outside recovery writes a discard event instead
     end
 ```
@@ -385,7 +386,7 @@ Applied on every open, by every process:
 **How `TrackingStore::open()` creates it:**
 1. Create the `tracking/` directory if it's missing.
 2. `sqlite3_open_v2( path, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE )`: creates an empty file if there's none.
-3. Apply the connection settings above. `journal_mode=WAL` is set outside any transaction; it's stored in the file, so later opens keep it.
+3. Apply the connection settings above. `journal_mode=WAL` is set outside any transaction; it's stored in the file, so later opens keep it. Switching a new file to WAL needs an exclusive lock and SQLite doesn't call the busy handler for it, so when another connection is creating the same file it fails with `SQLITE_BUSY` (or leaves the mode unchanged) at once; `open()` retries it until `BUSY_TIMEOUT_MS`.
 4. Create or migrate the schema in one transaction:
 
    ```sql
@@ -497,7 +498,7 @@ The JSON keys of each event type's `details` are defined during implementation, 
 All writes that belong together run in one transaction.
 
 - **Lifecycle:** `open( path )`, `close()`, `schemaVersion()`.
-- **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markStopped( id, time )` ("Stop & save" from the interrupted state, where no tracking provider runs), `markSaved( id, fid )`, `markDiscarded( id )`, `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
+- **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markStopped( id, time )` ("Stop & save" from the interrupted state, where no tracking provider runs), `markSaved( id, fid )`, `markDiscarded( id )` (deletes its positions in the same transaction), `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
 - **Tracking provider writes:** `appendPosition( sessionId, fix ) → TrackingPosition` (applies the rules, updates `distance_m` on the session, all in one transaction), `setRecordingState( id, state, cause, time )` (also updates `recorded_ms`, `stretch_started_at`, `current_stretch`), `setContextFlags( … )`, `appendOutbox( … )`.
 - **Reads:** `openSession()` (the one session in `recording`/`paused`/`interrupted`/`stopped`, at most one), `session( id )`, `positionsAfter( sessionId, rowId, limit )`, `eventsOf( sessionId )`, `sessions()` (history, newest first), `takeOutbox()` (read and delete in one transaction).
 
@@ -563,7 +564,7 @@ Commands go one way, controller to provider. Everything the provider produces go
 - Doesn't use `PositionKit`. It owns its position source, `SimulatedTrackSource`, and writes every position the source produces with `appendPosition`, but only while alive and not paused. This mirrors the platform tracking providers, which also get positions from their own location API and not from `PositionKit`.
 - Commands:
   - `start` writes `provider_started` (origin `provider`) with the details `{ "location_source": "simulated" }` and starts the source. `start` itself is written by the controller (§3, "Start events"). A second `start` while alive is refused.
-  - `pause`, `resume`, `stop` write the state change and the matching event with the origin passed with the command (`app` here; notification or Live Activity on the platforms). `resume` starts a new stretch in the store.
+  - `pause`, `resume`, `stop` write the state change and the matching event with the origin passed with the command (`app` here; notification or Live Activity on the platforms). `resume` starts a new stretch in the store. `pause` and `stop` write the state first and stop the source only after it succeeds, so a failed write leaves the source, the provider and the store all still recording.
 - `isAlive()`: true between `start` and `stop`. Its destructor writes nothing, so destroying it without `stop()` leaves the session `recording`, which is exactly how a killed tracking provider looks to the controller. The tests use this.
 - Writes its own diagnostics to the outbox, like the platform tracking providers will, so the outbox path is exercised on desktop: on start (interval, radius, speed, timer mode, never the start point, since diagnostics never hold coordinates), on stop (number of positions), and the first failed position write.
 - Tests drive the source through the private `source()` accessor; `TestPosition` is a friend class.
@@ -616,7 +617,7 @@ The controller is created once at app start and lives as long as the app runs. W
 
 When no session is open, it holds one open store connection and nothing else: the 1 s timer runs only while a session is open, and a tracking provider is created only on start or reattach, through the factory. `trackingController` is therefore a `CONSTANT` property and never null in QML.
 
-If the store can't be opened (not even after moving a broken file aside), the controller still exists with `storeAvailable` false, logs why, and refuses every command.
+If the store can't be opened (not even after moving a broken file aside), the controller still exists with `storeAvailable` false, logs why, and refuses every command. The failure can be transient (e.g. the file locked by another process), so the open is retried on the next `start()` and in every alive check (construction and every return to the foreground); `storeAvailableChanged` is emitted when it succeeds.
 
 The project's `PositionTracking/Enabled` setting gates starting a new session, not the controller: step 2 adds it as a Start check (`start()` refuses when disabled), and step 3's UI hides the toolbar button for disabled projects unless a session is open. If tracking is disabled, or the tracking layer removed, while a session is open, the session can still be stopped; step 2's saver then fails and keeps the positions until the user discards them.
 
@@ -630,18 +631,18 @@ The project's `PositionTracking/Enabled` setting gates starting a new session, n
 - `recordedMs`: the recorded time folded into the session, for the clock while paused, interrupted or stopped;
 - `distanceMeters`;
 - `interruptionCause` (the cause string) and `interruptedAt`, set only while interrupted;
-- `storeAvailable` (`CONSTANT`);
+- `storeAvailable` (`storeAvailableChanged`: false until the store opens, see above);
 - `projectKey`: the loaded project, from `setProject()`.
 
-Notify signals: `stateChanged`, `sessionChanged`, `projectKeyChanged`.
+Notify signals: `stateChanged`, `sessionChanged`, `projectKeyChanged`, `storeAvailableChanged`.
 
 ### Methods
 - `start( projectKey, layerId )`: refuses if a session is open. Creates the session and its `start` event (origin `app`) in one transaction, then gets a tracking provider from the factory and starts it, which writes `provider_started`. If the provider doesn't start, the session is left with `start` but no `provider_started`, the alive check marks it interrupted at once, and `start` returns false. Step 2 puts the Start checks in front of it.
 - `pause()`, `resume()`: forwarded to the tracking provider with origin `app`, only while it is alive and the state matches.
-- `stop()`: commands the tracking provider to stop, then waits until the store shows `stopped`, polling with a `STOP_TIMEOUT_MS` deadline while still processing events. The desktop tracking provider has already written it; the platform tracking providers write it from their own process or thread (steps 4–5). On success the controller lets go of the provider; on timeout it logs and keeps it. Saving comes in step 2.
+- `stop()`: commands the tracking provider to stop, then waits until the store shows `stopped`, polling with a `STOP_TIMEOUT_MS` deadline while still processing events other than user input (user input waits until the stop is done). While it waits, every other command and the alive check are refused and logged, so nothing can change the session or release the provider underneath it. The desktop tracking provider has already written it; the platform tracking providers write it from their own process or thread (steps 4–5). On success the controller lets go of the provider; on timeout it logs and keeps it. Saving comes in step 2.
 - `resumeInterrupted()`: appends `recovery_choice` with `{ "choice": "resume" }`, gets a new tracking provider from the factory and starts it on the same session (new stretch).
 - `stopInterrupted()`: marks the session `stopped` with `markStopped` and a `recovery_choice` `{ "choice": "stop" }` in one transaction, without a final point.
-- `discard()`: stops the tracking provider if alive, then `markDiscarded` with `recovery_choice` `{ "choice": "discard" }` if the session was interrupted or a `discard` event otherwise, and deletes its positions. The session row and its events stay.
+- `discard()`: stops the tracking provider if alive, then `markDiscarded` with `recovery_choice` `{ "choice": "discard" }` if the session was interrupted or a `discard` event otherwise; `markDiscarded` deletes its positions in the same transaction, so a session can't end up discarded with its positions still stored. The session row and its events stay.
 - `setProject( projectKey )`: stores the key and emits `projectKeyChanged`; nothing else in step 1.
 - `refresh()`: the 1 s poll, also called after every command (see "Reading"). Public so tests can drive it.
 - `checkProvider()`: the alive check (see below). Public so tests can drive it.
@@ -698,7 +699,7 @@ New private slots, grouped by commit:
 - `testTrackingStoreSessions`: session round-trip, at most one open session, state transitions and the events they write; timestamps written in the fixed format (including a time with zero milliseconds) and read back as the same UTC `QDateTime`.
 - `testTrackingStorePositions`: `positionsAfter` paging by row id.
 - `testTrackingStoreOutbox`: `takeOutbox` reads and deletes.
-- `testTrackingStoreRetention`: save, discard and project removal delete positions only.
+- `testTrackingStoreRetention`: save, discard and project removal delete positions only; `markDiscarded` deletes them itself.
 - `testTrackingRules`: filter boundaries, haversine against known distances, recording-clock arithmetic including the interruption-time rule.
 - `testTrackingSharedPositions`: every case from §5 (data-driven); kept flags and running distance within 1 mm.
 - `testTrackingStoreMultiProcess`: two processes sharing the store, as on Android (see below).
@@ -723,7 +724,7 @@ The desktop tracking provider stays in-process (§6), so this test is what cover
 - `testDesktopTrackingProvider`: start → `step()` → pause → resume → `step()` → stop with a fixed seed. The stored positions match the generated ones (ellipsoidal height, UTC timestamps, `kept` per the accuracy pattern), the same seed gives the same track; distance and recording time match the store; stretches increase on resume; `start` writes exactly one `provider_started` with the location source in its details, in the same transaction as the state change.
 
 **Controller** (commit 3)
-- `testTrackingControllerLifecycle`: start → pause → resume → stop through the controller; state and properties follow the store. The session has exactly one `start` event (origin `app`), written with the session row, followed by `provider_started`. The controller exists and reads the store with no project set; calling `setProject()` with another key while a session is open doesn't affect the session.
+- `testTrackingControllerLifecycle`: start → pause → resume → stop through the controller; state and properties follow the store. The session has exactly one `start` event (origin `app`), written with the session row, followed by `provider_started`. The controller exists and reads the store with no project set; calling `setProject()` with another key while a session is open doesn't affect the session. With a provider that confirms the stop later, a discard and the alive check during `stop()` are refused. A store that can't be opened at construction opens on a later `start()` and emits `storeAvailableChanged`.
 - `testTrackingControllerInterruption`: a simulated app restart (the controller and its provider destroyed without stop, then a new controller constructed on the same store) → the new controller marks the session `interrupted`, cause `unknown`, stretch closed at the last position time. A second case uses a provider that never starts: the session has `start` but no `provider_started`, and is marked interrupted by the alive check.
 - `testTrackingControllerRecovery`: `resumeInterrupted` (new stretch), `stopInterrupted`, `discard`, and their recovery-choice events.
 - `testInterruptionClassifier`: a recorded cause wins over exit info; every exit-reason mapping.
