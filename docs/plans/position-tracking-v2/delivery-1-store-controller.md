@@ -264,7 +264,7 @@ sequenceDiagram
         RS->>DB: INSERT positions, UPDATE sessions
     end
 
-    loop refresh() every 1 s while a session is open and the app is active
+    loop refresh() every 1 s while a session is recording or paused and the app is active
         E->>ES: session(id), positionsAfter(lastRowId) in pages, takeOutbox()
         ES->>DB: SELECT / DELETE outbox
         E-->>UI: positionsAppended(kept), sessionChanged, stateChanged
@@ -495,12 +495,12 @@ The JSON keys of each event type's `details` are defined during implementation, 
 
 ### API (sketch)
 
-All writes that belong together run in one transaction.
+All writes that belong together run in one transaction. If `COMMIT` fails, the transaction is rolled back: SQLite keeps it open after a failed `COMMIT`, and the connection could not start another one.
 
 - **Lifecycle:** `open( path )`, `close()`, `schemaVersion()`.
 - **Controller writes:** `createSession( … ) → id`, `markInterrupted( id, cause, time )` (only if still `recording`/`paused`; returns whether it changed), `markStopped( id, time )` ("Stop & save" from the interrupted state, where no tracking provider runs), `markSaved( id, fid )`, `markDiscarded( id )` (deletes its positions in the same transaction), `deletePositions( sessionId )`, `deletePositionsOfProject( projectKey )`, `appendEvent( … )`, `insertFinalPoint( … )` (step 2 uses it).
 - **Tracking provider writes:** `appendPosition( sessionId, fix ) → TrackingPosition` (applies the rules, updates `distance_m` on the session, all in one transaction), `setRecordingState( id, state, cause, time )` (also updates `recorded_ms`, `stretch_started_at`, `current_stretch`), `setContextFlags( … )`, `appendOutbox( … )`.
-- **Reads:** `openSession()` (the one session in `recording`/`paused`/`interrupted`/`stopped`, at most one), `session( id )`, `positionsAfter( sessionId, rowId, limit )`, `eventsOf( sessionId )`, `sessions()` (history, newest first), `takeOutbox()` (read and delete in one transaction).
+- **Reads:** `openSession()` (the one session in `recording`/`paused`/`interrupted`/`stopped`, at most one), `session( id )`, `positionsAfter( sessionId, rowId, limit )`, `eventsOf( sessionId )`, `sessions()` (history, newest first), `takeOutbox()` (read and delete in one transaction; checks for rows with a plain read first, so an empty outbox takes no write lock).
 
 The "at most one open session" invariant is enforced in `createSession` (refuses if one exists).
 
@@ -615,7 +615,7 @@ The controller is created once at app start and lives as long as the app runs. W
 - Some of its work belongs to no project: tracking history, outbox draining, retention.
 - On Android the tracking provider's service can already be running when the app process starts, and the controller has to reattach to it (step 4).
 
-When no session is open, it holds one open store connection and nothing else: the 1 s timer runs only while a session is open, and a tracking provider is created only on start or reattach, through the factory. `trackingController` is therefore a `CONSTANT` property and never null in QML.
+When no session is open, it holds one open store connection and nothing else: the 1 s timer runs only while a session is recording or paused, and a tracking provider is created only on start or reattach, through the factory. `trackingController` is therefore a `CONSTANT` property and never null in QML.
 
 If the store can't be opened (not even after moving a broken file aside), the controller still exists with `storeAvailable` false, logs why, and refuses every command. The failure can be transient (e.g. the file locked by another process), so the open is retried on the next `start()` and in every alive check (construction and every return to the foreground); `storeAvailableChanged` is emitted when it succeeds.
 
@@ -649,7 +649,7 @@ Notify signals: `stateChanged`, `sessionChanged`, `projectKeyChanged`, `storeAva
 - `session()` and `provider()`: C++ accessors for tests.
 
 ### Reading
-- A 1 s timer calls `refresh()` while a session is open and the app is `Qt::ApplicationActive`; stopped otherwise. One extra `checkProvider()` and `refresh()` on becoming active.
+- A 1 s timer calls `refresh()` while a session is `recording` or `paused` and the app is `Qt::ApplicationActive`; stopped otherwise. A session in another state changes only through the controller's own commands, which call `refresh()` themselves. One extra `checkProvider()` and `refresh()` on becoming active.
 - `refresh()` re-reads the open session, reads new positions with `positionsAfter( lastRowId )` in pages of `POSITIONS_PAGE_SIZE`, and emits the kept ones as `positionsAppended( QVector<Tracking::Position> )` for the step-3 renderer. When the session changes (new or reattached), reading starts again from the first position.
 - Every `refresh()` also drains the outbox into `CoreUtils::log( "PositionTracking", "[session <id>] <message> (at <time>)" )`.
 
